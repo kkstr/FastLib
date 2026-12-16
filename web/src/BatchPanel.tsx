@@ -82,7 +82,7 @@ export function BatchPanel(props: {
       {label}
       <select value={value || fallback} disabled={running} onChange={(e) => setRange({ typeId: type.id, from, to, [key]: e.target.value })}>
         {type.sizes.map((s) => (
-          <option key={s}>{s}</option>
+          <option key={s} value={s}>{s}</option>
         ))}
       </select>
     </label>

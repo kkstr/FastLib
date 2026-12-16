@@ -95,6 +95,8 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.
+- Every `<option>` needs an explicit `value`: without one the browser collapses repeated spaces and the
+  server no longer recognises names such as `DN50  60.3 x 4.5`.
 
 ## Repository layout
 ```
@@ -189,16 +191,6 @@ reference/vba/                     original macros = the spec (read-only)
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
   Dassault's artwork: never copy them into the repo or the program.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
-
-## Known issues (noted, not fixed yet)
-- **77 profile sizes can't be chosen in the page** (found 2026-12-17; the owner saw it on heavy pipe and
-  asked for it to be noted only). Symptom: pick a size and the drawing vanishes with "Choose a size.", and
-  Build is disabled. Cause: the catalogue labels of these sizes have a double space (`DN50  60.3 x 4.5`),
-  and `web/src/ProfilePanel.tsx` renders `<option>{s}</option>` with no `value`, so the browser collapses
-  the spaces and the server no longer finds the size. Affected: medium and heavy pipe (AU, EN; 44), US
-  I-joist (19), T-slot (8), US strut channel (6). The first size of a type still works (it is taken from the
-  list, not the dropdown), and batch is unaffected. Likely fix: `value={s}` on the option (check the other
-  dropdowns too); don't change the labels, the catalogue matches the macro.
 
 ## Where to read more
 - `docs/vba-porting-notes.md` - what each macro does, hard-won SOLIDWORKS API lessons, naming rules.
