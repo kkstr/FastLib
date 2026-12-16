@@ -4,7 +4,7 @@ namespace FastenerStudio.App;
 
 /// <summary>Holds the one batch that can run at a time. It runs on the server, so closing or reloading
 /// the page doesn't stop it.</summary>
-public sealed class BatchService(CadWorker cad)
+public sealed class BatchService
 {
     private readonly Lock _lock = new();
     private BatchJob? _job;
@@ -22,7 +22,7 @@ public sealed class BatchService(CadWorker cad)
     }
 
     /// <returns>False when a batch is already running.</returns>
-    public bool TryStart(BatchJob job)
+    public bool TryStart(BatchJob job, CadWorker cad)
     {
         lock (_lock)
         {

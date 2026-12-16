@@ -18,6 +18,10 @@ internal static class ApiSupport
         detail: ex.Message,
         statusCode: StatusCodes.Status502BadGateway);
 
+    /// <summary>The items with the extension of the CAD system that will save them.</summary>
+    public static IReadOnlyList<BatchItem> ForCad(IReadOnlyList<BatchItem> items, CadWorker cad) =>
+        [.. items.Select(i => i.WithExtension(cad.PartExtension))];
+
     /// <returns>Whether the batch started, and otherwise why not.</returns>
     public static async Task<(bool Started, IResult? Problem)> StartBatch(CadWorker cad, BatchService batch,
         IReadOnlyList<BatchItem> items, string? folder, bool replaceExisting)
@@ -38,7 +42,7 @@ internal static class ApiSupport
             return (false, Results.Problem(title: "Not connected", detail: status.Message, statusCode: StatusCodes.Status409Conflict));
         }
 
-        return batch.TryStart(new BatchJob(items, folder, replaceExisting))
+        return batch.TryStart(new BatchJob(items, folder, replaceExisting), cad)
             ? (true, null)
             : (false, Results.Problem(title: "A batch is already running", statusCode: StatusCodes.Status409Conflict));
     }

@@ -49,7 +49,13 @@ export function RibbonStack({ commands }: { commands: Command[] }) {
   )
 }
 
-/** Buttons that belong together, with a separator after them. */
-export function RibbonGroup({ children }: { children: ReactNode }) {
-  return <div className="rb-group">{children}</div>
+/** Buttons that belong together, with a separator after them. The caption shows where the CAD system's
+ * ribbon has captioned panels (Inventor). */
+export function RibbonGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="rb-group">
+      <div className="rb-row">{children}</div>
+      <span className="rb-caption" aria-hidden="true">{label}</span>
+    </div>
+  )
 }

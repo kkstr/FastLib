@@ -33,13 +33,13 @@ internal static class BearingApi
             }
         });
 
-        api.MapPost("/bearings/evaluate", (BearingRequest request, BearingLibrary library) =>
-            Results.Ok(Summary(Evaluate(request, library))));
+        api.MapPost("/bearings/evaluate", (BearingRequest request, BearingLibrary library, CadWorker cad) =>
+            Results.Ok(Summary(Evaluate(request, library), cad.PartExtension)));
 
-        api.MapPost("/bearings/check", (BearingRequest request, BearingLibrary library) =>
+        api.MapPost("/bearings/check", (BearingRequest request, BearingLibrary library, CadWorker cad) =>
         {
             var evaluation = Evaluate(request, library);
-            return new { evaluation = Summary(evaluation), sheet = evaluation.IsValid ? BearingDrawingSheet.Build(evaluation) : null };
+            return new { evaluation = Summary(evaluation, cad.PartExtension), sheet = evaluation.IsValid ? BearingDrawingSheet.Build(evaluation) : null };
         });
 
         api.MapPost("/bearings/drawing", (BearingRequest request, BearingLibrary library) =>
@@ -66,7 +66,7 @@ internal static class BearingApi
                 return Results.Ok(new
                 {
                     document = result.DocumentTitle,
-                    fileName = evaluation.FileStem + ".SLDPRT",
+                    fileName = evaluation.FileStem + cad.PartExtension,
                     checks,
                     warnings = result.Warnings,
                     featureTree = result.FeatureTree,
@@ -78,9 +78,9 @@ internal static class BearingApi
             }
         });
 
-        api.MapPost("/bearings/batch/plan", (BearingPlanRequest request, BearingLibrary library) =>
+        api.MapPost("/bearings/batch/plan", (BearingPlanRequest request, BearingLibrary library, CadWorker cad) =>
         {
-            var items = BearingBatchPlanner.Plan(request.Batch, library.Load(request.Batch.Supplier));
+            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, library.Load(request.Batch.Supplier)), cad);
             var folder = ApiSupport.CleanFolder(request.Folder);
             var state = folder is not null && Directory.Exists(folder) ? Core.Batch.BatchPlanner.Inspect(items, folder) : null;
             return Results.Ok(new
@@ -97,7 +97,7 @@ internal static class BearingApi
             BearingLibrary library, UserSettingsStore store) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
-            var items = BearingBatchPlanner.Plan(request.Batch, library.Load(request.Batch.Supplier));
+            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, library.Load(request.Batch.Supplier)), cad);
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, items, folder, request.ReplaceExisting);
             if (started)
             {
@@ -141,14 +141,14 @@ internal static class BearingApi
         Data = library.State(supplier),
     };
 
-    private static object Summary(BearingEvaluation e) => new
+    private static object Summary(BearingEvaluation e, string extension) => new
     {
         valid = e.IsValid,
         e.Problems,
         e.Deviations,
         e.Designation,
         e.Standard,
-        fileName = e.FileStem.Length > 0 ? e.FileStem + ".SLDPRT" : "",
+        fileName = e.FileStem.Length > 0 ? e.FileStem + extension : "",
         e.Description,
         e.Material,
         e.IsCustom,

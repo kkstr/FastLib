@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   core:
-    # Core + tests only: the SOLIDWORKS adapter and the app need the SOLIDWORKS
-    # interop DLLs, which exist only on a machine with SOLIDWORKS installed.
+    # Core + tests only: the CAD adapters and the app need the SOLIDWORKS and Inventor
+    # interop DLLs, which exist only on a machine with those installed.
     name: Core (.NET)
     runs-on: ubuntu-latest
     steps:

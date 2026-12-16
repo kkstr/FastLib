@@ -77,10 +77,20 @@ body,
 }
 .rb-group {
   display: flex;
-  align-items: stretch;
-  gap: 1px;
+  flex-direction: column;
   padding: 0 4px;
   border-right: 1px solid var(--line);
+}
+.rb-row {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  min-height: 0;
+}
+/* shown only by a look whose ribbon has captioned panels */
+.rb-caption {
+  display: none;
 }
 .ribbon button {
   background: none;

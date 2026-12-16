@@ -21,6 +21,10 @@ public sealed record BatchItem(string Label, string FileName, IReadOnlyList<stri
 
     public bool IsValid => Problems.Count == 0;
 
+    /// <summary>The same part saved with another CAD system's extension, e.g. ".ipt".</summary>
+    public BatchItem WithExtension(string extension) =>
+        FileName.Length == 0 ? this : this with { FileName = Path.ChangeExtension(FileName, extension) };
+
     public static BatchItem For(FastenerEvaluation evaluation, string? label = null)
     {
         ArgumentNullException.ThrowIfNull(evaluation);

@@ -14,6 +14,7 @@ import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { useLiveCheck } from './liveCheck'
+import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
@@ -73,7 +74,13 @@ export function FastenerPanel(props: {
   setBusy: (b: Busy) => void
   batch: Batch
 }) {
-  const start: FastenerRequest = { ...DEFAULTS, typeId: props.startType, size: props.startSize }
+  const cad = useCad()
+  const start: FastenerRequest = {
+    ...DEFAULTS,
+    typeId: props.startType,
+    size: props.startSize,
+    threadMode: cad.modelledThreads ? DEFAULTS.threadMode : 'Cosmetic',
+  }
   const [types, setTypes] = useState<FastenerType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<FastenerRequest>(start)
@@ -157,7 +164,7 @@ export function FastenerPanel(props: {
       <PropertyHeader
         icon={GROUP_ICONS[type.group]}
         title={type.name}
-        okTitle="Build in SOLIDWORKS"
+        okTitle={`Build in ${cad.name}`}
         okDisabled={!canBuild}
         onOk={() => void build()}
         onReset={reset}
@@ -241,7 +248,7 @@ export function FastenerPanel(props: {
         {type.hasThread && (
           <Field icon="ANNOTATIONS_COSMETIC_THREAD" label="Thread">
             <select aria-label="Thread" value={request.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
-              <option value="Modelled">Modelled thread</option>
+              {cad.modelledThreads && <option value="Modelled">Modelled thread</option>}
               <option value="Cosmetic">Cosmetic thread</option>
               <option value="None">No thread</option>
             </select>
@@ -313,7 +320,7 @@ export function FastenerPanel(props: {
         {props.groups.map((group) => {
           const offered = types.filter((t) => t.group === group)
           return (
-            <RibbonGroup key={group}>
+            <RibbonGroup key={group} label={group}>
               {offered.filter((t) => LARGE.includes(t.id)).map((t) => (
                 <RibbonButton key={t.id} icon={GROUP_ICONS[group]} label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => changeType(t.id)} />
               ))}

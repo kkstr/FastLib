@@ -224,7 +224,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   return (
     <Workspace panel={panel} panelRef={panelRef}>
       <Ribbon active={props.active}>
-        <RibbonGroup>
+        <RibbonGroup label="Profiles">
           {regions.map((r) => (
             <RibbonButton key={r} icon="WELDMENT_STRUCT_MEMBER" label={r.split(' (')[0]} title={`${r} profiles`} pressed={r === type.region} onClick={() => changeType(types.find((t) => t.region === r)!.key)} />
           ))}

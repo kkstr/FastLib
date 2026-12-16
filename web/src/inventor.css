@@ -1,0 +1,356 @@
+/* Autodesk Inventor's dark theme, after the owner's screenshot of Inventor 2027: title bar with its quick
+   access buttons, tabs above a ribbon of captioned panels, a docked "Properties" panel, dark graphics area
+   with a ViewCube and navigation bar. Only applies while Inventor is the chosen CAD system; index.css has the
+   SOLIDWORKS look that this overrides. */
+
+/* Parts that only this look shows */
+.panel-tab,
+.view-cube {
+  display: none;
+}
+
+.app[data-cad='inventor'] {
+  --chrome: #3b4453;
+  --ribbon: #3b4453;
+  --strip: #2b3240;
+  --line: #535d6e;
+  --field: #2b3240;
+  --field-line: #5d687a;
+  --accent: #0696d7;
+  --hover: #4a5467;
+  --pressed: #2f5d7c;
+  --muted: #aab2c0;
+  color: #e8eaee;
+}
+
+/* ---- title bar, then the tabs, then the ribbon */
+
+[data-cad='inventor'] .title-bar {
+  position: relative;
+  gap: 0.6rem;
+  min-height: 24px;
+  padding: 0.25rem 0.5rem;
+  background: var(--strip);
+  font-size: 12px;
+}
+[data-cad='inventor'] .title-bar h1 {
+  margin-left: auto; /* the title sits in the middle, as Inventor's does */
+  font-size: 12px;
+}
+[data-cad='inventor'] .title-bar span:last-child {
+  margin-right: auto;
+}
+[data-cad='inventor'] .quick-access {
+  display: flex;
+  gap: 2px;
+  padding-left: 0.4rem;
+  border-left: 1px solid var(--line);
+}
+[data-cad='inventor'] .quick-access button {
+  display: flex;
+  padding: 2px 4px;
+  background: none;
+  border-color: transparent;
+}
+[data-cad='inventor'] .quick-access button:hover {
+  background: var(--hover);
+}
+
+[data-cad='inventor'] .command-manager {
+  display: flex;
+  flex-direction: column;
+}
+[data-cad='inventor'] .tabs {
+  order: -1;
+  padding: 0;
+  border-bottom: none;
+}
+[data-cad='inventor'] .tabs button {
+  padding: 0.3rem 0.9rem;
+  border: none;
+  color: #d5d9e0;
+  font-size: 12px;
+}
+[data-cad='inventor'] .tabs button[aria-current] {
+  background: var(--ribbon);
+  color: #fff;
+}
+[data-cad='inventor'] .tabs button.file-tab {
+  padding: 0.3rem 1.1rem;
+  background: #d8a125;
+  color: #1c1c1c;
+  font-weight: 600;
+}
+[data-cad='inventor'] .tabs button.file-tab:hover {
+  background: #eab23a;
+  color: #000;
+}
+
+/* ribbon panels, each with its name underneath */
+[data-cad='inventor'] .ribbon {
+  height: 102px;
+  padding: 3px 2px 0;
+  border-bottom: 1px solid #232935;
+}
+[data-cad='inventor'] .rb-group {
+  padding: 0 5px;
+}
+[data-cad='inventor'] .rb-caption {
+  display: block;
+  padding: 1px 4px 2px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+[data-cad='inventor'] .ribbon button {
+  border-radius: 3px;
+  font-size: 11.5px;
+}
+[data-cad='inventor'] .ribbon button:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: #6c788d;
+}
+[data-cad='inventor'] .ribbon button[aria-pressed='true'] {
+  background: var(--pressed);
+  border-color: var(--accent);
+}
+[data-cad='inventor'] .rb-small {
+  height: 25px;
+}
+
+/* ---- the docked Properties panel */
+
+[data-cad='inventor'] .workspace {
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+[data-cad='inventor'] .property-manager {
+  border-right: 2px solid #232935;
+  background: var(--chrome);
+  font-size: 12px;
+}
+[data-cad='inventor'] .panel-tab {
+  display: flex;
+  background: var(--strip);
+}
+[data-cad='inventor'] .panel-tab span {
+  padding: 5px 14px 6px 10px;
+  background: var(--chrome);
+  border-top: 2px solid var(--accent);
+  font-weight: 600;
+}
+[data-cad='inventor'] .pm-header {
+  position: static;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--chrome);
+}
+[data-cad='inventor'] .pm-actions {
+  margin-top: 0;
+}
+[data-cad='inventor'] .pm-actions button {
+  width: auto;
+  height: 23px;
+  padding: 0 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 3px;
+  background: #465064;
+  color: #fff;
+}
+[data-cad='inventor'] .pm-actions svg {
+  display: none;
+}
+[data-cad='inventor'] .pm-actions .pm-ok::after {
+  content: 'OK';
+}
+[data-cad='inventor'] .pm-actions .pm-cancel::after {
+  content: 'Reset';
+}
+[data-cad='inventor'] .pm-actions .pm-ok:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+[data-cad='inventor'] .pm-actions button:hover:not(:disabled) {
+  border-color: #fff;
+}
+[data-cad='inventor'] .pm-actions button:disabled {
+  color: #7f8899;
+}
+
+/* sections: chevron first, on a darker bar */
+[data-cad='inventor'] .property-manager .group {
+  margin: 0;
+  border-top: 1px solid #232935;
+}
+[data-cad='inventor'] .property-manager .group > summary {
+  justify-content: flex-start;
+  padding: 6px 8px;
+  background: #343c4a;
+}
+[data-cad='inventor'] .property-manager .group > summary::after {
+  order: -1;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+[data-cad='inventor'] .property-manager .group[open] > summary::after {
+  transform: translateY(-2px) rotate(135deg);
+}
+[data-cad='inventor'] .group-body {
+  padding: 8px 10px 4px 8px;
+}
+
+/* a row is its name, then the control, instead of an icon */
+[data-cad='inventor'] .pm-field {
+  grid-template-columns: 92px minmax(0, 1fr);
+  margin-bottom: 6px;
+}
+[data-cad='inventor'] .pm-field::before {
+  content: attr(data-label);
+  color: #cfd4dd;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+[data-cad='inventor'] .pm-field > .icon {
+  display: none;
+}
+[data-cad='inventor'] .save .pm-field {
+  grid-template-columns: minmax(0, 1fr); /* its caption above already names it */
+}
+[data-cad='inventor'] .save .pm-field::before {
+  content: none;
+}
+[data-cad='inventor'] .pm-caption {
+  margin-left: 0;
+}
+[data-cad='inventor'] .property-manager .check {
+  padding-left: 100px;
+}
+[data-cad='inventor'] .property-manager .save .check,
+[data-cad='inventor'] .property-manager table .check {
+  padding-left: 0;
+}
+[data-cad='inventor'] .pm-unit {
+  color: var(--muted);
+}
+
+/* dark fields */
+[data-cad='inventor'] .property-manager input,
+[data-cad='inventor'] .property-manager select {
+  height: 23px;
+  background-color: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 2px;
+  color: #eef0f4;
+  color-scheme: dark;
+}
+[data-cad='inventor'] .property-manager select {
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23d5d9e0' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 6px center;
+}
+[data-cad='inventor'] .property-manager input::placeholder {
+  color: #8b93a3;
+}
+[data-cad='inventor'] .property-manager input:disabled,
+[data-cad='inventor'] .property-manager select:disabled {
+  background-color: #353d4c;
+  color: #7f8899;
+}
+[data-cad='inventor'] .property-manager input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  background: var(--field);
+  border-color: #7a869a;
+}
+[data-cad='inventor'] .property-manager input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+[data-cad='inventor'] .property-manager input[type='checkbox']:checked::after {
+  border-color: #fff;
+}
+[data-cad='inventor'] .property-manager input:focus-visible,
+[data-cad='inventor'] .property-manager select:focus-visible {
+  outline-color: var(--accent);
+  border-color: var(--accent);
+}
+[data-cad='inventor'] .property-manager button:not(.pm-actions button) {
+  background: #465064;
+  border-color: var(--field-line);
+}
+[data-cad='inventor'] .property-manager button.primary:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ---- graphics area: ViewCube at the top right, navigation bar under it */
+
+[data-cad='inventor'] .graphics {
+  background: linear-gradient(160deg, #262d39, #3b4251);
+}
+[data-cad='inventor'] .view-cube {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: block;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  background: #cfd3da;
+  border: 3px solid #8d95a3;
+  border-radius: 2px;
+  color: #454c59;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+[data-cad='inventor'] .view-cube:hover {
+  background: #a9d3ee;
+  border-color: var(--accent);
+}
+[data-cad='inventor'] .view-tools {
+  top: 92px;
+  right: 26px;
+  left: auto;
+  transform: none;
+  flex-direction: column;
+  border-radius: 14px;
+  background: rgb(207 211 218 / 22%);
+}
+[data-cad='inventor'] .view-tools button {
+  width: 1.9rem;
+}
+[data-cad='inventor'] .sheet {
+  padding: 0.75rem 5.5rem 0.75rem 0.75rem;
+}
+[data-cad='inventor'] .feature-tree {
+  top: 0.5rem;
+  background: rgb(59 68 83 / 94%);
+}
+
+[data-cad='inventor'] .status-bar {
+  font-size: 11.5px;
+}
+[data-cad='inventor'] .dialog {
+  background: var(--chrome);
+}
+
+@media (max-width: 800px) {
+  [data-cad='inventor'] .workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .view-cube,
+  [data-cad='inventor'] .view-cube {
+    display: none;
+  }
+  [data-cad='inventor'] .graphics {
+    background: none;
+  }
+  [data-cad='inventor'] .sheet {
+    padding: 0;
+  }
+}

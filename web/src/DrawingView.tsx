@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import type { DrawingSheet } from './api'
+import { useCad } from './cad'
 import { Icon } from './Icon'
 
 type View = { zoom: number; x: number; y: number }
@@ -65,6 +66,8 @@ export function DrawingView({ sheet, empty }: { sheet: DrawingSheet | null; empt
           <p className="sheet-empty">{empty ?? 'The drawing appears once the settings are valid.'}</p>
         )}
       </div>
+      {/* Shown with Inventor's look: a drawing has only its front, so the cube fits the sheet */}
+      <button type="button" className="view-cube" title="Front view: fit the sheet" onClick={() => setView(FIT)}>FRONT</button>
       <div className="view-tools" role="toolbar" aria-label="View">
         <button type="button" title="Zoom to fit (or double-click the sheet)" onClick={() => setView(FIT)}>
           <Icon name="I3DVIEW_ZOOM_FIT" size={20} />
@@ -81,6 +84,7 @@ export function DrawingView({ sheet, empty }: { sheet: DrawingSheet | null; empt
 
 /** Everything on the sheet. Kept apart so panning and zooming, which only move the sheet, don't redraw it. */
 const SheetContent = memo(function SheetContent({ sheet, hatch }: { sheet: DrawingSheet; hatch: string }) {
+  const cad = useCad()
   return (
     <>
       <defs>
@@ -91,7 +95,7 @@ const SheetContent = memo(function SheetContent({ sheet, hatch }: { sheet: Drawi
       <rect className="paper" width={sheet.width} height={sheet.height} />
       {/* The CAD system's own logo, in the template's box over the title */}
       <image
-        href="/api/cad/logo"
+        href={`/api/cad/logo?cad=${cad.id}`}
         x={sheet.logoBox.x + sheet.logoBox.width * 0.1}
         y={sheet.logoBox.y + sheet.logoBox.height * 0.15}
         width={sheet.logoBox.width * 0.8}

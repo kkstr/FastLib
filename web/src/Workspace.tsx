@@ -6,7 +6,11 @@ export function Workspace(props: { panel: ReactNode; panelRef?: Ref<HTMLElement>
   const { panel, panelRef, children } = props
   return (
     <div className="workspace">
-      <aside className="property-manager" ref={panelRef}>{panel}</aside>
+      <aside className="property-manager" ref={panelRef}>
+        {/* The tab of a docked panel, shown with Inventor's look */}
+        <div className="panel-tab" aria-hidden="true"><span>Properties</span></div>
+        {panel}
+      </aside>
       <div className="graphics">{children}</div>
     </div>
   )
