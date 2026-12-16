@@ -12,6 +12,60 @@ export type CheckResult = { name: string; expected: string; actual: string; pass
 
 export type BuildResult = { document: string; checks: CheckResult[]; warnings: string[] }
 
+export type FastenerType = {
+  id: string
+  label: string
+  name: string
+  coarseStandard: string
+  fineStandard: string | null
+  grades: string[]
+  defaultGrade: string
+  partiallyThreaded: boolean
+  sizes: string[]
+}
+
+export type PitchOption = { value: number; kind: 'Coarse' | 'Fine' | 'NonStandard'; label: string }
+export type SizeOptions = { pitches: PitchOption[]; lengths: number[]; defaultLength: number }
+export type ThreadMode = 'None' | 'Cosmetic' | 'Modelled'
+
+export type FastenerRequest = {
+  typeId: string
+  size: string
+  pitch?: number
+  length?: number
+  grade?: string
+  material?: string
+  threadMode: ThreadMode
+  leftHand: boolean
+  tipChamfer: boolean
+  headChamfer: boolean
+  dimensions?: Record<string, number>
+}
+
+export type DimensionValue = { key: string; label: string; value: number; standardValue: number; applies: boolean }
+
+export type Evaluation = {
+  valid: boolean
+  problems: string[]
+  suggestion: { typeId: string; message: string } | null
+  standard: string
+  fileName: string
+  description: string
+  isCustom: boolean
+  dimensions: DimensionValue[]
+  properties: Record<string, string>
+  grade: string | null
+  material: string | null
+  length: number | null
+  pitch: number | null
+}
+
+export type FastenerBuildResult = BuildResult & {
+  fileName: string
+  measuredVolumeMm3: number | null
+  featureTree: string[]
+}
+
 type Problem = { title?: string; detail?: string; errors?: Record<string, string[]> }
 
 export class ApiError extends Error {}
@@ -41,4 +95,9 @@ export const api = {
   connect: () => call<CadStatus>('/api/cad/connect', post()),
   testCylinder: (diameterMm: number, lengthMm: number) =>
     call<BuildResult>('/api/cad/test-cylinder', post({ diameterMm, lengthMm })),
+  fastenerTypes: () => call<FastenerType[]>('/api/fasteners/types'),
+  sizeOptions: (typeId: string, size: string) =>
+    call<SizeOptions>(`/api/fasteners/${encodeURIComponent(typeId)}/${encodeURIComponent(size)}/options`),
+  evaluate: (request: FastenerRequest) => call<Evaluation>('/api/fasteners/evaluate', post(request)),
+  buildFastener: (request: FastenerRequest) => call<FastenerBuildResult>('/api/fasteners/build', post(request)),
 }

@@ -90,6 +90,14 @@ iterations. They are the spec. This file records what they do and the lessons th
   not coclasses. The compiler checks every API name and signature, so a clean build means the calls exist.
 - `RevisionNumber()` "34.2.1" = SOLIDWORKS 2026 SP2.1 (major + 1992).
 - Exact extents: `Body2.GetExtremePoint(dir)`; `GetBodyBox` can be loose on curved bodies.
+- `InsertMateReference2` wants `Entity`: cast `Face2` with `(Entity)face` (COM QueryInterface).
+- `InsertCosmeticThread3` end type has no swconst enum in the interop: 0 = blind (as in the macro).
+- Thread feature: `CreateDefinition(swFmSweepThread)` -> `ThreadFeatureData`; setting `Type`/`Size` can
+  throw if the profile name differs, so it is caught - diameter and pitch are overridden anyway.
+  Worked first time on SOLIDWORKS 2026 with the default Thread Profiles location.
+- Front Plane sketches: points are mapped through `ModelToSketchTransform`, and the extrude direction
+  comes from the sketch normal, so template orientation doesn't matter.
+- Name every sketch the code creates (`<feature> Sketch`), including the runout's convert-entities sketch.
 
 ## Naming
 - Fastener file stem includes type/standard, size, **pitch always**, length and grade

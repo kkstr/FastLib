@@ -27,18 +27,23 @@ public static class GeometryCheck
 
         var e = expected.BoundsMm;
         var m = measured.BoundsMm;
-        return
+        var checks = new List<CheckResult> { new("Solid bodies", "1", Fmt(measured.BodyCount), measured.BodyCount == 1) };
+        if (expected.VolumeMm3 is { } volume)
+        {
+            checks.Add(new("Volume (mm³)", Fmt(volume), Fmt(measured.VolumeMm3),
+                Math.Abs(measured.VolumeMm3 - volume) <= VolumeRelativeTolerance * Math.Max(1, Math.Abs(volume))));
+        }
+
+        checks.AddRange(
         [
-            new("Solid bodies", "1", Fmt(measured.BodyCount), measured.BodyCount == 1),
-            new("Volume (mm³)", Fmt(expected.VolumeMm3), Fmt(measured.VolumeMm3),
-                Math.Abs(measured.VolumeMm3 - expected.VolumeMm3) <= VolumeRelativeTolerance * Math.Max(1, Math.Abs(expected.VolumeMm3))),
             Length("Z min (mm)", e.MinZ, m.MinZ),
             Length("Z max (mm)", e.MaxZ, m.MaxZ),
             Length("X min (mm)", e.MinX, m.MinX),
             Length("X max (mm)", e.MaxX, m.MaxX),
             Length("Y min (mm)", e.MinY, m.MinY),
             Length("Y max (mm)", e.MaxY, m.MaxY),
-        ];
+        ]);
+        return checks;
     }
 
     private static CheckResult Length(string name, double expected, double actual) =>

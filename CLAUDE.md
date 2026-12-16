@@ -73,6 +73,9 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
   extents); the adapter measures the built part (mass properties + `GetExtremePoint`) and the core
   compares. This is how Claude verifies geometry without seeing SOLIDWORKS; the owner still checks the
   feature tree and looks.
+- 2026-12-16: Fastener geometry convention (same as the macro): axis = model Z, seating face under the
+  head at z = 0, head to +Z, shank to -Z. Hex corner on +X.
+- 2026-12-16: Each build returns its feature tree, so the build order can be checked without SOLIDWORKS.
 - 2026-12-16: All CAD calls go through `CadWorker`: one dedicated STA thread, one call at a time.
 - 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
@@ -103,12 +106,16 @@ reference/vba/                     original macros = the spec (read-only)
 ```
 
 ## Current status
-- Stage: **1 done - owner-verified in SOLIDWORKS (2026-12-16)**.
-  Exe opens the browser; page shows "Connected to SOLIDWORKS 2026 SP2.1" (attach, or Start button);
-  "Build in SOLIDWORKS" makes a test cylinder from a `RevolveProfile` recipe. First build of D20 x 50:
-  1 body, volume 15707.9633 mm³ = expected, Z 0..50, X/Y ±10, all properties written.
-- Stage 2 (VBA stepping stone) skipped: the direct adapter path worked first time.
-- Next: Stage 3, hex screw/bolt (ISO 4017/4014) - port data + rules from `FastenerGenerator.bas`.
+- Stage 1 **done - owner-verified in SOLIDWORKS (2026-12-16)**. Stage 2 skipped (direct path worked).
+- Stage 3 in progress. **Hex head screws/bolts (ISO 4017/4014/4018/4016, fine 8676/8765) built and
+  API-verified 2026-12-16**, awaiting the owner's check:
+  - Core: `Fasteners/` (MetricData, FastenerTypes, HexFasteners rules/naming, HexHeadRecipe);
+    42 unit tests incl. the macro's tip-chamfer table, b rule and file names.
+  - Builds verified in SOLIDWORKS 2026: exact volume (plain and tip-chamfered), extents, feature tree
+    Shank > Thread (SweepThread) > Thread Runout > Tip Chamfer > Head > Head Chamfer, "Fastener" mate
+    reference, material (AISI 304 for A2-70), no warnings.
+  - Not yet: saving (offer "Save as <FileStem>.SLDPRT" with PDM read-only checks), 3D preview, flange bolt.
+  - Next family: nuts (ISO 4032/4035/4033/4034, fine 8673/8675/8674).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
