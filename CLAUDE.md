@@ -181,6 +181,17 @@ reference/vba/                     original macros = the spec (read-only)
   - **Not done** (needs the owner): internal geometry (balls, rollers, cages, seals), any series beyond
     the macro's, supplier-specific design variants. Ball / roller ring groundwork is on the local branch
     `stage-5-bearings`.
+- **Misc Hardware tab** (2026-12-17, owner's request; not yet built in SOLIDWORKS): circlips DIN 471 / 472,
+  O-rings ISO 3601-1, rotary shaft seals ISO 6194-1 / DIN 3760. Core: `Misc/` (`MiscData`, `MiscEvaluator`,
+  `MiscRecipe`, `MiscBatchPlanner`), drawing `Drawing/MiscDrawing`; App: `MiscApi`; web: `MiscPanel`, `MiscBatchPanel`.
+  - Sources (check against the owner's copies): DIN 471/472 2011 normal type from fasten.it, misprints corrected
+    from the Westfield / Aspen tables; ISO 3601-1:2012 tables 1-3 only (sections 1.02-2.62 mm, codes 001-134, from
+    the official preview); seal sizes = those SKF marks "ISO/DIN" in its HMS5 / HMSA10 catalogue.
+    **Larger O-ring sections (3.53 / 5.33 / 6.99) are not in yet**: need a source, never from memory.
+  - Circlip shape is simplified (DIN leaves it to the maker): ring widest (b) opposite the opening, lugs a high
+    with holes d5; its mass is within ~30 % of the DIN figure (2x on the smallest). New recipe op `ExtrudeSketch`
+    (loops of lines / arcs / circles, exact area and extents). Seal = simplified U section, weight EST.
+  - Rubber materials map to the nearest SOLIDWORKS library names (NBR -> "Rubber", FKM -> "VITON" ...).
 - **2D drawing instead of the 3D view** (2026-12-16, owner's request; three.js removed): the owner's
   **A3 AS 1100 template** (2026-12-17; positions in `SheetLayout`, measured off their blank sheet;
   sign-off and revision stay empty) with
@@ -217,7 +228,7 @@ reference/vba/                     original macros = the spec (read-only)
   it back without losing anything. Inventor / NX icons are read from their local installs
   (`App/OtherCadLogos`, `/api/cad/logo/{inventor|nx}`), never stored in the repo.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
-  (Bolts & Screws, Nuts & Washers, Pins, Weldments, SKF, NSK); each page puts its buttons there with
+  (Bolts & Screws, Nuts & Washers, Pins, Misc Hardware, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are

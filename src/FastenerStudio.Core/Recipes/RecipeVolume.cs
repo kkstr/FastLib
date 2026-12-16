@@ -24,6 +24,7 @@ public static class RecipeVolume
 
         var shapes = new List<Shape>();
         var separate = new List<BodyVolume>();
+        var prisms = 0.0;
         foreach (var op in recipe.Operations)
         {
             switch (op)
@@ -40,10 +41,13 @@ public static class RecipeVolume
                 case ThreadFeature thread:
                     shapes.Add(Threaded(thread));
                     break;
+                case ExtrudeSketch sketch: // exact, and nothing else in a recipe cuts into it
+                    prisms += sketch.Volume();
+                    break;
             }
         }
 
-        return [new BodyVolume(recipe.Material, Integrate(shapes)), .. separate];
+        return [new BodyVolume(recipe.Material, Integrate(shapes) + prisms), .. separate];
     }
 
     /// <summary>A boss or cut: where it starts and stops along the axis, and the radii it covers there.</summary>
