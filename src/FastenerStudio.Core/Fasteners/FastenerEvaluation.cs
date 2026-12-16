@@ -20,6 +20,24 @@ public interface IFastenerSpec
     bool IsCoarse => Math.Abs(Pitch - Size.CoarsePitch) < 1e-9;
 }
 
+/// <summary>A headed screw or bolt: has a length, a shank thread and a tip chamfer.</summary>
+public interface IScrewSpec : IFastenerSpec
+{
+    /// <summary>Under the head; overall for a countersunk screw.</summary>
+    double Length { get; }
+
+    /// <summary>Length of the shank below the z = 0 seating plane.</summary>
+    double ShankLength { get; }
+
+    double ThreadLength { get; }
+
+    double TipChamfer { get; }
+
+    bool TipChamferOn { get; }
+
+    bool IsPartiallyThreaded => ThreadLength < ShankLength - 0.01;
+}
+
 /// <summary>Everything resolved for one hex head screw or bolt (mm).</summary>
 public sealed record HexFastenerSpec(
     FastenerType Type,
@@ -39,15 +57,52 @@ public sealed record HexFastenerSpec(
     bool TipChamferOn,
     bool HeadChamferOn,
     double FlangeDiameter = 0,
-    double FlangeThickness = 0) : IFastenerSpec
+    double FlangeThickness = 0) : IScrewSpec
 {
     public double D => Size.D;
+
+    public double ShankLength => Length;
 
     public bool HasFlange => FlangeDiameter > 0;
 
     public bool IsCoarse => Math.Abs(Pitch - Size.CoarsePitch) < 1e-9;
 
     public bool IsPartiallyThreaded => ThreadLength < Length - 0.01;
+}
+
+/// <summary>Everything resolved for one socket head, countersunk or button head screw (mm). z = 0 is the
+/// underside of the head (where the cone starts on a countersunk screw), head to +Z, shank to -Z.</summary>
+public sealed record SocketScrewSpec(
+    FastenerType Type,
+    MetricSize Size,
+    double Pitch,
+    double Length,
+    double HeadDiameter,
+    double HeadHeight,
+    double SocketAcrossFlats,
+    double SocketDepth,
+    double CollarDiameter,
+    double CollarThickness,
+    double ThreadLength,
+    double TipChamfer,
+    string Grade,
+    string Material,
+    ThreadMode ThreadMode,
+    bool LeftHand,
+    bool TipChamferOn,
+    bool HeadFinishOn) : IScrewSpec
+{
+    public double D => Size.D;
+
+    public bool IsCountersunk => Type.Family == FastenerFamily.Countersunk;
+
+    public bool HasCollar => CollarDiameter > 0;
+
+    /// <summary>A countersunk screw is measured overall, so its head comes out of the length.</summary>
+    public double ShankLength => IsCountersunk ? Length - HeadHeight : Length;
+
+    /// <summary>ISO 4762 only: chamfered socket mouth and rounded top edge (an option).</summary>
+    public bool HasHeadFinish => HeadFinishOn && Type.Family == FastenerFamily.SocketHead;
 }
 
 /// <param name="Key">Dimension key.</param>
@@ -130,6 +185,9 @@ public sealed record FastenerEvaluation(
 
     /// <summary>The resolved washer, or null.</summary>
     public WasherSpec? Washer => Spec as WasherSpec;
+
+    /// <summary>The resolved socket screw, or null.</summary>
+    public SocketScrewSpec? Socket => Spec as SocketScrewSpec;
 }
 
 public enum PitchKind

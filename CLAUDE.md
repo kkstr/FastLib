@@ -72,7 +72,8 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
 - 2026-12-16: **Geometry self-check**: every recipe builder states its expected solid (volume, exact
   extents); the adapter measures the built part (mass properties + `GetExtremePoint`) and the core
   compares. This is how Claude verifies geometry without seeing SOLIDWORKS; the owner still checks the
-  feature tree and looks.
+  feature tree and looks. It also counts sealed cavities (must be 0): a socket cut into the part instead
+  of out of it passed volume and extents, and the owner found it with a section view.
 - 2026-12-16: Fastener geometry convention (same as the macro): axis = model Z, seating face under the
   head at z = 0, head to +Z, shank to -Z. Hex corner on +X.
 - 2026-12-16: Each build returns its feature tree, so the build order can be checked without SOLIDWORKS.
@@ -123,8 +124,12 @@ reference/vba/                     original macros = the spec (read-only)
     "Show exact shape" = tessellation of the built SOLIDWORKS part.
   - **Plain washers ISO 7089/7090/7092/7093-1/7094**: built and API-verified 2026-12-16 (exact volume
     for all five, M2 included; 7090 chamfer checked on the part mesh). Core: `Washers`, `WasherRecipe`.
-    No thread or pitch, so the UI hides those. Waiting for the owner's check.
-  - Next family: socket head / button / countersunk (ISO 4762/12474, 10642, 7380-1/-2).
+    No thread or pitch, so the UI hides those. Owner-checked, merged (PR #10).
+  - **Socket head ISO 4762 (fine 12474), countersunk 10642, button head 7380-1/-2**: built and API-verified
+    2026-12-16 (exact volume for all four unthreaded and cosmetic; M2 to M30 built). Core: `SocketScrews`,
+    `SocketScrewRecipe`. Each head is one revolved boss plus one socket cut, instead of the macro's
+    cylinder-then-trim; same finished solid. Waiting for the owner's check.
+  - Next family: set screws (ISO 4026-4029).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

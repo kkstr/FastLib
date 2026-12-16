@@ -97,6 +97,12 @@ iterations. They are the spec. This file records what they do and the lessons th
   Worked first time on SOLIDWORKS 2026 with the default Thread Profiles location.
 - Front Plane sketches: points are mapped through `ModelToSketchTransform`, and the extrude direction
   comes from the sketch normal, so template orientation doesn't matter.
+- `FeatureCut4` cuts *against* the sketch normal by default (`FeatureExtrusion2` bosses go along it), so
+  cuts pass the opposite `Dir`. Its start offset (`swStartOffset`) was measured along the normal. A cut
+  going the wrong way can hide inside the part as a sealed cavity. Volume and extents can be identical to
+  the right part (the countersunk socket was), so the check also counts face shells (`CountShells`).
+- `InsertMateReference2` returned nothing once in about eight identical M30 builds (cause unknown);
+  the adapter rebuilds and tries once more before warning.
 - A SOLIDWORKS started over COM answers calls before it has finished loading and is not yet findable by
   `GetActiveObject` from another process: wait for `StartupProcessCompleted` after starting it.
 - **Never hold COM references between calls** (`ISldWorks`, documents, features): an outside reference can

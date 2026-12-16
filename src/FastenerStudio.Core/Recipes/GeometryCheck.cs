@@ -3,7 +3,9 @@ using System.Globalization;
 namespace FastenerStudio.Core.Recipes;
 
 /// <summary>Measured solid reported by a CAD adapter, in mm / mm³.</summary>
-public sealed record MeasuredGeometry(double VolumeMm3, Box3 BoundsMm, int BodyCount);
+/// <param name="ShellCount">Separate closed surfaces over all bodies: one per body unless a body has a
+/// sealed cavity inside (e.g. a cut that ran into the part instead of out of it).</param>
+public sealed record MeasuredGeometry(double VolumeMm3, Box3 BoundsMm, int BodyCount, int ShellCount);
 
 /// <param name="Name">What was checked.</param>
 /// <param name="Expected">Expected value, formatted for display.</param>
@@ -27,7 +29,13 @@ public static class GeometryCheck
 
         var e = expected.BoundsMm;
         var m = measured.BoundsMm;
-        var checks = new List<CheckResult> { new("Solid bodies", "1", Fmt(measured.BodyCount), measured.BodyCount == 1) };
+        var cavities = measured.ShellCount - measured.BodyCount;
+        var checks = new List<CheckResult>
+        {
+            new("Solid bodies", "1", Fmt(measured.BodyCount), measured.BodyCount == 1),
+            // Volume and extents can't tell a buried socket from an open one.
+            new("Sealed cavities", "0", Fmt(cavities), cavities == 0),
+        };
         if (expected.VolumeMm3 is { } volume)
         {
             checks.Add(new("Volume (mm³)", Fmt(volume), Fmt(measured.VolumeMm3),

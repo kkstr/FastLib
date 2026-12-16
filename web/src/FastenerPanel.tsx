@@ -20,6 +20,7 @@ type Busy = 'connect' | 'build' | null
 const OPTIONS = [
   ['tip', 'tipChamfer', 'Tip chamfer'],
   ['head', 'headChamfer', 'Head chamfer'],
+  ['headFinish', 'headChamfer', 'Socket chamfer and head round'],
   ['nutChamfer', 'nutChamfer', 'Face chamfers'],
   ['countersink', 'nutCountersink', 'Bore countersinks'],
   ['washerFace', 'washerFace', 'Washer face'],
@@ -308,7 +309,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
           {exact
             ? `Exact shape from SOLIDWORKS (${result?.document ?? ''})`
             : preview?.approximate
-              ? 'Instant preview: chamfers and thread not shown'
+              ? 'Instant preview: cuts (chamfers, sockets) and thread not shown'
               : 'Instant preview'}
           {result && !exact && (
             <>

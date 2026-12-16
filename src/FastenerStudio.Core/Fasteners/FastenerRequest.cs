@@ -44,6 +44,10 @@ public static class DimensionKeys
     public const string InsideDiameter = "wd1";
     public const string OutsideDiameter = "wd2";
     public const string WasherThickness = "wh";
+    public const string HeadDiameter = "dk";
+    public const string SocketHeadHeight = "kSh";
+    public const string SocketAcrossFlats = "sSock";
+    public const string SocketDepth = "tSock";
     public const string ThreadLength = "thr";
     public const string TipChamfer = "tip";
     public const string HexChamferFaceFactor = "hexf";

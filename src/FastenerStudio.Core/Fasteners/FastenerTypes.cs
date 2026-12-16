@@ -16,7 +16,20 @@ public enum FastenerFamily
 
     /// <summary>Plain washers (ISO 7089 / 7090 / 7092 / 7093-1 / 7094).</summary>
     Washer,
+
+    /// <summary>Socket head cap screw (ISO 4762, fine 12474).</summary>
+    SocketHead,
+
+    /// <summary>Socket countersunk head screw (ISO 10642).</summary>
+    Countersunk,
+
+    /// <summary>Socket button head screws, plain and with collar (ISO 7380-1 / -2).</summary>
+    ButtonHead,
 }
+
+/// <summary>Socket screw head for one type and size (mm). Collar values are 0 when there is no collar.</summary>
+public sealed record SocketHeadData(double HeadDiameter, double HeadHeight, double SocketAcrossFlats, double SocketDepth,
+    double CollarDiameter = 0, double CollarThickness = 0);
 
 /// <summary>Washer dimensions for one type and size (mm).</summary>
 public sealed record WasherData(double InsideDiameter, double OutsideDiameter, double Thickness);
@@ -55,15 +68,21 @@ public sealed record FastenerType(
 
     public bool IsWasher => Family == FastenerFamily.Washer;
 
+    /// <summary>Screws with a hex socket in the head.</summary>
+    public bool IsSocketScrew => Family is FastenerFamily.SocketHead or FastenerFamily.Countersunk or FastenerFamily.ButtonHead;
+
     /// <summary>Washers have no thread, pitch or hand.</summary>
     public bool HasThread => !IsWasher;
 
     /// <summary>Screws and bolts have a length; nuts don't.</summary>
     public bool NeedsLength => !IsNut && !IsWasher;
 
-    /// <summary>Which options the UI offers: tip, head (chamfers), nutChamfer, countersink, washerFace.</summary>
+    /// <summary>Which options the UI offers: tip, head (chamfers), headFinish (socket head), nutChamfer,
+    /// countersink, washerFace.</summary>
     public IReadOnlyList<string> OptionFlags => IsWasher ? []
         : IsNut ? (WasherFaceOffered ? ["nutChamfer", "countersink", "washerFace"] : ["nutChamfer", "countersink"])
+        : Family == FastenerFamily.SocketHead ? ["tip", "headFinish"]
+        : IsSocketScrew ? ["tip"]
         : ["tip", "head"];
 
     /// <summary>ISO 4032 / 4033 / 4034 nuts can have a washer face on the bearing side.</summary>
@@ -81,6 +100,8 @@ public static class FastenerTypes
     private static readonly string[] GradeCGrades = ["4.6", "4.8"];
     private static readonly string[] FlangeGrades = ["8.8", "10.9", "A2-70"];
     private static readonly string[] WasherGrades = ["200 HV", "300 HV", "A2", "A4"];
+    private static readonly string[] SocketHeadGrades = ["8.8", "10.9", "12.9", "A2-70", "A4-70", "A4-80"];
+    private static readonly string[] SocketGrades = ["8.8", "10.9", "12.9", "A2-70", "A4-70"];
 
     // ISO 4162 (FLB_S / FLB_K / FLB_DC / FLB_C in the macro): s, k, dc, c
     private static readonly Dictionary<string, HeadData> FlangeBolt = new(StringComparer.OrdinalIgnoreCase)
@@ -128,6 +149,14 @@ public static class FastenerTypes
             FastenerFamily.Washer, WasherGrades, "200 HV", PartiallyThreaded: false),
         new("iso7094", "Plain washer, extra large", "PLAIN WASHER EXTRA LARGE", "ISO 7094", null,
             FastenerFamily.Washer, ["100 HV"], "100 HV", PartiallyThreaded: false),
+        new("iso4762", "Socket head cap screw", "SOCKET HEAD CAP SCREW", "ISO 4762", "ISO 12474",
+            FastenerFamily.SocketHead, SocketHeadGrades, "12.9", PartiallyThreaded: false),
+        new("iso10642", "Socket countersunk head screw", "SOCKET COUNTERSUNK SCREW", "ISO 10642", null,
+            FastenerFamily.Countersunk, SocketGrades, "10.9", PartiallyThreaded: false),
+        new("iso7380-1", "Socket button head screw", "SOCKET BUTTON HEAD SCREW", "ISO 7380-1", null,
+            FastenerFamily.ButtonHead, SocketGrades, "10.9", PartiallyThreaded: false),
+        new("iso7380-2", "Socket button head screw with collar", "SOCKET BUTTON HEAD SCREW WITH COLLAR", "ISO 7380-2", null,
+            FastenerFamily.ButtonHead, SocketGrades, "10.9", PartiallyThreaded: false),
     ];
 
     public static FastenerType? Find(string id) =>
@@ -139,7 +168,36 @@ public static class FastenerTypes
     private static bool Covers(FastenerType type, MetricSize size) =>
         type.IsNut ? Nut(type, size) is not null
         : type.IsWasher ? Washer(type, size) is not null
+        : type.IsSocketScrew ? SocketHead(type, size) is not null
         : Head(type, size) is not null;
+
+    /// <summary>Standard socket screw head, or null when the standard doesn't cover the size.</summary>
+    public static SocketHeadData? SocketHead(FastenerType type, MetricSize size)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        var i = MetricData.IndexOf(size);
+        if (i < 0)
+        {
+            return null;
+        }
+
+        return type.Id switch
+        {
+            "iso4762" => new SocketHeadData(MetricData.ShcsDk[i]!.Value, size.D, MetricData.ShcsS[i]!.Value, MetricData.ShcsT[i]!.Value),
+            // 90 degree head: the height follows from the diameter
+            "iso10642" => MetricData.CskDk[i] is { } dk
+                ? new SocketHeadData(dk, (dk - size.D) / 2, MetricData.CskS[i]!.Value, MetricData.CskT[i]!.Value)
+                : null,
+            "iso7380-1" => MetricData.ButtonDk[i] is { } dk
+                ? new SocketHeadData(dk, MetricData.ButtonK[i]!.Value, MetricData.ButtonS[i]!.Value, MetricData.ButtonT[i]!.Value)
+                : null,
+            "iso7380-2" => MetricData.CollarButtonDk[i] is { } dk
+                ? new SocketHeadData(dk, MetricData.ButtonK[i]!.Value, MetricData.ButtonS[i]!.Value, MetricData.ButtonT[i]!.Value,
+                    MetricData.CollarButtonDc[i]!.Value, MetricData.CollarButtonC[i]!.Value)
+                : null,
+            _ => null,
+        };
+    }
 
     /// <summary>Standard washer dimensions, or null when the standard doesn't cover the size.</summary>
     public static WasherData? Washer(FastenerType type, MetricSize size)

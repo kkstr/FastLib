@@ -12,6 +12,7 @@ public static class FastenerCatalog
         {
             { IsNut: true } => HexNuts.Evaluate(request),
             { IsWasher: true } => Washers.Evaluate(request),
+            { IsSocketScrew: true } => SocketScrews.Evaluate(request),
             _ => HexFasteners.Evaluate(request),
         };
     }
@@ -43,6 +44,7 @@ public static class FastenerCatalog
             NutSpec => NutRecipe.Build(evaluation),
             WasherSpec => WasherRecipe.Build(evaluation),
             HexFastenerSpec => HexHeadRecipe.Build(evaluation),
+            SocketScrewSpec => SocketScrewRecipe.Build(evaluation),
             _ => throw new ArgumentException("Not a valid fastener: " + string.Join(" ", evaluation.Problems), nameof(evaluation)),
         };
     }

@@ -22,34 +22,7 @@ public static class HexHeadRecipe
         var spec = evaluation.Spec as HexFastenerSpec
             ?? throw new ArgumentException("Not a screw or bolt.", nameof(evaluation));
         var r = spec.D / 2;
-        var tipZ = -spec.Length;
-        var ops = new List<RecipeOperation>
-        {
-            new RevolveProfile("Shank", [new(0, 0), new(tipZ, 0), new(tipZ, r), new(0, r)]),
-        };
-
-        var minor = MetricData.ExternalMinorDiameter(spec.D, spec.Pitch);
-        var callout = HexFasteners.ThreadCallout(spec);
-        var threadEndZ = tipZ + spec.ThreadLength;
-        if (spec.ThreadMode == ThreadMode.Modelled)
-        {
-            ops.Add(new ThreadFeature("Thread", ThreadKind.Modelled, External: true, spec.Size.Label, callout,
-                spec.D, minor, spec.Pitch, spec.LeftHand, StartZ: tipZ, EndZ: threadEndZ, BoundingFaceZ: 0,
-                RunoutDepthMm: spec.IsPartiallyThreaded ? HexFasteners.RunoutDepth(spec.D, spec.Pitch) : 0));
-        }
-
-        if (spec.TipChamferOn)
-        {
-            ops.Add(ChamferEnd("Tip Chamfer", tipZ, outward: -1, r, spec.TipChamfer));
-        }
-
-        if (spec.ThreadMode == ThreadMode.Cosmetic)
-        {
-            var start = tipZ + (spec.TipChamferOn ? spec.TipChamfer : 0);
-            ops.Add(new ThreadFeature("Cosmetic Thread", ThreadKind.Cosmetic, External: true, spec.Size.Label, callout + " - 6g",
-                spec.D, minor, spec.Pitch, spec.LeftHand, StartZ: start, EndZ: threadEndZ, BoundingFaceZ: 0));
-        }
-
+        var ops = Shank(spec);
         ops.Add(new ExtrudeProfile("Head", ExtrudeProfile.Hexagon(spec.AcrossFlats), 0, spec.HeadHeight));
         if (spec.HasFlange)
         {
@@ -67,6 +40,56 @@ public static class HexHeadRecipe
         return new PartRecipe(evaluation.Description, ops, evaluation.Properties, Expected(spec), spec.Material);
     }
 
+    /// <summary>Shank, thread (+ runout) and tip chamfer from z = 0 down to the tip: shared by every screw.</summary>
+    internal static List<RecipeOperation> Shank(IScrewSpec spec)
+    {
+        var d = spec.Size.D;
+        var r = d / 2;
+        var tipZ = -spec.ShankLength;
+        var ops = new List<RecipeOperation>
+        {
+            new RevolveProfile("Shank", [new(0, 0), new(tipZ, 0), new(tipZ, r), new(0, r)]),
+        };
+
+        var minor = MetricData.ExternalMinorDiameter(d, spec.Pitch);
+        var callout = HexFasteners.ThreadCallout(spec);
+        var threadEndZ = tipZ + spec.ThreadLength;
+        if (spec.ThreadMode == ThreadMode.Modelled)
+        {
+            ops.Add(new ThreadFeature("Thread", ThreadKind.Modelled, External: true, spec.Size.Label, callout,
+                d, minor, spec.Pitch, spec.LeftHand, StartZ: tipZ, EndZ: threadEndZ, BoundingFaceZ: 0,
+                RunoutDepthMm: spec.IsPartiallyThreaded ? HexFasteners.RunoutDepth(d, spec.Pitch) : 0));
+        }
+
+        if (spec.TipChamferOn)
+        {
+            ops.Add(ChamferEnd("Tip Chamfer", tipZ, outward: -1, r, spec.TipChamfer));
+        }
+
+        if (spec.ThreadMode == ThreadMode.Cosmetic)
+        {
+            var start = tipZ + (spec.TipChamferOn ? spec.TipChamfer : 0);
+            ops.Add(new ThreadFeature("Cosmetic Thread", ThreadKind.Cosmetic, External: true, spec.Size.Label, callout + " - 6g",
+                d, minor, spec.Pitch, spec.LeftHand, StartZ: start, EndZ: threadEndZ, BoundingFaceZ: 0));
+        }
+
+        return ops;
+    }
+
+    /// <summary>Volume of the plain shank below z = 0, less the 45 degree tip chamfer ring.</summary>
+    internal static double ShankVolume(IScrewSpec spec)
+    {
+        var r = spec.Size.D / 2;
+        var v = Math.PI * r * r * spec.ShankLength;
+        if (spec.TipChamferOn)
+        {
+            var c = spec.TipChamfer;
+            v -= Math.PI * ((r * r * c) - ((Math.Pow(r, 3) - Math.Pow(r - c, 3)) / 3));
+        }
+
+        return v;
+    }
+
     /// <summary>
     /// Extents always; volume only when exact (no modelled thread, whose helix volume is not computed,
     /// and no head chamfer, which cuts the hex corners).
@@ -74,7 +97,6 @@ public static class HexHeadRecipe
     public static ExpectedGeometry Expected(HexFastenerSpec spec)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        var r = spec.D / 2;
         var rf = spec.FlangeDiameter / 2;
         var xMax = Math.Max(spec.AcrossFlats / Math.Sqrt(3), rf);
         var yMax = Math.Max(spec.AcrossFlats / 2, rf);
@@ -84,15 +106,10 @@ public static class HexHeadRecipe
         if (spec.ThreadMode != ThreadMode.Modelled && !spec.HeadChamferOn && flangeExact)
         {
             var hexArea = Math.Sqrt(3) / 2 * spec.AcrossFlats * spec.AcrossFlats;
-            var v = (Math.PI * r * r * spec.Length) + (hexArea * spec.HeadHeight);
+            var v = ShankVolume(spec) + (hexArea * spec.HeadHeight);
             if (spec.HasFlange)
             {
                 v += ((Math.PI * rf * rf) - hexArea) * spec.FlangeThickness;
-            }
-            if (spec.TipChamferOn)
-            {
-                var c = spec.TipChamfer; // 45° ring removed between the cone and the cylinder
-                v -= Math.PI * ((r * r * c) - ((Math.Pow(r, 3) - Math.Pow(r - c, 3)) / 3));
             }
 
             volume = v;

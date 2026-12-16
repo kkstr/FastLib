@@ -202,7 +202,7 @@ static object Summary(FastenerEvaluation e) => new
     e.Properties,
     grade = e.Spec?.Grade,
     material = e.Spec?.Material,
-    length = e.Screw?.Length,
+    length = (e.Spec as IScrewSpec)?.Length,
     pitch = e.Spec?.Pitch,
 };
 

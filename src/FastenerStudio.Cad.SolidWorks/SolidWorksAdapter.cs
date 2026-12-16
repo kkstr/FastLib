@@ -171,7 +171,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
             model.ViewZoomtofit2();
 
             step = "measure";
-            var measured = Measure(model);
+            var measured = Measure(app, model);
             if (measured is null)
             {
                 warnings.Add("The part has no solid body.");
@@ -463,7 +463,9 @@ public sealed class SolidWorksAdapter : ICadAdapter
             {
                 var p = op.Points[i];
                 var q = op.Points[(i + 1) % op.Points.Count];
-                segments[i] = sketcher.CreateLine(X(p.Z), Y(p.R), 0, X(q.Z), Y(q.R), 0)
+                segments[i] = (op.Arc is { } arc && arc.Index == i
+                        ? sketcher.Create3PointArc(X(p.Z), Y(p.R), 0, X(q.Z), Y(q.R), 0, X(arc.Mid.Z), Y(arc.Mid.R), 0)
+                        : sketcher.CreateLine(X(p.Z), Y(p.R), 0, X(q.Z), Y(q.R), 0))
                     ?? throw new CadException($"{op.Name}: sketch", $"Could not draw profile segment {i}.");
             }
 
@@ -541,6 +543,11 @@ public sealed class SolidWorksAdapter : ICadAdapter
                 ends.Add((i, (SketchPoint)line.GetStartPoint2()));
                 ends.Add((i, (SketchPoint)line.GetEndPoint2()));
             }
+            else if (segments[i] is SketchArc arc)
+            {
+                ends.Add((i, (SketchPoint)arc.GetStartPoint2()));
+                ends.Add((i, (SketchPoint)arc.GetEndPoint2()));
+            }
         }
 
         for (var a = 0; a < ends.Count; a++)
@@ -563,15 +570,17 @@ public sealed class SolidWorksAdapter : ICadAdapter
     }
 
     /// <summary>
-    /// Polygon sketched on the Front Plane (model XY, z = 0) and extruded blind along Z. Points are mapped
-    /// through the sketch transform, and the direction is set from the sketch normal, so the result does
-    /// not depend on how the template's Front Plane is oriented.
+    /// Polygon sketched on the Front Plane (model XY, z = 0) and extruded blind along Z, from the plane or
+    /// (cuts only) from an offset to ZStart. Points are mapped through the sketch transform, and the directions
+    /// are set from the sketch normal, so the result does not depend on how the template's Front Plane is
+    /// oriented. SOLIDWORKS extrudes a boss along the sketch normal by default but a cut against it, while
+    /// the start offset of a cut is measured along the normal.
     /// </summary>
     private static void Extrude(ISldWorks app, ModelDoc2 model, ExtrudeProfile op, Action<string> setStep)
     {
-        if (Math.Abs(op.ZStart) > 1e-9)
+        if (!op.IsCut && Math.Abs(op.ZStart) > 1e-9)
         {
-            throw new CadException(op.Name, "Extrusions must start on the Front Plane (z = 0) in this version.");
+            throw new CadException(op.Name, "Boss extrusions must start on the Front Plane (z = 0) in this version.");
         }
 
         setStep($"{op.Name}: sketch on Front Plane");
@@ -584,6 +593,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
         sketcher.InsertSketch(true);
         sketcher.AddToDB = true;
         bool reverse;
+        int normalZ;
         try
         {
             var toSketch = SketchMapper(app, (Sketch)sketcher.ActiveSketch);
@@ -593,7 +603,8 @@ public sealed class SolidWorksAdapter : ICadAdapter
                 throw new CadException("sketch orientation", "The template's Front Plane is not square to model Z; this template is not supported.");
             }
 
-            reverse = Math.Sign(normal[2]) != Math.Sign(op.ZEnd - op.ZStart);
+            normalZ = Math.Sign(normal[2]);
+            reverse = normalZ != Math.Sign(op.ZEnd - op.ZStart);
             var segments = new SketchSegment[op.Points.Count];
             for (var i = 0; i < op.Points.Count; i++)
             {
@@ -626,19 +637,22 @@ public sealed class SolidWorksAdapter : ICadAdapter
         sketchFeature.Select2(false, 0);
         var depth = Units.MmToMetres(Math.Abs(op.ZEnd - op.ZStart));
         var blind = (int)swEndConditions_e.swEndCondBlind;
+        var offset = Units.MmToMetres(Math.Abs(op.ZStart));
+        var from = (int)(offset > 0 ? swStartConditions_e.swStartOffset : swStartConditions_e.swStartSketchPlane);
+        var flipOffset = offset > 0 && Math.Sign(op.ZStart) != normalZ;
         var feature = op.IsCut
             ? model.FeatureManager.FeatureCut4(
-                Sd: true, Flip: false, Dir: reverse, T1: blind, T2: blind, D1: depth, D2: 0,
+                Sd: true, Flip: false, Dir: !reverse, T1: blind, T2: blind, D1: depth, D2: 0,
                 Dchk1: false, Dchk2: false, Ddir1: false, Ddir2: false, Dang1: 0, Dang2: 0,
                 OffsetReverse1: false, OffsetReverse2: false, TranslateSurface1: false, TranslateSurface2: false,
                 NormalCut: false, UseFeatScope: true, UseAutoSelect: true, AssemblyFeatureScope: true,
-                AutoSelectComponents: true, PropagateFeatureToParts: false, T0: 0, StartOffset: 0,
-                FlipStartOffset: false, OptimizeGeometry: false)
+                AutoSelectComponents: true, PropagateFeatureToParts: false, T0: from, StartOffset: offset,
+                FlipStartOffset: flipOffset, OptimizeGeometry: false)
             : model.FeatureManager.FeatureExtrusion2(
                 Sd: true, Flip: false, Dir: reverse, T1: blind, T2: blind, D1: depth, D2: 0,
                 Dchk1: false, Dchk2: false, Ddir1: false, Ddir2: false, Dang1: 0, Dang2: 0,
                 OffsetReverse1: false, OffsetReverse2: false, TranslateSurface1: false, TranslateSurface2: false,
-                Merge: true, UseFeatScope: true, UseAutoSelect: true, T0: 0, StartOffset: 0, FlipStartOffset: false);
+                Merge: true, UseFeatScope: true, UseAutoSelect: true, T0: from, StartOffset: offset, FlipStartOffset: flipOffset);
         if (feature is null)
         {
             throw new CadException($"{op.Name}: extrude", "SOLIDWORKS could not extrude the profile.");
@@ -835,10 +849,22 @@ public sealed class SolidWorksAdapter : ICadAdapter
             var seating = op.SeatingAlignment == MateAlignment.AntiAligned
                 ? (int)swMateReferenceAlignment_e.swMateReferenceAlignment_AntiAligned
                 : any;
-            model.ClearSelection2(true);
-            var feature = plane is null
-                ? model.FeatureManager.InsertMateReference2(op.Name, (Entity)cylinder, type, any, false, null, type, any, false, null, type, any)
-                : model.FeatureManager.InsertMateReference2(op.Name, (Entity)plane, type, seating, false, (Entity)cylinder, type, any, false, null, type, any);
+            Feature? Insert()
+            {
+                model.ClearSelection2(true);
+                return (Feature?)(plane is null
+                    ? model.FeatureManager.InsertMateReference2(op.Name, (Entity)cylinder, type, any, false, null, type, any, false, null, type, any)
+                    : model.FeatureManager.InsertMateReference2(op.Name, (Entity)plane, type, seating, false, (Entity)cylinder, type, any, false, null, type, any));
+            }
+
+            var feature = Insert();
+            if (feature is null)
+            {
+                // Seen once in about eight identical M30 builds: the call returns nothing. Rebuild, try again.
+                model.ForceRebuild3(false);
+                feature = Insert();
+            }
+
             if (feature is null)
             {
                 warnings.Add($"Mate reference '{op.Name}' could not be created.");
@@ -1025,7 +1051,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
     }
 
     /// <summary>Volume and exact extents of all solid bodies, in mm.</summary>
-    private static MeasuredGeometry? Measure(ModelDoc2 model)
+    private static MeasuredGeometry? Measure(ISldWorks app, ModelDoc2 model)
     {
         if (model is not PartDoc part || part.GetBodies2((int)swBodyType_e.swSolidBody, true) is not object[] { Length: > 0 } bodies)
         {
@@ -1051,7 +1077,35 @@ public sealed class SolidWorksAdapter : ICadAdapter
             volumeM3 * Mm3PerM3,
             new Box3(Units.MetresToMm(minX), Units.MetresToMm(minY), Units.MetresToMm(minZ),
                      Units.MetresToMm(maxX), Units.MetresToMm(maxY), Units.MetresToMm(maxZ)),
-            bodies.Length);
+            bodies.Length,
+            bodies.Cast<Body2>().Sum(body => CountShells(app, body)));
+    }
+
+    /// <summary>Groups of faces joined edge to edge. SOLIDWORKS has no direct count; a body with a sealed
+    /// cavity has one group for the outside and one for each cavity.</summary>
+    private static int CountShells(ISldWorks app, Body2 body)
+    {
+        var faces = ((object[])body.GetFaces()).Cast<Face2>().ToList();
+        var group = Enumerable.Range(0, faces.Count).ToArray();
+        int Root(int i) => group[i] == i ? i : group[i] = Root(group[i]);
+        for (var i = 0; i < faces.Count; i++)
+        {
+            if (faces[i].GetEdges() is not object[] edges)
+            {
+                continue;
+            }
+
+            foreach (var other in edges.Cast<Edge>().SelectMany(e => (object[])e.GetTwoAdjacentFaces2()).OfType<Face2>())
+            {
+                var j = faces.FindIndex(f => app.IsSame(f, other) == (int)swObjectEquality.swObjectSame);
+                if (j >= 0)
+                {
+                    group[Root(i)] = Root(j);
+                }
+            }
+        }
+
+        return Enumerable.Range(0, faces.Count).Select(Root).Distinct().Count();
     }
 
     private static (double X, double Y, double Z) Extreme(Body2 body, double dx, double dy, double dz)
