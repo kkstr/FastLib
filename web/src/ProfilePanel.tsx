@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
-import { api, type CheckResult, type ProfileBuildResult, type ProfileEvaluation, type ProfileRequest, type ProfileType } from './api'
+import { useEffect, useRef, useState } from 'react'
+import { api, type CheckResult, type DrawingSheet, type ProfileBuildResult, type ProfileEvaluation, type ProfileRequest, type ProfileType } from './api'
 import type { Batch } from './batch'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
+import { CommandButtons } from './CommandButtons'
+import { DrawingView } from './DrawingView'
 import { ProfileBatchPanel } from './ProfileBatchPanel'
+import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { SectionView } from './SectionView'
 import { Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -13,7 +15,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const DEFAULTS: ProfileRequest = { typeKey: 'AU_SHS', size: '50 x 50 x 3.0' }
 
 /** Weldment profiles. Every list, value and name comes from the server (core). */
-export function ProfilePanel(props: { connected: boolean; busy: Busy; setBusy: (b: Busy) => void; batch: Batch }) {
+export function ProfilePanel(props: { active: boolean; connected: boolean; busy: Busy; setBusy: (b: Busy) => void; batch: Batch }) {
   const [types, setTypes] = useState<ProfileType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<ProfileRequest>(DEFAULTS)
@@ -22,6 +24,8 @@ export function ProfilePanel(props: { connected: boolean; busy: Busy; setBusy: (
   const [buildError, setBuildError] = useState<string | null>(null)
   const [testSaved, setTestSaved] = useState(true)
   const [member, setMember] = useState<CheckResult | null>(null)
+  const [sheet, setSheet] = useState<DrawingSheet | null>(null)
+  const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.key === request.typeKey)
 
@@ -29,13 +33,21 @@ export function ProfilePanel(props: { connected: boolean; busy: Busy; setBusy: (
     api.profileTypes().then(setTypes, (e: unknown) => setLoadError(message(e)))
   }, [])
 
-  // Live check: standard, file name, problems, cross-section
+  // Live check: standard, file name, problems, drawing
   useEffect(() => {
     let active = true
     const timer = setTimeout(() => {
       api.evaluateProfile(request).then(
         (e) => {
-          if (active) setEvaluation(e)
+          if (!active) return
+          setEvaluation(e)
+          if (!e.isValid) return setSheet(null)
+          api.profileDrawing(request).then(
+            (d) => {
+              if (active) setSheet(d)
+            },
+            () => {},
+          )
         },
         (e: unknown) => {
           if (active) setLoadError(message(e))
@@ -93,6 +105,8 @@ export function ProfilePanel(props: { connected: boolean; busy: Busy; setBusy: (
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
   const canBuild = props.connected && props.busy === null && (current?.isValid ?? false)
 
+  const reset = () => update({ ...DEFAULTS, grade: undefined, dimensions: undefined, fileName: undefined })
+
   const panel = (
     <>
       <PropertyHeader
@@ -100,7 +114,7 @@ export function ProfilePanel(props: { connected: boolean; busy: Busy; setBusy: (
         okTitle="Build in SOLIDWORKS"
         okDisabled={!canBuild}
         onOk={() => void build()}
-        onReset={() => update({ ...DEFAULTS, grade: undefined, dimensions: undefined, fileName: undefined })}
+        onReset={reset}
       />
 
       {current && (
@@ -123,12 +137,6 @@ export function ProfilePanel(props: { connected: boolean; busy: Busy; setBusy: (
       )}
 
       <Group title="Profile">
-        <label className="field">
-          Standard
-          <select value={type.region} onChange={(e) => changeType(types.find((t) => t.region === e.target.value)!.key)}>
-            {regions.map((r) => <option key={r}>{r}</option>)}
-          </select>
-        </label>
         <label className="field">
           Type
           <select value={type.key} onChange={(e) => changeType(e.target.value)}>
@@ -201,10 +209,6 @@ export function ProfilePanel(props: { connected: boolean; busy: Busy; setBusy: (
         </Group>
       )}
 
-      <button type="button" className="primary build" onClick={() => void build()} disabled={!canBuild}>
-        {props.busy === 'build' ? 'Building…' : 'Build in SOLIDWORKS'}
-      </button>
-      <p className="hint">Draws the profile sketch in a new part and leaves it open, unsaved.</p>
       {buildError && <p className="status bad" role="alert">{buildError}</p>}
 
       {result && (
@@ -246,9 +250,16 @@ export function ProfilePanel(props: { connected: boolean; busy: Busy; setBusy: (
   )
 
   return (
-    <Workspace panel={panel}>
-      <SectionView loops={current?.previewLoops ?? []} points={current?.piercePoints ?? []} />
-      <div className="graphics-note">Cross-section with the pierce points</div>
+    <Workspace panel={panel} panelRef={panelRef}>
+      <Ribbon active={props.active}>
+        <RibbonGroup>
+          {regions.map((r) => (
+            <RibbonButton key={r} icon="WELDMENT_STRUCT_MEMBER" label={r.split(' (')[0]} title={`${r} profiles`} pressed={r === type.region} onClick={() => changeType(types.find((t) => t.region === r)!.key)} />
+          ))}
+        </RibbonGroup>
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} onBuild={() => void build()} onReset={reset} />
+      </Ribbon>
+      <DrawingView sheet={current?.isValid ? sheet : null} />
     </Workspace>
   )
 }

@@ -5,8 +5,6 @@ import { defineConfig } from 'vite'
 // Build: output goes to dist/, which the .NET app embeds as wwwroot.
 export default defineConfig({
   plugins: [react()],
-  // three.js makes one ~700 kB chunk; fine for a page served from the local exe.
-  build: { chunkSizeWarningLimit: 1500 },
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:5136',

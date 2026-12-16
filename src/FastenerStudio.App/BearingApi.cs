@@ -1,7 +1,7 @@
 using System.Globalization;
 using FastenerStudio.Core.Bearings;
 using FastenerStudio.Core.Cad;
-using FastenerStudio.Core.Preview;
+using FastenerStudio.Core.Drawing;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.App;
@@ -36,12 +36,10 @@ internal static class BearingApi
         api.MapPost("/bearings/evaluate", (BearingRequest request, BearingLibrary library) =>
             Results.Ok(Summary(Evaluate(request, library))));
 
-        api.MapPost("/bearings/preview", (BearingRequest request, BearingLibrary library) =>
+        api.MapPost("/bearings/drawing", (BearingRequest request, BearingLibrary library) =>
         {
             var evaluation = Evaluate(request, library);
-            return evaluation.IsValid
-                ? Results.Ok(RecipeMesher.FromRecipe(BearingRecipe.Build(evaluation)))
-                : Invalid(evaluation);
+            return evaluation.IsValid ? Results.Ok(BearingDrawingSheet.Build(evaluation)) : Invalid(evaluation);
         });
 
         api.MapPost("/bearings/build", async (BearingRequest request, CadWorker cad, BearingLibrary library) =>
@@ -119,6 +117,7 @@ internal static class BearingApi
         {
             type.Id,
             type.Label,
+            type.ShortName,
             type.Standard,
             Closures = supplier.ClosuresFor(type).Select(c => new { c.Id, c.Label }),
             Series = type.Series.Select(series => new

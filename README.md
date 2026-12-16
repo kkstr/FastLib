@@ -1,7 +1,7 @@
 # FastenerStudio
 
 Standard-part generator for CAD. A small Windows desktop program opens a page in your browser with a
-menu and a 3D viewer, and builds native parts in your CAD system. SOLIDWORKS comes first, other CAD
+menu and a 2D technical drawing of the part, and builds native parts in your CAD system. SOLIDWORKS comes first, other CAD
 systems later.
 
 It replaces three working SOLIDWORKS VBA macros:
@@ -15,10 +15,10 @@ It replaces three working SOLIDWORKS VBA macros:
 ## Status
 
 - **Fasteners:** all the families of FastenerGenerator, built in SOLIDWORKS and checked against the
-  expected geometry, with a 3D preview and explicit saving.
+  expected geometry, with a dimensioned drawing and explicit saving.
 - **Batch:** generate a library of one fastener type (size range, standard lengths, optional fine pitches,
   skip or replace existing, read-only files left alone).
-- **Weldment profiles:** the whole catalogue (88 types, 1446 sizes) with cross-section preview, custom
+- **Weldment profiles:** the whole catalogue (88 types, 1446 sizes) with cross-section drawing, custom
   dimensions, save as `.SLDLFP` into standard / type folders, structural member test and batch.
 - **Bearings (framework):** SKF and NSK pages for the four bearing types as simplified envelopes, with mate
   references, batch, and your own catalogue figures written as part properties. Balls, rollers and seals are
@@ -50,15 +50,16 @@ These files stay on your computer: they are not part of the program or this repo
 ## Architecture
 
 ```
-Browser (React + TypeScript + three.js)  <-- HTTP/JSON on 127.0.0.1 -->  FastenerStudio.exe (C# .NET 10)
+Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  FastenerStudio.exe (C# .NET 10)
                                                                               |
                                  Core (CAD-neutral) --> recipe --> CAD adapter --> SOLIDWORKS (COM)
 ```
 
 - **Core** holds the standards data and the rules, and produces a CAD-neutral *recipe* (in mm) plus
-  a preview mesh. The preview works without any CAD system connected.
+  the 2D drawing of the part, so both work without any CAD system connected.
 - **Adapters** turn a recipe into a native part for one CAD system.
-- **Web UI** shows menus, validation messages and the 3D preview. All standards data comes from the
+- **Web UI** shows a SOLIDWORKS-like ribbon, validation messages and the drawing sheet, with icons read from
+  the SOLIDWORKS installed on your PC (none are shipped here). All standards data comes from the
   core.
 
 ## Repository layout
@@ -66,7 +67,7 @@ Browser (React + TypeScript + three.js)  <-- HTTP/JSON on 127.0.0.1 -->  Fastene
 | Path | Contents |
 |---|---|
 | `src/FastenerStudio.App` | Launcher and local web server (the exe) |
-| `src/FastenerStudio.Core` | CAD-neutral standards data, rules, recipes, preview mesh |
+| `src/FastenerStudio.Core` | CAD-neutral standards data, rules, recipes, drawings |
 | `src/FastenerStudio.Cad.SolidWorks` | SOLIDWORKS adapter |
 | `tests/` | Unit tests for the core |
 | `web/` | Browser UI (Vite + React + TypeScript) |
