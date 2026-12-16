@@ -67,7 +67,9 @@ public static class BearingDrawingSheet
             notes.Add("CUSTOM: dimensions changed from the standard.");
         }
 
-        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Standard, evaluation.Material, "Normal");
+        // The weight is the one in the supplier file, if the owner has filled it in.
+        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Standard, evaluation.Material, "Normal",
+            "tolerance class", evaluation.Rating?.MassKg);
         return SheetLayout.Compose(title, [end, section], notes);
     }
 }
@@ -75,7 +77,7 @@ public static class BearingDrawingSheet
 /// <summary>A weldment profile: its cross-section with the pierce points and the catalogue dimensions.</summary>
 public static class ProfileDrawingSheet
 {
-    private const double TableX = 212;
+    private const double TableX = 326;
 
     public static DrawingSheet Build(ProfileEvaluation evaluation)
     {
@@ -127,31 +129,31 @@ public static class ProfileDrawingSheet
             notes.Add("CUSTOM: dimensions changed from the catalogue.");
         }
 
-        var material = evaluation.Properties.FirstOrDefault(p => p.Name == "Material")?.Value ?? "—";
+        var material = evaluation.Properties.FirstOrDefault(p => p.Name == "Material")?.Value ?? "";
         var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Standard, material, evaluation.Grade);
-        var sheet = SheetLayout.Compose(title, [section], notes, areaWidth: TableX - 14);
+        var sheet = SheetLayout.Compose(title, [section], notes, areaWidth: TableX - 16);
         return WithTable(sheet, evaluation);
     }
 
     /// <summary>The catalogue dimensions as a table beside the section.</summary>
     private static DrawingSheet WithTable(DrawingSheet sheet, ProfileEvaluation evaluation)
     {
-        const double y = 16;
-        const double row = 6;
-        const double width = 73;
+        const double y = 14;
+        const double row = 6.5;
+        const double width = 80;
         var table = new SheetBuilder();
         var rows = evaluation.Dimensions.Count + 1;
         table.Rectangle(LineStyle.Frame, TableX, y, width, rows * row);
-        table.Text(TableX + 2, y + 4.2, "DIMENSION", 2.6, "start", bold: true);
-        table.Text(TableX + width - 2, y + 4.2, evaluation.Unit, 2.6, "end", bold: true);
+        table.Text(TableX + 2, y + 4.6, "DIMENSION", 3.2, "start", bold: true);
+        table.Text(TableX + width - 2, y + 4.6, evaluation.Unit, 3.2, "end", bold: true);
         for (var i = 0; i < evaluation.Dimensions.Count; i++)
         {
             var d = evaluation.Dimensions[i];
             var top = y + ((i + 1) * row);
             table.Line(LineStyle.Dimension, TableX, top, TableX + width, top);
             // The unit is in the heading
-            table.Fit(TableX + 2, top + 4.2, d.Label.Replace($" ({evaluation.Unit})", "", StringComparison.Ordinal), 2.8, width - 18);
-            table.Text(TableX + width - 2, top + 4.2, d.Value.ToString("0.####", CultureInfo.InvariantCulture), 2.8, "end");
+            table.Fit(TableX + 2, top + 4.6, d.Label.Replace($" ({evaluation.Unit})", "", StringComparison.Ordinal), 3.4, width - 20);
+            table.Text(TableX + width - 2, top + 4.6, d.Value.ToString("0.####", CultureInfo.InvariantCulture), 3.4, "end");
         }
 
         return sheet with { Paths = [.. sheet.Paths, .. table.Paths], Texts = [.. sheet.Texts, .. table.Texts] };

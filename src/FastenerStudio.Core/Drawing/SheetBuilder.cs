@@ -34,15 +34,15 @@ public sealed record DrawingPath(LineStyle Style, string Data);
 public sealed record DrawingText(double X, double Y, string Text, double Size, string Anchor = "middle", double Rotate = 0,
     bool Bold = false);
 
-/// <summary>A finished 2D sheet, A4 landscape, ready to show or print.</summary>
+/// <summary>A finished 2D sheet, A3 landscape, ready to show or print.</summary>
 public sealed record DrawingSheet(double Width, double Height, string Scale, IReadOnlyList<DrawingPath> Paths,
     IReadOnlyList<DrawingText> Texts);
 
 /// <summary>Collects lines and text in sheet millimetres (y down).</summary>
 internal sealed class SheetBuilder
 {
-    public const double Width = 297;
-    public const double Height = 210;
+    public const double Width = 420;
+    public const double Height = 297;
 
     public List<DrawingPath> Paths { get; } = [];
 
@@ -66,8 +66,8 @@ internal sealed class SheetBuilder
         Texts.Add(new DrawingText(Math.Round(x, 3), Math.Round(y, 3), text, size, anchor, rotate, bold));
 
     /// <summary>Text shrunk, if need be, to fit a box this wide.</summary>
-    public void Fit(double x, double y, string text, double size, double width, bool bold = false) =>
-        Text(x, y, text, Math.Min(size, width / Math.Max(1, text.Length * 0.56)), "start", bold: bold);
+    public void Fit(double x, double y, string text, double size, double width, bool bold = false, string anchor = "start") =>
+        Text(x, y, text, Math.Min(size, width / Math.Max(1, text.Length * 0.62)), anchor, bold: bold);
 
     public static double TextWidth(string text, double size) => text.Length * size * 0.56;
 
@@ -91,8 +91,8 @@ internal sealed class SheetBuilder
 /// </summary>
 internal sealed class View(SheetBuilder sheet, double scale, double originX, double originY)
 {
-    private const double Arrow = 2.6;
-    private const double TextSize = 3.2;
+    private const double Arrow = 3;
+    private const double TextSize = 3.5;
 
     public double Scale => scale;
 

@@ -170,7 +170,10 @@ reference/vba/                     original macros = the spec (read-only)
   - **Not done** (needs the owner): internal geometry (balls, rollers, cages, seals), any series beyond
     the macro's, supplier-specific design variants. Ball / roller ring groundwork is on the local branch
     `stage-5-bearings`.
-- **2D drawing instead of the 3D view** (2026-12-16, owner's request; three.js removed): A4 sheet with
+- **2D drawing instead of the 3D view** (2026-12-16, owner's request; three.js removed): the owner's
+  **A3 AS 1100 template** (2026-12-17; positions in `SheetLayout`, measured off their blank sheet; fields
+  nobody can know, such as treatments, sign-off and revision, stay empty; finished weight only from a real
+  figure) with
   dimensions and title block for every fastener, bearing and profile, printable (or save as PDF from the
   print dialog). `Core/Drawing`: `FastenerDrawing`, `PartDrawings`, `SheetLayout`, `SheetBuilder`; the web
   `DrawingView` only draws what it is given. `Preview/RecipeMesher` and `ICadAdapter.GetMesh` are no longer
