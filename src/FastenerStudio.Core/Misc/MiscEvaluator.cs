@@ -115,6 +115,12 @@ public static class MiscEvaluator
             });
         }
 
+        if (problems.Count == 0 && circlip
+            && MiscRecipe.CirclipShape(type.Kind == MiscKind.ShaftCirclip, V("d3"), V("a"), V("b"), V("d5"), V("s")) is null)
+        {
+            problems.Add("The lugs don't fit the ring: check a, b, d3 and d5.");
+        }
+
         var custom = dimensions.Any(d => Math.Abs(d.Value - d.StandardValue) > 0.0005);
         var sizeText = type.Kind switch
         {
