@@ -169,6 +169,10 @@ public sealed class SolidWorksAdapter : ICadAdapter
                     case ExtrudeProfile extrude:
                         Extrude(app, model, extrude, s => step = s);
                         break;
+                    case ExtrudeSketch sketched:
+                        Extrude(app, model, sketched.Name, false, 0, sketched.Depth,
+                            (sketcher, toSketch) => DrawLoops(model, sketcher, toSketch, sketched.Name, sketched.Loops), s => step = s);
+                        break;
                     case ThreadFeature thread:
                         AddThread(model, thread, warnings, s => step = s);
                         break;
@@ -689,41 +693,8 @@ public sealed class SolidWorksAdapter : ICadAdapter
         try
         {
             var toSketch = SketchMapper(app, (Sketch)sketcher.ActiveSketch);
+            DrawLoops(model, sketcher, toSketch, op.Name, op.Loops);
             double[] At(PlanePoint p) => toSketch(Units.MmToMetres(p.X), Units.MmToMetres(p.Y), 0);
-            foreach (var loop in op.Loops)
-            {
-                var segments = new SketchSegment[loop.Curves.Count];
-                for (var i = 0; i < loop.Curves.Count; i++)
-                {
-                    SketchSegment? segment;
-                    switch (loop.Curves[i])
-                    {
-                        case SketchCircleCurve circle:
-                            var c = At(circle.Centre);
-                            segment = sketcher.CreateCircleByRadius(c[0], c[1], 0, Units.MmToMetres(circle.Radius));
-                            break;
-                        case SketchArcCurve arc:
-                            double[] from = At(arc.From), to = At(arc.To), mid = At(arc.Mid);
-                            segment = sketcher.Create3PointArc(from[0], from[1], 0, to[0], to[1], 0, mid[0], mid[1], 0);
-                            break;
-                        case SketchLineCurve line:
-                            double[] a = At(line.From), b = At(line.To);
-                            segment = sketcher.CreateLine(a[0], a[1], 0, b[0], b[1], 0);
-                            break;
-                        default:
-                            throw new CadException($"{op.Name}: sketch", "Unknown sketch curve.");
-                    }
-
-                    segments[i] = segment ?? throw new CadException($"{op.Name}: sketch", "Could not draw part of the profile.");
-                    if (loop.Construction)
-                    {
-                        segments[i].ConstructionGeometry = true;
-                    }
-                }
-
-                MergeCoincidentEnds(model, segments);
-            }
-
             foreach (var point in op.Points)
             {
                 var p = At(point);
@@ -738,6 +709,46 @@ public sealed class SolidWorksAdapter : ICadAdapter
         sketcher.InsertSketch(true);
         TryRename((Feature)model.FeatureByPositionReverse(0), op.Name);
         model.ClearSelection2(true);
+    }
+
+    /// <summary>Lines, arcs and circles in the active sketch, each loop's ends joined up.</summary>
+    private static void DrawLoops(ModelDoc2 model, SketchManager sketcher, Func<double, double, double, double[]> toSketch, string name,
+        IReadOnlyList<SketchLoop> loops)
+    {
+        double[] At(PlanePoint p) => toSketch(Units.MmToMetres(p.X), Units.MmToMetres(p.Y), 0);
+        foreach (var loop in loops)
+        {
+            var segments = new SketchSegment[loop.Curves.Count];
+            for (var i = 0; i < loop.Curves.Count; i++)
+            {
+                SketchSegment? segment;
+                switch (loop.Curves[i])
+                {
+                    case SketchCircleCurve circle:
+                        var c = At(circle.Centre);
+                        segment = sketcher.CreateCircleByRadius(c[0], c[1], 0, Units.MmToMetres(circle.Radius));
+                        break;
+                    case SketchArcCurve arc:
+                        double[] from = At(arc.From), to = At(arc.To), mid = At(arc.Mid);
+                        segment = sketcher.Create3PointArc(from[0], from[1], 0, to[0], to[1], 0, mid[0], mid[1], 0);
+                        break;
+                    case SketchLineCurve line:
+                        double[] a = At(line.From), b = At(line.To);
+                        segment = sketcher.CreateLine(a[0], a[1], 0, b[0], b[1], 0);
+                        break;
+                    default:
+                        throw new CadException($"{name}: sketch", "Unknown sketch curve.");
+                }
+
+                segments[i] = segment ?? throw new CadException($"{name}: sketch", "Could not draw part of the profile.");
+                if (loop.Construction)
+                {
+                    segments[i].ConstructionGeometry = true;
+                }
+            }
+
+            MergeCoincidentEnds(model, segments);
+        }
     }
 
     private static MeasuredSketch? MeasureSketch(ModelDoc2 model, string name)
@@ -856,8 +867,35 @@ public sealed class SolidWorksAdapter : ICadAdapter
     /// oriented. SOLIDWORKS extrudes a boss along the sketch normal by default but a cut against it, while
     /// the start offset of a cut is measured along the normal.
     /// </summary>
-    private static void Extrude(ISldWorks app, ModelDoc2 model, ExtrudeProfile op, Action<string> setStep)
+    private static void Extrude(ISldWorks app, ModelDoc2 model, ExtrudeProfile op, Action<string> setStep) =>
+        Extrude(app, model, op.Name, op.IsCut, op.ZStart, op.ZEnd, (sketcher, toSketch) =>
+        {
+            var segments = new SketchSegment[op.Points.Count];
+            for (var i = 0; i < op.Points.Count; i++)
+            {
+                var p = op.Points[i];
+                var q = op.Points[(i + 1) % op.Points.Count];
+                var a = toSketch(Units.MmToMetres(p.X), Units.MmToMetres(p.Y), 0);
+                var b = toSketch(Units.MmToMetres(q.X), Units.MmToMetres(q.Y), 0);
+                segments[i] = sketcher.CreateLine(a[0], a[1], 0, b[0], b[1], 0)
+                    ?? throw new CadException($"{op.Name}: sketch", $"Could not draw profile segment {i}.");
+            }
+
+            MergeCoincidentEnds(model, segments);
+            if (op.HoleRadiusMm > 0)
+            {
+                var centre = toSketch(0, 0, 0);
+                _ = sketcher.CreateCircleByRadius(centre[0], centre[1], 0, Units.MmToMetres(op.HoleRadiusMm))
+                    ?? throw new CadException($"{op.Name}: sketch", "Could not draw the bore circle.");
+            }
+        }, setStep);
+
+    /// <summary>The sketch drawn by <paramref name="draw"/> (given model points mapped to sketch points), then
+    /// the boss or cut.</summary>
+    private static void Extrude(ISldWorks app, ModelDoc2 model, string name, bool isCut, double zStart, double zEnd,
+        Action<SketchManager, Func<double, double, double, double[]>> draw, Action<string> setStep)
     {
+        var op = new { Name = name, IsCut = isCut, ZStart = zStart, ZEnd = zEnd };
         if (!op.IsCut && Math.Abs(op.ZStart) > 1e-9)
         {
             throw new CadException(op.Name, "Boss extrusions must start on the Front Plane (z = 0) in this version.");
@@ -885,24 +923,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
             normalZ = Math.Sign(normal[2]);
             reverse = normalZ != Math.Sign(op.ZEnd - op.ZStart);
-            var segments = new SketchSegment[op.Points.Count];
-            for (var i = 0; i < op.Points.Count; i++)
-            {
-                var p = op.Points[i];
-                var q = op.Points[(i + 1) % op.Points.Count];
-                var a = toSketch(Units.MmToMetres(p.X), Units.MmToMetres(p.Y), 0);
-                var b = toSketch(Units.MmToMetres(q.X), Units.MmToMetres(q.Y), 0);
-                segments[i] = sketcher.CreateLine(a[0], a[1], 0, b[0], b[1], 0)
-                    ?? throw new CadException($"{op.Name}: sketch", $"Could not draw profile segment {i}.");
-            }
-
-            MergeCoincidentEnds(model, segments);
-            if (op.HoleRadiusMm > 0)
-            {
-                var centre = toSketch(0, 0, 0);
-                _ = sketcher.CreateCircleByRadius(centre[0], centre[1], 0, Units.MmToMetres(op.HoleRadiusMm))
-                    ?? throw new CadException($"{op.Name}: sketch", "Could not draw the bore circle.");
-            }
+            draw(sketcher, toSketch);
         }
         finally
         {

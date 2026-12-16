@@ -6,6 +6,7 @@ import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
 import { Icon } from './Icon'
+import { MiscPanel } from './MiscPanel'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
@@ -13,13 +14,14 @@ import { Splash } from './Splash'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Tab = 'bolts' | 'nuts' | 'pins' | 'profiles' | 'skf' | 'nsk'
+type Tab = 'bolts' | 'nuts' | 'pins' | 'misc' | 'profiles' | 'skf' | 'nsk'
 
 // The tab strip under the CommandManager
 const TABS: { id: Tab; label: string }[] = [
   { id: 'bolts', label: 'Bolts & Screws' },
   { id: 'nuts', label: 'Nuts & Washers' },
   { id: 'pins', label: 'Pins' },
+  { id: 'misc', label: 'Misc Hardware' },
   { id: 'profiles', label: 'Weldments' },
   { id: 'skf', label: 'SKF Bearings' },
   { id: 'nsk', label: 'NSK Bearings' },
@@ -136,6 +138,11 @@ export default function App() {
                     <FastenerPanel active={tab === f.id} groups={[...f.groups]} startType={f.startType} startSize={f.startSize} {...panel} />
                   </div>
                 ),
+            )}
+            {opened.includes('misc') && (
+              <div className="page" hidden={tab !== 'misc'}>
+                <MiscPanel active={tab === 'misc'} {...panel} />
+              </div>
             )}
             {opened.includes('profiles') && (
               <div className="page" hidden={tab !== 'profiles'}>

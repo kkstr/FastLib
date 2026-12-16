@@ -216,6 +216,37 @@ export type BearingBuildResult = BuildResult & { fileName: string; featureTree: 
 
 export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string }
 
+export type MiscType = {
+  id: string
+  label: string
+  shortName: string
+  standard: string
+  materials: { id: string; label: string }[]
+  sizes: { key: string; label: string }[]
+}
+
+export type MiscPage = { types: MiscType[] }
+
+export type MiscRequest = { typeId: string; size: string; dimensions?: Record<string, number>; material?: string }
+
+export type MiscEvaluation = {
+  valid: boolean
+  problems: string[]
+  deviations: string[]
+  designation: string
+  standard: string
+  fileName: string
+  description: string
+  material: string
+  cadMaterial: string
+  isCustom: boolean
+  dimensions: DimensionValue[]
+  groove: DimensionValue[]
+  properties: { name: string; value: string }[]
+}
+
+export type MiscBatchRequest = { typeId: string; from?: string; to?: string; material?: string }
+
 type Problem = { title?: string; detail?: string; errors?: Record<string, string[]> }
 
 export type Checked<E> = { evaluation: E; sheet: DrawingSheet | null }
@@ -269,6 +300,12 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
   save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
+  miscPage: () => call<MiscPage>('/api/misc'),
+  checkMisc: (request: MiscRequest) => call<Checked<MiscEvaluation>>('/api/misc/check', post(request)),
+  buildMisc: (request: MiscRequest) => call<BearingBuildResult>('/api/misc/build', post(request)),
+  miscBatchPlan: (batch: MiscBatchRequest, folder: string) => call<BatchPlan>('/api/misc/batch/plan', post({ batch, folder })),
+  miscBatchStart: (batch: MiscBatchRequest, folder: string, replaceExisting: boolean) =>
+    call<{ progress: BatchProgress | null }>('/api/misc/batch/start', post({ batch, folder, replaceExisting })),
   bearingPage: (supplier: SupplierId) => call<BearingPage>(`/api/bearings/${supplier}`),
   createBearingDataFile: (supplier: SupplierId) => call<BearingDataState>(`/api/bearings/${supplier}/data-file`, post()),
   checkBearing: (request: BearingRequest) => call<Checked<BearingEvaluation>>('/api/bearings/check', post(request)),

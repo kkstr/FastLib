@@ -235,6 +235,15 @@ public class DrawingTests
             }
         }
 
+        foreach (var type in Misc.MiscData.Types)
+        {
+            foreach (var size in type.Sizes)
+            {
+                var e = Misc.MiscEvaluator.Evaluate(new Misc.MiscRequest(type.Id, size.Key));
+                sheets.Add((e.FileStem, MiscDrawingSheet.Build(e)));
+            }
+        }
+
         Assert.All(sheets, s => Assert.DoesNotContain(s.Sheet.Texts, t => t.Rotate != 0));
         var clashes = sheets.SelectMany(s => Clashes(s.Sheet).Select(c => $"{s.Name}: {c}")).ToList();
         Assert.True(clashes.Count == 0, $"{clashes.Count} clashes, e.g.\n" + string.Join('\n', clashes

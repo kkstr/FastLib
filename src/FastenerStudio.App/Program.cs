@@ -275,6 +275,7 @@ api.MapPost("/batch/cancel", (BatchService batch) =>
 
 api.MapProfiles();
 api.MapBearings();
+api.MapMisc();
 
 api.MapFallback(() => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles });

@@ -1,6 +1,7 @@
 using System.Globalization;
 using FastenerStudio.Core.Bearings;
 using FastenerStudio.Core.Fasteners;
+using FastenerStudio.Core.Misc;
 using FastenerStudio.Core.Profiles;
 using FastenerStudio.Core.Recipes;
 
@@ -31,6 +32,11 @@ internal static class TitleData
         ["Brass"] = 8500,
         ["Copper"] = 8900,
         ["Nylon 6/10"] = 1400,
+        ["Rubber"] = 1000,
+        ["VITON"] = 1931.3,
+        ["EPDM"] = 900,
+        ["Silicon Rubber"] = 1246.5,
+        ["NEOPRENE"] = 1292,
     };
 
     // ---------------------------------------------------------------- fasteners
@@ -83,6 +89,27 @@ internal static class TitleData
         evaluation.Rating?.MassKg is { } mass ? Grams(mass)
         : Densities.TryGetValue(evaluation.Material, out var density) ? "\u2264" + Grams(envelope.Volume() * 1e-9 * density) + " EST."
         : NotApplicable;
+
+    // ---------------------------------------------------------------- misc
+
+    /// <summary>A standard circlip in spring steel: the standard's own mass. Otherwise the model's volume times the
+    /// density; the seal's section is simplified (no metal insert or spring), so its weight is an estimate.</summary>
+    public static string Weight(MiscEvaluation evaluation, double volumeMm3)
+    {
+        if (evaluation.Type!.Kind is MiscKind.ShaftCirclip or MiscKind.BoreCirclip && !evaluation.IsCustom
+            && evaluation.Material == evaluation.Type.Materials[0].CadName)
+        {
+            return Grams(evaluation.Size!["mass"] / 1000);
+        }
+
+        return Densities.TryGetValue(evaluation.Material, out var density)
+            ? Grams(volumeMm3 * 1e-9 * density) + (evaluation.Type.Kind == MiscKind.ShaftSeal ? " EST." : "")
+            : NotApplicable;
+    }
+
+    /// <summary>DIN 471 / 472 rings are hardened spring steel.</summary>
+    public static string HeatTreatment(MiscEvaluation evaluation) =>
+        evaluation.Type!.Kind is MiscKind.ShaftCirclip or MiscKind.BoreCirclip ? "HARDENED AND TEMPERED" : NotApplicable;
 
     // ---------------------------------------------------------------- profiles
 
