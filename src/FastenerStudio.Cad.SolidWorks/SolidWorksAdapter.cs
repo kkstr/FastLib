@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using FastenerStudio.Core;
 using FastenerStudio.Core.Cad;
+using FastenerStudio.Core.Preview;
 using FastenerStudio.Core.Recipes;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
@@ -23,6 +24,9 @@ public sealed class SolidWorksAdapter : ICadAdapter
     private const double PointMatchMetres = 1e-9;
 
     private ISldWorks? _app;
+
+    // Documents built in this session, by title: only these can be saved or meshed.
+    private readonly Dictionary<string, ModelDoc2> _built = new(StringComparer.OrdinalIgnoreCase);
 
     public string Name => "SOLIDWORKS";
 
@@ -114,12 +118,125 @@ public sealed class SolidWorksAdapter : ICadAdapter
                 warnings.Add("The part has no solid body.");
             }
 
-            return new CadBuildResult(model.GetTitle(), measured, warnings, FeatureTree(model));
+            var title = model.GetTitle();
+            _built[title] = model;
+            return new CadBuildResult(title, measured, warnings, FeatureTree(model));
         }
         catch (COMException ex)
         {
             throw new CadException(step, $"SOLIDWORKS reported an error: {ex.Message}", ex);
         }
+    }
+
+    public CadSaveResult Save(string documentTitle, string path, bool overwrite)
+    {
+        var app = Attach(startIfNotRunning: false);
+        if (app is null)
+        {
+            return new(CadSaveStatus.Failed, "SOLIDWORKS is not running.");
+        }
+
+        if (!TryGetBuilt(documentTitle, out var model))
+        {
+            return new(CadSaveStatus.NotFound, $"'{documentTitle}' is no longer open in SOLIDWORKS.");
+        }
+
+        var fullPath = System.IO.Path.GetFullPath(path);
+        var folder = System.IO.Path.GetDirectoryName(fullPath);
+        var fileName = System.IO.Path.GetFileName(fullPath);
+        if (folder is null || !Directory.Exists(folder))
+        {
+            return new(CadSaveStatus.Failed, $"Folder not found: {folder}");
+        }
+
+        if (File.Exists(fullPath))
+        {
+            // PDM vault files are read-only while checked in: never touch them (VBA Dir() missed these).
+            if ((File.GetAttributes(fullPath) & FileAttributes.ReadOnly) != 0)
+            {
+                return new(CadSaveStatus.ReadOnly, $"{fileName} in {folder} is read-only (checked in to a PDM vault?). The part is left open, unsaved.");
+            }
+
+            if (app.GetOpenDocumentByName(fullPath) is ModelDoc2 open && !ReferenceEquals(open, model))
+            {
+                return new(CadSaveStatus.OpenInCad, $"{fileName} is already open in SOLIDWORKS: close it to replace it. The new part is left open, unsaved.");
+            }
+
+            if (!overwrite)
+            {
+                return new(CadSaveStatus.Exists, $"{fileName} already exists in {folder}. Overwrite it?");
+            }
+        }
+
+        try
+        {
+            int errors = 0, saveWarnings = 0;
+            var saved = model.Extension.SaveAs(fullPath, (int)swSaveAsVersion_e.swSaveAsCurrentVersion,
+                (int)swSaveAsOptions_e.swSaveAsOptions_Silent, null, ref errors, ref saveWarnings);
+            if (!saved)
+            {
+                return new(CadSaveStatus.Failed,
+                    $"Save failed (SOLIDWORKS error code {errors}). If the folder is in a PDM vault, check the file isn't checked out to someone else.");
+            }
+
+            // Material link property, as the macro does after saving (needs the file name).
+            model.Extension.CustomPropertyManager[""].Add3("Material", (int)swCustomInfoType_e.swCustomInfoText,
+                $"\"SW-Material@{fileName}\"", (int)swCustomPropertyAddOption_e.swCustomPropertyReplaceValue);
+            model.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref errors, ref saveWarnings);
+
+            _built.Remove(documentTitle);
+            var title = model.GetTitle();
+            _built[title] = model;
+            return new(CadSaveStatus.Saved, $"Saved {fullPath}", fullPath, title);
+        }
+        catch (COMException ex)
+        {
+            return new(CadSaveStatus.Failed, $"Save failed: {ex.Message}");
+        }
+    }
+
+    public PreviewMesh GetMesh(string documentTitle)
+    {
+        if (!TryGetBuilt(documentTitle, out var model) || model is not PartDoc part)
+        {
+            throw new CadException("mesh", $"'{documentTitle}' is no longer open in SOLIDWORKS.");
+        }
+
+        var positions = new List<float>();
+        foreach (var face in SolidFaces(part as ModelDoc2 ?? model))
+        {
+            if (face.GetTessTriangles(true) is float[] triangles)
+            {
+                foreach (var v in triangles)
+                {
+                    positions.Add((float)Units.MetresToMm(v)); // xyz per vertex, 3 vertices per triangle
+                }
+            }
+        }
+
+        return new PreviewMesh([.. positions], [.. Enumerable.Range(0, positions.Count / 3)], Approximate: false);
+    }
+
+    private bool TryGetBuilt(string title, out ModelDoc2 model)
+    {
+        if (_built.TryGetValue(title, out model!))
+        {
+            try
+            {
+                _ = model.GetTitle(); // throws if the document was closed
+                return true;
+            }
+            catch (COMException)
+            {
+            }
+            catch (InvalidComObjectException)
+            {
+            }
+
+            _built.Remove(title);
+        }
+
+        return false;
     }
 
     private ISldWorks? Attach(bool startIfNotRunning)

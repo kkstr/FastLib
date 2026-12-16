@@ -12,7 +12,7 @@ body {
 }
 
 main {
-  max-width: 52rem;
+  max-width: 76rem;
   margin: 0 auto;
   padding: 1.5rem 2rem 3rem;
 }
@@ -157,4 +157,65 @@ ol.tree {
 }
 .diagnostics section {
   margin-top: 0.5rem;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem);
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.view {
+  margin: 0;
+}
+.viewer {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, currentColor 6%, transparent), transparent 70%);
+}
+.viewer canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+figcaption {
+  margin-top: 0.35rem;
+}
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+.bad-text {
+  color: var(--bad);
+}
+
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+  margin: 0.75rem 0;
+}
+.save .grow {
+  flex: 1 1 20rem;
+}
+.save .grow input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.save .status {
+  flex-basis: 100%;
 }

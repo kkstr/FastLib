@@ -17,9 +17,13 @@ public sealed record HexFastenerSpec(
     ThreadMode ThreadMode,
     bool LeftHand,
     bool TipChamferOn,
-    bool HeadChamferOn)
+    bool HeadChamferOn,
+    double FlangeDiameter = 0,
+    double FlangeThickness = 0)
 {
     public double D => Size.D;
+
+    public bool HasFlange => FlangeDiameter > 0;
 
     public bool IsCoarse => Math.Abs(Pitch - Size.CoarsePitch) < 1e-9;
 

@@ -6,7 +6,7 @@ namespace FastenerStudio.Core.Fasteners;
 /// Hex head screw / bolt as a CAD-neutral recipe. Axis = model Z; the seating face under the head is
 /// z = 0, the head grows to +Z and the shank to -Z (as the VBA macro builds it).
 /// Build order (from the macro): threaded core first, then the features that should bound it:
-/// shank -> thread (+ runout) -> tip chamfer -> head -> head chamfer -> mate reference.
+/// shank -> thread (+ runout) -> tip chamfer -> head -> flange (ISO 4162) -> head chamfer -> mate reference.
 /// A cosmetic thread goes after the tip chamfer, starting at the chamfer edge.
 /// </summary>
 public static class HexHeadRecipe
@@ -50,6 +50,11 @@ public static class HexHeadRecipe
         }
 
         ops.Add(new ExtrudeProfile("Head", ExtrudeProfile.Hexagon(spec.AcrossFlats), 0, spec.HeadHeight));
+        if (spec.HasFlange)
+        {
+            var rf = spec.FlangeDiameter / 2;
+            ops.Add(new RevolveProfile("Flange", [new(0, 0), new(spec.FlangeThickness, 0), new(spec.FlangeThickness, rf), new(0, rf)]));
+        }
         if (spec.HeadChamferOn)
         {
             ops.Add(FaceChamfer("Head Chamfer", spec.HeadHeight, outward: 1,
@@ -69,13 +74,20 @@ public static class HexHeadRecipe
     {
         ArgumentNullException.ThrowIfNull(spec);
         var r = spec.D / 2;
-        var bounds = new Box3(-spec.AcrossFlats / Math.Sqrt(3), -spec.AcrossFlats / 2, -spec.Length,
-                              spec.AcrossFlats / Math.Sqrt(3), spec.AcrossFlats / 2, spec.HeadHeight);
+        var rf = spec.FlangeDiameter / 2;
+        var xMax = Math.Max(spec.AcrossFlats / Math.Sqrt(3), rf);
+        var yMax = Math.Max(spec.AcrossFlats / 2, rf);
+        var bounds = new Box3(-xMax, -yMax, -spec.Length, xMax, yMax, spec.HeadHeight);
         double? volume = null;
-        if (spec.ThreadMode != ThreadMode.Modelled && !spec.HeadChamferOn)
+        var flangeExact = !spec.HasFlange || rf >= spec.AcrossFlats / Math.Sqrt(3); // flange circle contains the hex
+        if (spec.ThreadMode != ThreadMode.Modelled && !spec.HeadChamferOn && flangeExact)
         {
             var hexArea = Math.Sqrt(3) / 2 * spec.AcrossFlats * spec.AcrossFlats;
             var v = (Math.PI * r * r * spec.Length) + (hexArea * spec.HeadHeight);
+            if (spec.HasFlange)
+            {
+                v += ((Math.PI * rf * rf) - hexArea) * spec.FlangeThickness;
+            }
             if (spec.TipChamferOn)
             {
                 var c = spec.TipChamfer; // 45° ring removed between the cone and the cylinder
