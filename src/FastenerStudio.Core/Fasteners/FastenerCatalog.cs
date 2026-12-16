@@ -8,7 +8,7 @@ public static class FastenerCatalog
     public static FastenerEvaluation Evaluate(FastenerRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return FastenerTypes.Find(request.TypeId) switch
+        var evaluation = FastenerTypes.Find(request.TypeId) switch
         {
             { IsNut: true } => HexNuts.Evaluate(request),
             { IsWasher: true } => Washers.Evaluate(request),
@@ -17,6 +17,7 @@ public static class FastenerCatalog
             { IsPin: true } => Pins.Evaluate(request),
             _ => HexFasteners.Evaluate(request),
         };
+        return evaluation with { Deviations = DesignChecker.Deviations(request, evaluation) };
     }
 
     public static SizeOptions? Options(string typeId, string sizeLabel)

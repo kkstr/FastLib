@@ -280,8 +280,9 @@ main {
   margin: 8px 7px;
 }
 
-/* the Message group, as SOLIDWORKS shows its advice */
+/* the Design checker, in the yellow SOLIDWORKS uses for its advice */
 .property-manager .group .status.ok,
+.property-manager .group .status.warn,
 .property-manager .group .status.bad,
 .property-manager .group .status.idle {
   margin: 0 0 6px;
@@ -294,12 +295,24 @@ main {
 .property-manager .group .status.ok {
   border-left-color: #399b05;
 }
+.property-manager .group .status.warn {
+  background: #fff1c2;
+  border-left-color: #e09200;
+}
 .property-manager .group .status.bad {
   background: #ffe8e4;
   border-left-color: #de2500;
 }
-.property-manager .status .hint {
-  color: #333;
+.property-manager .status ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+}
+.property-manager .status li {
+  margin-bottom: 3px;
+}
+.property-manager .status li.problem {
+  color: #8f1800;
+  font-weight: 600;
 }
 
 /* icon column, then the control */
@@ -418,6 +431,8 @@ main {
   color: #cfcfcf;
 }
 .property-manager .status .hint {
+  display: block;
+  margin-top: 5px;
   color: #333;
 }
 .property-manager th {

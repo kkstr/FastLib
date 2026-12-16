@@ -17,7 +17,7 @@ import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
+import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -154,20 +154,18 @@ export function BearingPanel(props: {
       />
 
       {evaluation && (
-        <Group title="Message">
-          {evaluation.valid ? (
-            <p className={`status ${evaluation.isCustom ? 'idle' : 'ok'}`}>
-              {evaluation.isCustom ? `Custom (based on ${evaluation.standard})` : evaluation.standard}
-              {' · '}<strong>{page.name} {evaluation.designation}</strong>
+        <DesignChecker
+          problems={evaluation.problems}
+          deviations={evaluation.deviations}
+          standard={evaluation.standard}
+          details={
+            <>
+              {evaluation.isCustom && 'Custom part · '}<strong>{page.name} {evaluation.designation}</strong>
               <br />
-              <span className="hint">{evaluation.fileName} · {evaluation.material}</span>
-            </p>
-          ) : (
-            <div className="status bad" role="alert">
-              {evaluation.problems.map((p) => <div key={p}>{p}</div>)}
-            </div>
-          )}
-        </Group>
+              {evaluation.fileName} · {evaluation.material}
+            </>
+          }
+        />
       )}
 
       <Group title="Bearing">

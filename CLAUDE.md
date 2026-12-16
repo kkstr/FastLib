@@ -198,6 +198,12 @@ reference/vba/                     original macros = the spec (read-only)
     tests against every exact recipe) x the SOLIDWORKS material density; unknown material = N/A.
   - Profiles show g/m. Timber and T-slot are estimates from typical densities, marked EST.
   - Bearings show the supplier file's mass, else the solid envelope as an upper bound ("≤152 g EST."); the unit follows the number.
+- **Design checker** (2026-12-17, owner's request; replaces the panel's Message box on all pages):
+  - **Not possible** (the core's `Problems`): blocks Build, batch skips it. Includes a screw shorter than
+    its tip chamfer plus one pitch of thread.
+  - **Deviations** (`Deviations`; fasteners in `Fasteners/DesignChecker`): warn only. Non-standard length
+    or pitch, any changed dimension, other material, thread or chamfers left off.
+  - A test keeps every standard part clean. Add the matching check with any new option or family.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
   (Bolts & Screws, Nuts & Washers, Pins, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.

@@ -17,6 +17,9 @@ public sealed record BearingEvaluation
 {
     public IReadOnlyList<string> Problems { get; init; } = [];
     public bool IsValid => Problems.Count == 0;
+
+    /// <summary>Where the part departs from the standard sizes; never blocks a build.</summary>
+    public IReadOnlyList<string> Deviations { get; init; } = [];
     public string Supplier { get; init; } = "";
     public BearingType? Type { get; init; }
     public string Designation { get; init; } = "";
@@ -119,6 +122,15 @@ public static class BearingEvaluator
             + (custom ? " (CUSTOM)" : "");
         var material = string.IsNullOrWhiteSpace(request.Material) ? DefaultMaterial : request.Material.Trim();
         var rating = catalogue?.Find(designation);
+        List<string> deviations =
+        [
+            .. dimensions.Where(d => Math.Abs(d.Value - d.StandardValue) > 0.0005)
+                .Select(d => $"{d.Label}: {Short(d.Value)}, standard is {Short(d.StandardValue)}."),
+        ];
+        if (!material.Equals(DefaultMaterial, StringComparison.OrdinalIgnoreCase))
+        {
+            deviations.Add($"Material is {material}; bearings are normally {DefaultMaterial}.");
+        }
 
         var properties = new Dictionary<string, string>
         {
@@ -155,6 +167,7 @@ public static class BearingEvaluator
         return new BearingEvaluation
         {
             Problems = problems,
+            Deviations = deviations,
             Supplier = supplier.Id,
             Type = type,
             Designation = designation,

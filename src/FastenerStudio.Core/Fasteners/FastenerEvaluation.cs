@@ -239,6 +239,9 @@ public sealed record FastenerEvaluation(
 {
     public bool IsValid => Problems.Count == 0 && Spec is not null;
 
+    /// <summary>Where the part departs from the standard (see <see cref="DesignChecker"/>).</summary>
+    public IReadOnlyList<string> Deviations { get; init; } = [];
+
     /// <summary>The resolved screw or bolt, or null.</summary>
     public HexFastenerSpec? Screw => Spec as HexFastenerSpec;
 

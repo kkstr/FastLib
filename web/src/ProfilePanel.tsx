@@ -8,7 +8,7 @@ import { DrawingView } from './DrawingView'
 import { ProfileBatchPanel } from './ProfileBatchPanel'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { Field, Group, PropertyHeader, Workspace } from './Workspace'
+import { DesignChecker, Field, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -119,22 +119,19 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
       />
 
       {current && (
-        <Group title="Message">
-          {current.isValid ? (
-            <p className={`status ${current.isCustom ? 'idle' : 'ok'}`}>
-              {current.standard} · <strong>{current.description}</strong>
+        <DesignChecker
+          problems={current.problems}
+          deviations={current.deviations}
+          standard={current.isCustom ? 'the catalogue' : current.standard}
+          details={
+            <>
+              {current.isCustom && 'Custom profile · '}<strong>{current.description}</strong>
               <br />
-              <span className="hint">
-                {current.regionFolder}\{current.typeFolder}\{current.fileStem}.SLDLFP
-                {current.massPerMetreKg !== null && ` · ${current.massPerMetreKg.toFixed(2)} kg/m`}
-              </span>
-            </p>
-          ) : (
-            <div className="status bad" role="alert">
-              {current.problems.map((p) => <div key={p}>{p}</div>)}
-            </div>
-          )}
-        </Group>
+              {current.regionFolder}\{current.typeFolder}\{current.fileStem}.SLDLFP
+              {current.massPerMetreKg !== null && ` · ${current.massPerMetreKg.toFixed(2)} kg/m`}
+            </>
+          }
+        />
       )}
 
       <Group title="Profile">

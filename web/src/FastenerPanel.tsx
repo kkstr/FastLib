@@ -17,7 +17,7 @@ import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
+import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -189,25 +189,23 @@ export function FastenerPanel(props: {
       />
 
       {evaluation && (
-        <Group title="Message">
-          {evaluation.valid ? (
-            <p className={`status ${evaluation.isCustom ? 'idle' : 'ok'}`}>
-              {evaluation.isCustom ? `Custom (based on ${evaluation.standard})` : evaluation.standard}
-              {' · '}<strong>{evaluation.fileName}</strong>
+        <DesignChecker
+          problems={evaluation.problems}
+          deviations={evaluation.deviations}
+          standard={evaluation.standard}
+          details={
+            <>
+              {evaluation.isCustom && 'Custom part · '}<strong>{evaluation.fileName}</strong>
               <br />
-              <span className="hint">{evaluation.description} · {evaluation.material}</span>
-            </p>
-          ) : (
-            <div className="status bad" role="alert">
-              {evaluation.problems.map((p) => <div key={p}>{p}</div>)}
-              {evaluation.suggestion && (
-                <button type="button" onClick={() => changeType(evaluation.suggestion!.typeId)}>
-                  {evaluation.suggestion.message}
-                </button>
-              )}
-            </div>
+              {evaluation.description} · {evaluation.material}
+            </>
+          }
+          action={evaluation.suggestion && (
+            <button type="button" onClick={() => changeType(evaluation.suggestion!.typeId)}>
+              {evaluation.suggestion.message}
+            </button>
           )}
-        </Group>
+        />
       )}
 
       <Group title="Fastener">

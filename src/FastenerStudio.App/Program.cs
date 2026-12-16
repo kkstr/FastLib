@@ -257,6 +257,7 @@ static object Summary(FastenerEvaluation e) => new
 {
     valid = e.IsValid,
     e.Problems,
+    e.Deviations,
     e.Suggestion,
     e.Standard,
     fileName = e.IsValid || e.FileStem.Length > 0 ? e.FileStem + ".SLDPRT" : "",

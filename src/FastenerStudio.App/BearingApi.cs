@@ -139,6 +139,7 @@ internal static class BearingApi
     {
         valid = e.IsValid,
         e.Problems,
+        e.Deviations,
         e.Designation,
         e.Standard,
         fileName = e.FileStem.Length > 0 ? e.FileStem + ".SLDPRT" : "",
