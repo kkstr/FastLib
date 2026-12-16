@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type BuildResult, type CadStatus } from './api'
+import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
 
@@ -8,7 +9,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export default function App() {
   const [status, setStatus] = useState<CadStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
-  const [busy, setBusy] = useState<'connect' | 'build' | null>(null)
+  const [busy, setBusy] = useState<Busy>(null)
 
   // Poll the CAD status (SOLIDWORKS can be started or closed outside this app).
   useEffect(() => {
@@ -78,8 +79,8 @@ export default function App() {
 
 function TestCylinder(props: {
   connected: boolean
-  busy: 'connect' | 'build' | null
-  setBusy: (b: 'connect' | 'build' | null) => void
+  busy: Busy
+  setBusy: (b: Busy) => void
 }) {
   const [diameter, setDiameter] = useState('20')
   const [length, setLength] = useState('50')

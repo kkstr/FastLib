@@ -9,13 +9,14 @@ import {
   type SizeOptions,
   type ThreadMode,
 } from './api'
+import { BatchPanel } from './BatchPanel'
+import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { SavePanel } from './SavePanel'
 import { Viewer } from './Viewer'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Busy = 'connect' | 'build' | null
 
 const OPTIONS = [
   ['tip', 'tipChamfer', 'Tip chamfer'],
@@ -343,6 +344,8 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
           </details>
         </div>
       )}
+
+      <BatchPanel type={type} request={request} connected={props.connected} busy={props.busy} setBusy={props.setBusy} />
     </section>
   )
 }

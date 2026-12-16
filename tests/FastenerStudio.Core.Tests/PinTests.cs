@@ -62,6 +62,7 @@ public class PinTests
     {
         var recipe = FastenerCatalog.BuildRecipe(Eval("iso2338", "6", 24));
         Assert.Equal(["Body", "End Chamfer 1", "End Chamfer 2", "Fastener"], recipe.Operations.Select(o => o.Name));
+        Assert.Equal("ISO2338_6x24_St", recipe.FileStem); // the new part is titled with this
         Assert.Null(Assert.IsType<MateReference>(recipe.Operations[^1]).SeatingFaceZ);
 
         // pi r^2 L less two 45 degree rings of leg c

@@ -4,6 +4,7 @@ using System.Reflection;
 using FastenerStudio.App;
 using FastenerStudio.Cad.SolidWorks;
 using System.Text.Json.Serialization;
+using FastenerStudio.Core.Batch;
 using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Fasteners;
 using FastenerStudio.Core.Preview;
@@ -19,6 +20,7 @@ builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
 
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<CadWorker>();
+builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -77,8 +79,8 @@ api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, UserSettings
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["fileName"] = ["Not a valid part file name."] });
     }
 
-    var folder = request.Folder?.Trim().Trim('"') ?? "";
-    if (folder.Length == 0 || !Path.IsPathFullyQualified(folder))
+    var folder = CleanFolder(request.Folder);
+    if (folder is null)
     {
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["Enter the full path of an existing folder, e.g. C:\\Fasteners"] });
     }
@@ -157,6 +159,60 @@ api.MapPost("/fasteners/build", async (FastenerRequest request, CadWorker cad) =
     }
 });
 
+// ---- Batch: a library of one type. The only call that saves many files, always started by the user.
+
+api.MapPost("/batch/plan", (BatchPlanRequest request) =>
+{
+    var items = BatchPlanner.Plan(request.Batch);
+    var folder = CleanFolder(request.Folder);
+    var state = folder is not null && Directory.Exists(folder) ? BatchPlanner.Inspect(items, folder) : null;
+    return Results.Ok(new
+    {
+        total = items.Count,
+        valid = items.Count(i => i.Evaluation.IsValid),
+        invalid = items.Where(i => !i.Evaluation.IsValid)
+            .Select(i => new { i.Label, message = string.Join(" ", i.Evaluation.Problems) }),
+        folder = state,
+    });
+});
+
+api.MapPost("/batch/start", async (BatchStartRequest request, CadWorker cad, BatchService batch, UserSettingsStore store) =>
+{
+    var folder = CleanFolder(request.Folder);
+    if (folder is null || !Directory.Exists(folder))
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["Enter the full path of an existing folder, e.g. C:\\Fasteners"] });
+    }
+
+    var items = BatchPlanner.Plan(request.Batch);
+    if (items.Count == 0)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["batch"] = ["There is nothing to build."] });
+    }
+
+    var status = await cad.Invoke(a => a.GetStatus());
+    if (!status.IsConnected)
+    {
+        return Results.Problem(title: "Not connected", detail: status.Message, statusCode: StatusCodes.Status409Conflict);
+    }
+
+    if (!batch.TryStart(new BatchJob(items, folder, request.ReplaceExisting)))
+    {
+        return Results.Problem(title: "A batch is already running", statusCode: StatusCodes.Status409Conflict);
+    }
+
+    store.Save(store.Load() with { BatchFolder = folder });
+    return Results.Ok(new { progress = batch.Progress });
+});
+
+api.MapGet("/batch", (BatchService batch) => new { progress = batch.Progress });
+
+api.MapPost("/batch/cancel", (BatchService batch) =>
+{
+    batch.Cancel();
+    return new { progress = batch.Progress };
+});
+
 api.MapFallback(() => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles });
 
@@ -189,6 +245,13 @@ static IResult CadProblem(CadException ex) => Results.Problem(
     detail: ex.Message,
     statusCode: StatusCodes.Status502BadGateway);
 
+// A full folder path as typed or pasted (quotes and all), or null.
+static string? CleanFolder(string? text)
+{
+    var folder = text?.Trim().Trim('"') ?? "";
+    return folder.Length > 0 && Path.IsPathFullyQualified(folder) ? folder : null;
+}
+
 static object Summary(FastenerEvaluation e) => new
 {
     valid = e.IsValid,
@@ -209,3 +272,7 @@ static object Summary(FastenerEvaluation e) => new
 internal sealed record CylinderRequest(double DiameterMm, double LengthMm);
 
 internal sealed record SaveRequest(string DocumentTitle, string? Folder, string? FileName, bool Overwrite = false);
+
+internal sealed record BatchPlanRequest(BatchRequest Batch, string? Folder = null);
+
+internal sealed record BatchStartRequest(BatchRequest Batch, string? Folder, bool ReplaceExisting = false);

@@ -62,6 +62,22 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
     public PreviewMesh GetMesh(string documentTitle) => Session("mesh", () => MeshInSession(documentTitle));
 
+    public bool IsOpen(string path) => Session("check open files",
+        () => Attach(startIfNotRunning: false)?.GetOpenDocumentByName(System.IO.Path.GetFullPath(path)) is not null);
+
+    public void Close(string documentTitle) => Session("close", () =>
+    {
+        // Only documents this adapter built: never one the user opened or made.
+        var app = Attach(startIfNotRunning: false);
+        if (app is not null && FindBuilt(app, documentTitle) is not null)
+        {
+            app.CloseDoc(documentTitle);
+            _built.Remove((app.GetProcessID(), documentTitle));
+        }
+
+        return true;
+    });
+
     private CadConnectionInfo NotRunning(string message) => new(false, Name, null, message);
 
     /// <summary>
@@ -118,13 +134,18 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
         var step = "new part from template";
         var warnings = new List<string>();
+        string? partTitle = null;
         try
         {
             var template = FindPartTemplate(app);
             var model = app.NewDocument(template, 0, 0, 0) as ModelDoc2
                 ?? throw new CadException(step, $"SOLIDWORKS could not create a part from the template '{template}'.");
+            // Ours from the start, so a batch can close it if a later step fails.
+            partTitle = recipe.FileStem is { Length: > 0 } stem ? NameDocument(app, model, stem) : model.GetTitle();
+            _built.Add((app.GetProcessID(), partTitle));
 
             var separateBodies = new List<(Feature Feature, SeparateBody Style)>();
+            using var quiet = new QuietUpdates(app, model);
             foreach (var op in recipe.Operations)
             {
                 switch (op)
@@ -178,13 +199,14 @@ public sealed class SolidWorksAdapter : ICadAdapter
             }
 
             step = "rebuild";
+            quiet.Dispose();
             model.ClearSelection2(true);
             model.ForceRebuild3(false);
             model.ShowNamedView2("*Isometric", (int)swStandardViews_e.swIsometricView);
             model.ViewZoomtofit2();
 
             step = "measure";
-            var measured = Measure(app, model);
+            var measured = Measure(model);
             if (measured is null)
             {
                 warnings.Add("The part has no solid body.");
@@ -196,8 +218,30 @@ public sealed class SolidWorksAdapter : ICadAdapter
         }
         catch (COMException ex)
         {
-            throw new CadException(step, Explain(ex), ex);
+            throw new CadException(step, Explain(ex), ex) { DocumentTitle = partTitle };
         }
+        catch (CadException ex) when (ex.DocumentTitle is null && partTitle is not null)
+        {
+            throw new CadException(ex.Step, ex.Message, ex) { DocumentTitle = partTitle };
+        }
+    }
+
+    /// <summary>Titles a new part with its file name, so it isn't just "Part12" and "Save" offers the right
+    /// name. SOLIDWORKS can't have two documents of one name, so a repeat gets " (2)".</summary>
+    private static string NameDocument(ISldWorks app, ModelDoc2 model, string stem)
+    {
+        static string Bare(string title) => title.EndsWith(".SLDPRT", StringComparison.OrdinalIgnoreCase) ? title[..^7] : title;
+
+        var taken = (app.GetDocuments() as object[] ?? []).OfType<ModelDoc2>()
+            .Select(d => Bare(d.GetTitle())).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var name = stem;
+        for (var n = 2; taken.Contains(name) && n < 100; n++)
+        {
+            name = $"{stem} ({n})";
+        }
+
+        model.SetTitle2(name); // if SOLIDWORKS refuses, the part keeps its own name
+        return model.GetTitle();
     }
 
     private CadSaveResult SaveInSession(string documentTitle, string path, bool overwrite)
@@ -1107,7 +1151,52 @@ public sealed class SolidWorksAdapter : ICadAdapter
     }
 
     /// <summary>Volume and exact extents of all solid bodies, in mm.</summary>
-    private static MeasuredGeometry? Measure(ISldWorks app, ModelDoc2 model)
+    /// <summary>
+    /// Stops SOLIDWORKS redrawing the screen and the feature tree after every step of a build, and puts
+    /// both back afterwards (also when the build fails).
+    /// </summary>
+    private sealed class QuietUpdates : IDisposable
+    {
+        private readonly ISldWorks _app;
+        private readonly ModelDoc2 _model;
+        private bool _restored;
+
+        public QuietUpdates(ISldWorks app, ModelDoc2 model)
+        {
+            _app = app;
+            _model = model;
+            Set(quiet: true);
+        }
+
+        public void Dispose()
+        {
+            if (!_restored)
+            {
+                _restored = true;
+                Set(quiet: false);
+                _model.FeatureManager.UpdateFeatureTree();
+            }
+        }
+
+        private void Set(bool quiet)
+        {
+            try
+            {
+                _app.CommandInProgress = quiet;
+                _model.FeatureManager.EnableFeatureTree = !quiet;
+                if (_model.ActiveView is ModelView view)
+                {
+                    view.EnableGraphicsUpdate = !quiet;
+                }
+            }
+            catch (COMException)
+            {
+                // SOLIDWORKS has gone: the build reports that itself.
+            }
+        }
+    }
+
+    private static MeasuredGeometry? Measure(ModelDoc2 model)
     {
         if (model is not PartDoc part || part.GetBodies2((int)swBodyType_e.swSolidBody, true) is not object[] { Length: > 0 } bodies)
         {
@@ -1134,14 +1223,21 @@ public sealed class SolidWorksAdapter : ICadAdapter
             new Box3(Units.MetresToMm(minX), Units.MetresToMm(minY), Units.MetresToMm(minZ),
                      Units.MetresToMm(maxX), Units.MetresToMm(maxY), Units.MetresToMm(maxZ)),
             bodies.Length,
-            bodies.Cast<Body2>().Sum(body => CountShells(app, body)));
+            bodies.Cast<Body2>().Sum(CountShells));
     }
 
     /// <summary>Groups of faces joined edge to edge. SOLIDWORKS has no direct count; a body with a sealed
     /// cavity has one group for the outside and one for each cavity.</summary>
-    private static int CountShells(ISldWorks app, Body2 body)
+    private static int CountShells(Body2 body)
     {
         var faces = ((object[])body.GetFaces()).Cast<Face2>().ToList();
+        // Number the faces so a neighbour can be recognised with one call, not a search (this was the
+        // slowest step of a build).
+        for (var i = 0; i < faces.Count; i++)
+        {
+            faces[i].SetFaceId(i + 1);
+        }
+
         var group = Enumerable.Range(0, faces.Count).ToArray();
         int Root(int i) => group[i] == i ? i : group[i] = Root(group[i]);
         for (var i = 0; i < faces.Count; i++)
@@ -1153,8 +1249,8 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
             foreach (var other in edges.Cast<Edge>().SelectMany(e => (object[])e.GetTwoAdjacentFaces2()).OfType<Face2>())
             {
-                var j = faces.FindIndex(f => app.IsSame(f, other) == (int)swObjectEquality.swObjectSame);
-                if (j >= 0)
+                var j = other.GetFaceId() - 1;
+                if (j >= 0 && j < faces.Count)
                 {
                     group[Root(i)] = Root(j);
                 }

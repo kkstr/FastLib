@@ -110,7 +110,7 @@ reference/vba/                     original macros = the spec (read-only)
 
 ## Current status
 - Stage 1 **done - owner-verified in SOLIDWORKS (2026-12-16)**. Stage 2 skipped (direct path worked).
-- Stage 3 in progress.
+- Stage 3 **done** (all fastener families).
   - **Hex head screws/bolts (ISO 4017/4014/4018/4016, fine 8676/8765): done, owner-verified 2026-12-16.**
   - **Hex flange bolt ISO 4162 (M5-M16)**: done, merged (PR #7).
   - **Nuts ISO 4032/4035/4033/4034 (fine 8673/8675/8674), flange nut 4161**: built and API-verified
@@ -137,8 +137,17 @@ reference/vba/                     original macros = the spec (read-only)
     API** (see porting notes), the build warns. Core: in `HexNuts` / `NutRecipe`. Merged (PR #13).
   - **Dowel pins ISO 2338 / 8734** (hardened stops at 20): built and API-verified 2026-12-16 (exact volume;
     2 to 30). Sizes are plain diameters ("6"), no thread; the mate reference is the cylinder only.
-    Core: `Pins`, `PinRecipe`. Waiting for the owner's check. **This is the last fastener family.**
-- Next: stage 4 (batch).
+    Core: `Pins`, `PinRecipe`. Merged (PR #14); not yet checked by the owner.
+- **Stage 4 (batch): built and API-verified 2026-12-16**, not yet checked by the owner. One type, a size
+  range, every standard length, optional fine pitches, skip or replace existing, read-only files never
+  touched (the macro's rules). Core: `Batch/` (`BatchPlanner`, `BatchRunner`, `BatchJob`, all tested
+  against a fake adapter). Runs on the server (`BatchService`), so a page reload doesn't stop it.
+  Differences from the macro: a size range; a part that fails the geometry check is not saved; it gives up
+  after 5 failures in a row or when SOLIDWORKS goes away; progress and cancel. About 3.5 s per washer,
+  6 s per cosmetic socket screw, 8.5 s per modelled-thread screw on the dev machine.
+- New parts are titled with the macro's file name (`FileStem`) while still unsaved; a repeat gets " (2)".
+  Test cylinders keep "PartN".
+- Next: stage 5 (bearings, then weldment profiles).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

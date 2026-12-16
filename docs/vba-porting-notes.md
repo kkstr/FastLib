@@ -106,6 +106,13 @@ iterations. They are the spec. This file records what they do and the lessons th
 - Body materials: `IBody2.SetMaterialProperty` (and `SetMaterialIdName2`) report success on SOLIDWORKS 2026
   SP2.1 Student but apply nothing - name reads blank and the mass is unchanged. The colour (feature and
   face appearance) does apply. The adapter warns.
+- Speed: redrawing the screen and feature tree made each feature take about 1 s. `QuietUpdates`
+  (`CommandInProgress`, `EnableFeatureTree`, `EnableGraphicsUpdate`) brought it to about 0.25 s; always
+  restore them, also when a build fails.
+- Matching faces with `ISldWorks.IsSame` in a loop is very slow (5 s for a socket screw). Number them with
+  `Face2.SetFaceId` and read the neighbour's `GetFaceId`.
+- `ModelDoc2.SetTitle2` names a new, unsaved part (dots in the name are fine). Saving a part under a name
+  works while another unsaved part is titled with that name; replacing a *file* that is open does not.
 - `InsertMateReference2` returned nothing once in about eight identical M30 builds (cause unknown);
   the adapter rebuilds and tries once more before warning.
 - A SOLIDWORKS started over COM answers calls before it has finished loading and is not yet findable by
