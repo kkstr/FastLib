@@ -78,6 +78,34 @@ public class DrawingTests
         Assert.Contains(sheet.Paths, p => p.Style == LineStyle.Arrow);
     }
 
+    [Theory]
+    [InlineData("iso4017", "M10", 40)]
+    [InlineData("iso4014", "M16", 90)]
+    [InlineData("iso4762", "M6", 20)]
+    [InlineData("iso10642", "M8", 25)]
+    public void TheThreadRootLineStopsAtTheTipChamfer(string type, string size, int length)
+    {
+        var sheet = FastenerDrawing.Build(FastenerCatalog.Evaluate(new FastenerRequest(type, size) { Length = length }));
+        (double X, double Y)[] Corners(DrawingPath path) => [.. Points.Matches(path.Data).Select(m =>
+            (double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture)))];
+
+        // The shank outline: along the crest, down the chamfer, down the end face
+        var outlines = sheet.Paths.Where(p => p.Style == LineStyle.Visible).Select(Corners)
+            .Where(c => c.Length == 4 && c[2].X > c[1].X && Math.Abs(c[2].X - c[1].X - Math.Abs(c[2].Y - c[1].Y)) < 0.01)
+            .ToList();
+        var roots = sheet.Paths.Where(p => p.Style == LineStyle.Thin).Select(Corners)
+            .Where(c => c.Length == 2 && c[0].Y == c[1].Y).ToList();
+
+        Assert.Equal(2, outlines.Count);
+        foreach (var outline in outlines)
+        {
+            var (start, end) = (outline[1], outline[2]);
+            var root = Assert.Single(roots, c => c[1].X > outline[0].X && c[1].X <= end.X + 0.01 &&
+                c[1].Y > Math.Min(start.Y, end.Y) && c[1].Y < Math.Max(start.Y, end.Y));
+            Assert.Equal(Math.Abs(root[1].Y - start.Y), root[1].X - start.X, 0.01); // on the chamfer
+        }
+    }
+
     [Fact]
     public void TheScaleIsAStandardOneThatFits()
     {
