@@ -19,7 +19,8 @@ public static class HexHeadRecipe
             throw new ArgumentException("The fastener has problems: " + string.Join(" ", evaluation.Problems));
         }
 
-        var spec = evaluation.Spec!;
+        var spec = evaluation.Spec as HexFastenerSpec
+            ?? throw new ArgumentException("Not a screw or bolt.", nameof(evaluation));
         var r = spec.D / 2;
         var tipZ = -spec.Length;
         var ops = new List<RecipeOperation>

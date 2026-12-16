@@ -38,7 +38,7 @@ public class HexFastenerTests
         Assert.Equal("ISO4014_M10x1.5x50_8.8", e.FileStem);
         Assert.Equal("HEX HEAD BOLT M10 x 50 - 8.8", e.Description);
         Assert.False(e.IsCustom);
-        Assert.Equal(26, e.Spec!.ThreadLength);
+        Assert.Equal(26, e.Screw!.ThreadLength);
         Assert.Equal("Modelled", e.Properties["ThreadType"]);
         Assert.Equal("1.5", e.Properties["Pitch"]);
         Assert.Equal("26.0", e.Properties["ThreadLength"]);
@@ -77,14 +77,14 @@ public class HexFastenerTests
         var e = Eval("iso4018", "M5", 20, pitch: 0.5);
         Assert.Equal("ISO 4018", e.Standard);
         Assert.True(e.IsCustom);
-        Assert.Equal("4.6", e.Spec!.Grade);
+        Assert.Equal("4.6", e.Screw!.Grade);
     }
 
     [Fact]
     public void Stainless_grade_sets_material_and_left_hand_shows_in_names()
     {
         var e = Eval("iso4017", "M8", 20, grade: "A4-80", lh: true);
-        Assert.Equal("AISI 316 Stainless Steel Sheet (SS)", e.Spec!.Material);
+        Assert.Equal("AISI 316 Stainless Steel Sheet (SS)", e.Screw!.Material);
         Assert.Equal("ISO4017_M8x1.25x20_A4-80_LH", e.FileStem);
         Assert.Equal("M8 LH", e.Properties["Thread"]);
     }
@@ -92,7 +92,7 @@ public class HexFastenerTests
     [Fact]
     public void Unknown_grade_falls_back_to_usual()
     {
-        Assert.Equal("8.8", Eval("iso4017", "M8", 20, grade: "12.9").Spec!.Grade);
+        Assert.Equal("8.8", Eval("iso4017", "M8", 20, grade: "12.9").Screw!.Grade);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class HexFastenerTests
     {
         var e = Eval("iso4017", "M10", 30, dims: new() { ["s"] = 17 });
         Assert.True(e.IsCustom);
-        Assert.Equal(17, e.Spec!.AcrossFlats);
+        Assert.Equal(17, e.Screw!.AcrossFlats);
 
         var bad = Eval("iso4017", "M10", 30, dims: new() { ["s"] = 9 });
         Assert.Contains("Head across flats must be larger than the diameter.", bad.Problems);
@@ -175,11 +175,11 @@ public class HexFastenerTests
     [Fact]
     public void Expected_volume_only_when_exact()
     {
-        var plain = HexHeadRecipe.Expected(Eval("iso4017", "M10", 30, thread: ThreadMode.None, tip: false, head: false).Spec!);
+        var plain = HexHeadRecipe.Expected(Eval("iso4017", "M10", 30, thread: ThreadMode.None, tip: false, head: false).Screw!);
         Assert.Equal((Math.PI * 25 * 30) + (Math.Sqrt(3) / 2 * 16 * 16 * 6.4), plain.VolumeMm3!.Value, precision: 6);
         Assert.Equal(new Box3(-16 / Math.Sqrt(3), -8, -30, 16 / Math.Sqrt(3), 8, 6.4), plain.BoundsMm);
 
-        Assert.Null(HexHeadRecipe.Expected(Eval("iso4017", "M10", 30).Spec!).VolumeMm3);
+        Assert.Null(HexHeadRecipe.Expected(Eval("iso4017", "M10", 30).Screw!).VolumeMm3);
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public class HexFastenerTests
         // Removed ring = cylinder band minus the cone part, cross-checked with the Pappus volume of the
         // equivalent closed profile.
         const double r = 5, c = 1.65, l = 30;
-        var expected = HexHeadRecipe.Expected(Eval("iso4017", "M10", l, thread: ThreadMode.None, tip: true, head: false).Spec!);
+        var expected = HexHeadRecipe.Expected(Eval("iso4017", "M10", l, thread: ThreadMode.None, tip: true, head: false).Screw!);
         var chamferedShank = new RevolveProfile("S", [new(0, 0), new(-l, 0), new(-l, r - c), new(-l + c, r), new(0, r)]).Volume();
         var hex = Math.Sqrt(3) / 2 * 16 * 16 * 6.4;
         Assert.Equal(chamferedShank + hex, expected.VolumeMm3!.Value, precision: 6);
@@ -215,9 +215,9 @@ public class FlangeBoltTests
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
         Assert.Equal("ISO4162_M10x1.5x50_8.8", e.FileStem);
         Assert.Equal("HEX FLANGE BOLT M10 x 50 - 8.8", e.Description);
-        Assert.Equal(13, e.Spec!.AcrossFlats);
-        Assert.Equal(20.8, e.Spec.FlangeDiameter);
-        Assert.Equal(1.5, e.Spec.FlangeThickness);
+        Assert.Equal(13, e.Screw!.AcrossFlats);
+        Assert.Equal(20.8, e.Screw!.FlangeDiameter);
+        Assert.Equal(1.5, e.Screw!.FlangeThickness);
         Assert.Contains(e.Dimensions, d => d.Key == "dc");
     }
 
@@ -227,7 +227,7 @@ public class FlangeBoltTests
         var e = Eval("M10", 25);
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
         Assert.Null(e.Suggestion);
-        Assert.Equal(25, e.Spec!.ThreadLength);
+        Assert.Equal(25, e.Screw!.ThreadLength);
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public class FlangeBoltTests
     [Fact]
     public void Plain_flange_bolt_volume_is_exact()
     {
-        var spec = Eval("M10", 50, thread: ThreadMode.None, tip: false, head: false).Spec!;
+        var spec = Eval("M10", 50, thread: ThreadMode.None, tip: false, head: false).Screw!;
         var hex = Math.Sqrt(3) / 2 * 13 * 13;
         var expected = (Math.PI * 25 * 50) + (hex * 9.7) + (((Math.PI * 10.4 * 10.4) - hex) * 1.5);
         Assert.Equal(expected, HexHeadRecipe.Expected(spec).VolumeMm3!.Value, precision: 6);

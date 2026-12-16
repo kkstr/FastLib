@@ -22,6 +22,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
     private const int FrontPlaneIndex = 1; // 1 = Front, 2 = Top, 3 = Right in every template language
     private const int RightPlaneIndex = 3;
     private const double PointMatchMetres = 1e-9;
+    private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(3);
 
     private ISldWorks? _app;
 
@@ -253,6 +254,11 @@ public sealed class SolidWorksAdapter : ICadAdapter
             var type = Type.GetTypeFromProgID(ProgId)
                 ?? throw new CadException("connect", "SOLIDWORKS is not installed (SldWorks.Application is not registered).");
             instance = Activator.CreateInstance(type);
+            if (instance is ISldWorks starting)
+            {
+                starting.Visible = true;
+                WaitForStartup(starting);
+            }
         }
 
         if (instance is not ISldWorks app)
@@ -268,6 +274,19 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
         _app = app;
         return app;
+    }
+
+    /// <summary>
+    /// A freshly started SOLIDWORKS answers calls before it has finished loading, and until then it is not
+    /// registered for other processes to find (e.g. this app after a restart). Wait, but not for ever.
+    /// </summary>
+    private static void WaitForStartup(ISldWorks app)
+    {
+        var deadline = DateTime.UtcNow + StartupTimeout;
+        while (!app.StartupProcessCompleted && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(500);
+        }
     }
 
     private static bool IsAlive(ISldWorks app)
@@ -503,6 +522,12 @@ public sealed class SolidWorksAdapter : ICadAdapter
             }
 
             MergeCoincidentEnds(model, segments);
+            if (op.HoleRadiusMm > 0)
+            {
+                var centre = toSketch(0, 0, 0);
+                _ = sketcher.CreateCircleByRadius(centre[0], centre[1], 0, Units.MmToMetres(op.HoleRadiusMm))
+                    ?? throw new CadException($"{op.Name}: sketch", "Could not draw the bore circle.");
+            }
         }
         finally
         {
@@ -553,7 +578,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
             model.ClearSelection2(true);
             ((Entity)startEdge).Select4(false, null);
             var cosmetic = model.FeatureManager.InsertCosmeticThread3(
-                -1, "", "", Units.MmToMetres(op.MinorDiameterMm), CosmeticEndBlind,
+                -1, "", "", Units.MmToMetres(op.CosmeticDiameterMm), CosmeticEndBlind,
                 Units.MmToMetres(op.LengthMm), op.Callout)
                 ?? throw new CadException($"{op.Name}: cosmetic thread", "SOLIDWORKS could not add the cosmetic thread.");
             TryRename(cosmetic, op.Name);
@@ -900,6 +925,15 @@ public sealed class SolidWorksAdapter : ICadAdapter
             if (started && type != "OriginProfileFeature")
             {
                 list.Add($"{feature.Name} ({type})");
+
+                // Cosmetic threads hang under the feature that owns their edge.
+                for (var sub = feature.GetFirstSubFeature() as Feature; sub is not null; sub = sub.GetNextSubFeature() as Feature)
+                {
+                    if (sub.GetTypeName2() == "CosmeticThread")
+                    {
+                        list.Add($"{sub.Name} (CosmeticThread)");
+                    }
+                }
             }
         }
 

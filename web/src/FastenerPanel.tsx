@@ -17,7 +17,21 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 type Busy = 'connect' | 'build' | null
 
-/** Hex head screws and bolts. Every list and value comes from the server (core). */
+const OPTIONS = [
+  ['tip', 'tipChamfer', 'Tip chamfer'],
+  ['head', 'headChamfer', 'Head chamfer'],
+  ['nutChamfer', 'nutChamfer', 'Face chamfers'],
+  ['countersink', 'nutCountersink', 'Bore countersinks'],
+  ['washerFace', 'washerFace', 'Washer face'],
+] as const
+
+/** The checkboxes a type offers (the server says which), plus left-hand thread. */
+const optionsFor = (type: FastenerType) => [
+  ...OPTIONS.filter(([flag]) => type.optionFlags.includes(flag)).map(([, key, label]) => [key, label] as const),
+  ['leftHand', 'Left-hand thread'] as const,
+]
+
+/** Screws, bolts and nuts. Every list and value comes from the server (core). */
 export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: (b: Busy) => void }) {
   const [types, setTypes] = useState<FastenerType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -28,6 +42,9 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
     leftHand: false,
     tipChamfer: true,
     headChamfer: true,
+    nutChamfer: true,
+    nutCountersink: true,
+    washerFace: false,
   })
   const [options, setOptions] = useState<SizeOptions | null>(null)
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
@@ -139,7 +156,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
 
   return (
     <section aria-labelledby="fastener-heading">
-      <h2 id="fastener-heading">Hex head screws and bolts</h2>
+      <h2 id="fastener-heading">Screws, bolts and nuts</h2>
       <div className="split">
       <div>
 
@@ -171,19 +188,21 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
             ))}
           </select>
         </label>
-        <label>
-          Length (mm)
-          <input
-            type="number"
-            step="any"
-            list="lengths"
-            value={request.length ?? options?.defaultLength ?? ''}
-            onChange={(e) => update({ length: e.target.value === '' ? undefined : Number(e.target.value) })}
-          />
-          <datalist id="lengths">
-            {options?.lengths.map((l) => <option key={l} value={l} />)}
-          </datalist>
-        </label>
+        {type.needsLength && (
+          <label>
+            Length (mm)
+            <input
+              type="number"
+              step="any"
+              list="lengths"
+              value={request.length ?? options?.defaultLength ?? ''}
+              onChange={(e) => update({ length: e.target.value === '' ? undefined : Number(e.target.value) })}
+            />
+            <datalist id="lengths">
+              {options?.lengths.map((l) => <option key={l} value={l} />)}
+            </datalist>
+          </label>
+        )}
         <label>
           Grade
           <select value={request.grade ?? type.defaultGrade} onChange={(e) => update({ grade: e.target.value })}>
@@ -212,18 +231,12 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
       </div>
 
       <div className="checks">
-        <label className="inline">
-          <input type="checkbox" checked={request.tipChamfer} onChange={(e) => update({ tipChamfer: e.target.checked })} />
-          Tip chamfer
-        </label>
-        <label className="inline">
-          <input type="checkbox" checked={request.headChamfer} onChange={(e) => update({ headChamfer: e.target.checked })} />
-          Head chamfer
-        </label>
-        <label className="inline">
-          <input type="checkbox" checked={request.leftHand} onChange={(e) => update({ leftHand: e.target.checked })} />
-          Left-hand thread
-        </label>
+        {optionsFor(type).map(([key, label]) => (
+          <label key={key} className="inline">
+            <input type="checkbox" checked={request[key]} onChange={(e) => update({ [key]: e.target.checked })} />
+            {label}
+          </label>
+        ))}
       </div>
 
       <details>

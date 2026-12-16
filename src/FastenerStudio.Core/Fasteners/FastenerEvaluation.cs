@@ -1,5 +1,25 @@
 namespace FastenerStudio.Core.Fasteners;
 
+/// <summary>What every resolved fastener has: naming and properties work from this.</summary>
+public interface IFastenerSpec
+{
+    FastenerType Type { get; }
+
+    MetricSize Size { get; }
+
+    double Pitch { get; }
+
+    string Grade { get; }
+
+    string Material { get; }
+
+    ThreadMode ThreadMode { get; }
+
+    bool LeftHand { get; }
+
+    bool IsCoarse => Math.Abs(Pitch - Size.CoarsePitch) < 1e-9;
+}
+
 /// <summary>Everything resolved for one hex head screw or bolt (mm).</summary>
 public sealed record HexFastenerSpec(
     FastenerType Type,
@@ -19,7 +39,7 @@ public sealed record HexFastenerSpec(
     bool TipChamferOn,
     bool HeadChamferOn,
     double FlangeDiameter = 0,
-    double FlangeThickness = 0)
+    double FlangeThickness = 0) : IFastenerSpec
 {
     public double D => Size.D;
 
@@ -40,6 +60,34 @@ public sealed record DimensionValue(string Key, string Label, double Value, doub
 /// <summary>A too-short partially threaded bolt: build the fully threaded screw instead?</summary>
 public sealed record TypeSuggestion(string TypeId, string Message);
 
+/// <summary>Everything resolved for one hex nut (mm). Bearing face at z = 0, nut to +Z.</summary>
+public sealed record NutSpec(
+    FastenerType Type,
+    MetricSize Size,
+    double Pitch,
+    double AcrossFlats,
+    double Height,
+    double WasherFaceDiameter,
+    double FlangeDiameter,
+    double FlangeThickness,
+    double ChamferFaceFactor,
+    double ChamferAngleDeg,
+    string Grade,
+    string Material,
+    ThreadMode ThreadMode,
+    bool LeftHand,
+    bool ChamferOn,
+    bool CountersinkOn,
+    bool WasherFaceOn) : IFastenerSpec
+{
+    public double D => Size.D;
+
+    public bool HasFlange => FlangeDiameter > 0;
+
+    /// <summary>ISO internal minor diameter D1: the bore.</summary>
+    public double BoreDiameter => MetricData.InternalMinorDiameter(D, Pitch);
+}
+
 /// <summary>Result of checking a request: problems (empty = buildable), names, properties, resolved spec.</summary>
 public sealed record FastenerEvaluation(
     IReadOnlyList<string> Problems,
@@ -50,9 +98,15 @@ public sealed record FastenerEvaluation(
     bool IsCustom,
     IReadOnlyList<DimensionValue> Dimensions,
     IReadOnlyDictionary<string, string> Properties,
-    HexFastenerSpec? Spec)
+    IFastenerSpec? Spec)
 {
     public bool IsValid => Problems.Count == 0 && Spec is not null;
+
+    /// <summary>The resolved screw or bolt, or null.</summary>
+    public HexFastenerSpec? Screw => Spec as HexFastenerSpec;
+
+    /// <summary>The resolved nut, or null.</summary>
+    public NutSpec? Nut => Spec as NutSpec;
 }
 
 public enum PitchKind
