@@ -12,7 +12,7 @@ public enum BatchState
     Stopped,
 }
 
-public sealed record BatchCounts(int Created, int Replaced, int Skipped, int ReadOnly, int Invalid, int Failed);
+public sealed record BatchCounts(int Created, int Replaced, int Skipped, int ReadOnly, int Invalid, int Failed, int InUse);
 
 public sealed record BatchWarning(string Message, int Parts);
 
@@ -70,7 +70,8 @@ public sealed class BatchJob
                 int Count(BatchOutcome o) => _counts.GetValueOrDefault(o);
                 return new BatchProgress(_state, Folder, _items.Count, _done, _current,
                     new BatchCounts(Count(BatchOutcome.Created), Count(BatchOutcome.Replaced), Count(BatchOutcome.SkippedExists),
-                        Count(BatchOutcome.ReadOnly), Count(BatchOutcome.Invalid), Count(BatchOutcome.Failed)),
+                        Count(BatchOutcome.ReadOnly), Count(BatchOutcome.Invalid), Count(BatchOutcome.Failed),
+                        Count(BatchOutcome.InUse)),
                     [.. _problems],
                     [.. _warnings.Select(w => new BatchWarning(w.Key, w.Value))],
                     _stopReason);
@@ -103,6 +104,11 @@ public sealed class BatchJob
             try
             {
                 result = await onCad(cad => BatchRunner.Process(cad, item, Folder, _replaceExisting)).ConfigureAwait(false);
+            }
+            catch (CadException ex) when (ex.InnerException is TimeoutException)
+            {
+                // The CAD system is stuck (a message on screen?): every later part would wait behind it.
+                result = new BatchItemResult(item.Label, BatchOutcome.Failed, ex.Message, ConnectionLost: true);
             }
             catch (Exception ex)
             {
@@ -141,7 +147,7 @@ public sealed class BatchJob
         {
             _done++;
             _counts[result.Outcome] = _counts.GetValueOrDefault(result.Outcome) + 1;
-            if (result.Outcome is BatchOutcome.ReadOnly or BatchOutcome.Invalid or BatchOutcome.Failed)
+            if (result.Outcome is BatchOutcome.ReadOnly or BatchOutcome.Invalid or BatchOutcome.Failed or BatchOutcome.InUse)
             {
                 _problems.Add(result);
             }

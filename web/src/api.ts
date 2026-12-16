@@ -146,8 +146,8 @@ export type BatchProgress = {
   total: number
   done: number
   current: string
-  counts: { created: number; replaced: number; skipped: number; readOnly: number; invalid: number; failed: number }
-  problems: { label: string; outcome: 'ReadOnly' | 'Invalid' | 'Failed'; message: string }[]
+  counts: { created: number; replaced: number; skipped: number; readOnly: number; invalid: number; failed: number; inUse: number }
+  problems: { label: string; outcome: 'ReadOnly' | 'Invalid' | 'Failed' | 'InUse'; message: string }[]
   warnings: { message: string; parts: number }[]
   stopReason: string
 }

@@ -128,9 +128,18 @@ public sealed class BatchTests : IDisposable
         var path = Existing(item);
         var cad = new FakeCad { OpenFile = path };
         var progress = await Run(cad, [item], replace: true);
-        Assert.Equal(1, progress.Counts.Failed);
+        Assert.Equal((0, 1), (progress.Counts.Failed, progress.Counts.InUse));
         Assert.Contains("open in", progress.Problems[0].Message, StringComparison.Ordinal);
         Assert.Equal(0, cad.Builds);
+    }
+
+    [Fact]
+    public async Task A_CAD_system_that_stops_answering_stops_the_batch()
+    {
+        var job = new BatchJob([Washer(), Washer()], _folder, false);
+        await job.RunAsync(_ => Task.FromException<BatchItemResult>(
+            new CadException("wait", "No answer.", new TimeoutException())));
+        Assert.Equal((BatchState.Stopped, 1), (job.Progress.State, job.Progress.Done));
     }
 
     [Fact]

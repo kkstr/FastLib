@@ -9,6 +9,7 @@ using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Fasteners;
 using FastenerStudio.Core.Drawing;
 using FastenerStudio.Core.Recipes;
+using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,6 +18,8 @@ var builder = WebApplication.CreateBuilder(args);
 // In Development a fixed port is used so the Vite dev server can proxy /api.
 var port = builder.Environment.IsDevelopment() ? 5136 : 0;
 builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
+// Answer only to the names of this computer: stops a web site reaching the API through a DNS name of its own.
+builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localhost", "127.0.0.1"]);
 
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<CadWorker>();
@@ -29,6 +32,23 @@ builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
+
+// Changes only from this program's own page: another site may send a form here, but the browser marks it with
+// that site's origin.
+app.Use(async (context, next) =>
+{
+    var request = context.Request;
+    if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)
+        && request.Headers.Origin.ToString() is { Length: > 0 } origin
+        && !(Uri.TryCreate(origin, UriKind.Absolute, out var from)
+             && string.Equals(from.Authority, request.Host.Value, StringComparison.OrdinalIgnoreCase)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    await next(context);
+});
 
 // The built web UI is embedded in the exe (web/dist -> wwwroot).
 var webFiles = new ManifestEmbeddedFileProvider(Assembly.GetExecutingAssembly(), "wwwroot");
@@ -43,7 +63,17 @@ api.MapGet("/health", () => Results.Ok(new
     version = typeof(Program).Assembly.GetName().Version?.ToString(),
 }));
 
-api.MapGet("/cad/status", (CadWorker cad) => CadCall(cad, a => a.GetStatus()));
+api.MapGet("/cad/status", async (CadWorker cad) =>
+{
+    try
+    {
+        return Results.Ok(await cad.Status());
+    }
+    catch (CadException ex)
+    {
+        return ApiSupport.CadProblem(ex);
+    }
+});
 
 api.MapPost("/cad/connect", (CadWorker cad) => CadCall(cad, a => a.Connect()));
 

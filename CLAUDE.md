@@ -80,6 +80,10 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
 - 2026-12-16: The SOLIDWORKS adapter holds **no COM references between calls** and attaches only to a
   SOLIDWORKS with a visible titled window (a crashed hidden instance was receiving builds).
 - 2026-12-16: All CAD calls go through `CadWorker`: one dedicated STA thread, one call at a time.
+  (2026-12-17) A call gets no answer after 5 minutes -> `CadException` (a batch stops); `/cad/status` answers
+  with the last status while a call runs, and the page asks one at a time, so polls never queue up.
+- 2026-12-17: The server answers only to the host names localhost / 127.0.0.1, and refuses any POST whose
+  Origin isn't its own page (stops other web sites driving it).
 - 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
 
@@ -200,7 +204,8 @@ reference/vba/                     original macros = the spec (read-only)
   - Bearings show the supplier file's mass, else the solid envelope as an upper bound ("≤152 g EST."); the unit follows the number.
 - **Design checker** (2026-12-17, owner's request; replaces the panel's Message box on all pages):
   - **Not possible** (the core's `Problems`): blocks Build, batch skips it. Includes a screw shorter than
-    its tip chamfer plus one pitch of thread.
+    its tip chamfer plus one pitch of thread, and one over twice the longest standard length
+    (`DesignChecker.TooLong`: a modelled thread that long could keep SOLIDWORKS busy for ages).
   - **Deviations** (`Deviations`; fasteners in `Fasteners/DesignChecker`): warn only. Non-standard length
     or pitch, any changed dimension, other material, thread or chamfers left off.
   - A test keeps every standard part clean. Add the matching check with any new option or family.

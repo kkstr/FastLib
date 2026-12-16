@@ -81,6 +81,17 @@ public class DesignCheckerTests
     }
 
     [Fact]
+    public void FarPastTheLongestStandardLengthCannotBeBuilt()
+    {
+        // M10 ISO 4017: standard up to 100 mm, so up to 200 mm is built with a warning.
+        Assert.True(Check("iso4017", "M10", 200).IsValid);
+        var e = Check("iso4017", "M10", 5000);
+        Assert.Equal(["Too long: the longest standard M10 is 100 mm, and this program builds up to 200 mm."], e.Problems);
+        Assert.Empty(e.Deviations);
+        Assert.False(Check("iso2338", "6", 500).IsValid);
+    }
+
+    [Fact]
     public void AThreadLengthThatDoesNotFitIsWarnedAbout()
     {
         var e = FastenerCatalog.Evaluate(new FastenerRequest("iso4017", "M10", Length: 30,

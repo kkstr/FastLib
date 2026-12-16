@@ -9,9 +9,14 @@ namespace FastenerStudio.App;
 /// </summary>
 public sealed class CadWorker : IDisposable
 {
+    /// <summary>Longest wait for one call, queue included. Starting SOLIDWORKS alone may take 3 minutes.</summary>
+    public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
+
     private readonly BlockingCollection<Action> _queue = new();
     private readonly Thread _thread;
     private readonly ICadAdapter _adapter;
+    private int _pending;
+    private CadConnectionInfo? _lastStatus;
 
     public CadWorker(ICadAdapter adapter)
     {
@@ -23,9 +28,31 @@ public sealed class CadWorker : IDisposable
 
     public string AdapterName => _adapter.Name;
 
-    public Task<T> Invoke<T>(Func<ICadAdapter, T> call)
+    /// <summary>A call is running or waiting.</summary>
+    public bool IsBusy => Volatile.Read(ref _pending) > 0;
+
+    /// <summary>
+    /// The CAD system's status. While another call runs this answers with the last status instead of waiting
+    /// behind it: the page asks every few seconds, and queued questions would use up the browser's connections.
+    /// </summary>
+    public async Task<CadConnectionInfo> Status()
+    {
+        if (IsBusy && Volatile.Read(ref _lastStatus) is { } known)
+        {
+            return known;
+        }
+
+        var status = await Invoke(a => a.GetStatus()).ConfigureAwait(false);
+        Volatile.Write(ref _lastStatus, status);
+        return status;
+    }
+
+    /// <exception cref="CadException">The call failed, or got no answer within <see cref="Timeout"/> (for example
+    /// while the CAD system shows a message). A call that timed out keeps the CAD thread until it returns.</exception>
+    public async Task<T> Invoke<T>(Func<ICadAdapter, T> call)
     {
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Interlocked.Increment(ref _pending);
         _queue.Add(() =>
         {
             try
@@ -36,8 +63,21 @@ public sealed class CadWorker : IDisposable
             {
                 done.SetException(ex);
             }
+            finally
+            {
+                Interlocked.Decrement(ref _pending);
+            }
         });
-        return done.Task;
+
+        try
+        {
+            return await done.Task.WaitAsync(Timeout).ConfigureAwait(false);
+        }
+        catch (TimeoutException ex)
+        {
+            throw new CadException("wait", $"{_adapter.Name} has not answered for {Timeout.TotalMinutes:0} minutes. " +
+                "It may be showing a message: check it.", ex);
+        }
     }
 
     private void Run()

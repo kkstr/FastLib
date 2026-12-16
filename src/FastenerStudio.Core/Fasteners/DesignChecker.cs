@@ -11,6 +11,26 @@ public static class DesignChecker
 {
     private const double Tolerance = 1e-4;
 
+    /// <summary>How far past the longest standard length a part may go. Much longer and a modelled thread
+    /// has thousands of turns, which can keep the CAD system busy for a very long time.</summary>
+    public const double LongestFactor = 2;
+
+    /// <summary>Why the part is too long to build, or null.</summary>
+    public static string? TooLong(FastenerEvaluation evaluation)
+    {
+        ArgumentNullException.ThrowIfNull(evaluation);
+        if (evaluation.Spec is not ILengthSpec spec || Longest(spec) is not { } longest || spec.Length <= longest * LongestFactor)
+        {
+            return null;
+        }
+
+        return $"Too long: the longest standard {spec.Size.Label} is {FmtLen(longest)} mm, and this program builds up to " +
+            $"{FmtLen(longest * LongestFactor)} mm.";
+    }
+
+    private static double? Longest(ILengthSpec spec) =>
+        HexFasteners.Lengths(spec.Type, spec.Size) is { Count: > 0 } lengths ? lengths[^1] : null;
+
     public static IReadOnlyList<string> Deviations(FastenerRequest request, FastenerEvaluation evaluation)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -66,6 +86,11 @@ public static class DesignChecker
         if (lengths.Count == 0 || lengths.Any(l => Math.Abs(l - length) < Tolerance))
         {
             return;
+        }
+
+        if (length > lengths[^1] * LongestFactor)
+        {
+            return; // an error, see TooLong
         }
 
         if (length < lengths[0] || length > lengths[^1])
