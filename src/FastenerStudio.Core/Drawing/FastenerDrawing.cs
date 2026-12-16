@@ -32,7 +32,8 @@ public static class FastenerDrawing
             PinSpec s => Pin(s),
             _ => throw new ArgumentException($"No drawing for {spec.GetType().Name}.", nameof(evaluation)),
         };
-        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, spec.Material);
+        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, spec.Material,
+            TitleData.HeatTreatment(spec), TitleData.NotApplicable, TitleData.Weight(evaluation));
         return SheetLayout.Compose(title, [end, side]);
     }
 

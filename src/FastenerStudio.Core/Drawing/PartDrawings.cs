@@ -52,8 +52,8 @@ public static class BearingDrawingSheet
             view.CentreMarks(ro);
         });
 
-        // The weight is the one in the supplier file, if the owner has filled it in.
-        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Material, evaluation.Rating?.MassKg);
+        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Material,
+            TitleData.NotApplicable, TitleData.NotApplicable, TitleData.Weight(evaluation, envelope));
         return SheetLayout.Compose(title, [end, section]);
     }
 }
@@ -102,8 +102,10 @@ public static class ProfileDrawingSheet
             view.Vertical(bottom - midY, maxX, top - midY, maxX, 10, F(top - bottom));
         });
 
-        var material = evaluation.Properties.FirstOrDefault(p => p.Name == "Material")?.Value ?? "";
-        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, material);
+        var type = ProfileCatalogue.Find(evaluation.TypeKey)!;
+        var grade = evaluation.Grade;
+        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, TitleData.Material(type, grade),
+            TitleData.HeatTreatment(type, grade), TitleData.SurfaceTreatment(type, grade), TitleData.Weight(type, evaluation));
         var sheet = SheetLayout.Compose(title, [section], areaWidth: TableX - 16);
         return WithTable(sheet, evaluation);
     }
