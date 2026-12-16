@@ -87,73 +87,76 @@ export default function App() {
   const connected = status?.isConnected ?? false
   const panel = { connected, busy, setBusy, batch }
 
-  if (splash) {
-    return <Splash status={statusError ?? status?.message ?? 'Checking…'} connected={connected && !statusError} onChoose={() => setSplash(false)} />
-  }
-
+  // The splash screen lies over the app, so going back to it loses nothing that was set up.
   return (
-    <div className="app">
-      <header className="title-bar">
-        <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
-        <h1>FastenerStudio</h1>
-        <span>{TABS.find((t) => t.id === tab)!.label}</span>
-      </header>
+    <>
+      {splash && <Splash status={statusError ?? status?.message ?? 'Checking…'} connected={connected && !statusError} onChoose={() => setSplash(false)} />}
+      <div className="app" inert={splash}>
+        <header className="title-bar">
+          <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
+          <h1>FastenerStudio</h1>
+          <span>{TABS.find((t) => t.id === tab)!.label}</span>
+        </header>
 
-      <div className="command-manager">
-        <div className="ribbon" role="toolbar" aria-label="Commands">
-          <div className="ribbon-page" ref={setSlot} />
-          <RibbonGroup>
-            <RibbonButton icon="STANDARD_REBUILD" label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : 'Connect SOLIDWORKS'} disabled={busy !== null || connected} onClick={() => void connect()} />
-            <RibbonStack commands={[{ key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) }]} />
-          </RibbonGroup>
+        <div className="command-manager">
+          <div className="ribbon" role="toolbar" aria-label="Commands">
+            <div className="ribbon-page" ref={setSlot} />
+            <RibbonGroup>
+              <RibbonButton icon="STANDARD_REBUILD" label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : 'Connect SOLIDWORKS'} disabled={busy !== null || connected} onClick={() => void connect()} />
+              <RibbonStack commands={[
+                { key: 'splash', icon: 'TASKPANE_HOME_TAB', label: 'Start Screen', title: 'Back to the start screen', onClick: () => setSplash(true) },
+                { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) },
+              ]} />
+            </RibbonGroup>
+          </div>
+          <nav className="tabs" aria-label="Part families">
+            {TABS.map((t) => (
+              <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
         </div>
-        <nav className="tabs" aria-label="Part families">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+
+        <main>
+          <RibbonSlot value={slot}>
+            {FASTENER_TABS.map(
+              (f) =>
+                opened.includes(f.id) && (
+                  <div key={f.id} className="page" hidden={tab !== f.id}>
+                    <FastenerPanel active={tab === f.id} groups={[...f.groups]} startType={f.startType} startSize={f.startSize} {...panel} />
+                  </div>
+                ),
+            )}
+            {opened.includes('profiles') && (
+              <div className="page" hidden={tab !== 'profiles'}>
+                <ProfilePanel active={tab === 'profiles'} {...panel} />
+              </div>
+            )}
+            {(['skf', 'nsk'] as const).map(
+              (supplier) =>
+                opened.includes(supplier) && (
+                  <div key={supplier} className="page" hidden={tab !== supplier}>
+                    <BearingPanel supplier={supplier} active={tab === supplier} {...panel} />
+                  </div>
+                ),
+            )}
+          </RibbonSlot>
+          {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}
+        </main>
+
+        <footer className="status-bar">
+          <span className={`lamp ${statusError ? 'bad' : connected ? 'ok' : ''}`} />
+          <span role="status">
+            {statusError ?? status?.message ?? 'Checking…'}
+            {busy === 'connect' && ' Starting SOLIDWORKS can take a minute.'}
+          </span>
+          <span className="spacer" />
+          <span>{busy === 'build' ? 'Building…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
+          <span>MMGS</span>
+        </footer>
       </div>
-
-      <main>
-        <RibbonSlot value={slot}>
-          {FASTENER_TABS.map(
-            (f) =>
-              opened.includes(f.id) && (
-                <div key={f.id} className="page" hidden={tab !== f.id}>
-                  <FastenerPanel active={tab === f.id} groups={[...f.groups]} startType={f.startType} startSize={f.startSize} {...panel} />
-                </div>
-              ),
-          )}
-          {opened.includes('profiles') && (
-            <div className="page" hidden={tab !== 'profiles'}>
-              <ProfilePanel active={tab === 'profiles'} {...panel} />
-            </div>
-          )}
-          {(['skf', 'nsk'] as const).map(
-            (supplier) =>
-              opened.includes(supplier) && (
-                <div key={supplier} className="page" hidden={tab !== supplier}>
-                  <BearingPanel supplier={supplier} active={tab === supplier} {...panel} />
-                </div>
-              ),
-          )}
-        </RibbonSlot>
-        {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}
-      </main>
-
-      <footer className="status-bar">
-        <span className={`lamp ${statusError ? 'bad' : connected ? 'ok' : ''}`} />
-        <span role="status">
-          {statusError ?? status?.message ?? 'Checking…'}
-          {busy === 'connect' && ' Starting SOLIDWORKS can take a minute.'}
-        </span>
-        <span className="spacer" />
-        <span>{busy === 'build' ? 'Building…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
-        <span>MMGS</span>
-      </footer>
-    </div>
+    </>
   )
 }
 

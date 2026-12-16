@@ -205,8 +205,10 @@ reference/vba/                     original macros = the spec (read-only)
     or pitch, any changed dimension, other material, thread or chamfers left off.
   - A test keeps every standard part clean. Add the matching check with any new option or family.
 - **Splash screen** (2026-12-17, owner's request; `web/src/Splash.tsx`): shown on every page load to choose
-  the CAD system. SOLIDWORKS opens the app; Inventor and NX are disabled placeholders (names only) until
-  they have adapters.
+  the CAD system. SOLIDWORKS opens the app; Inventor and NX are disabled placeholders until they have
+  adapters. It lies over the app (which is `inert` behind it), and the ribbon's "Start Screen" button brings
+  it back without losing anything. Inventor / NX icons are read from their local installs
+  (`App/OtherCadLogos`, `/api/cad/logo/{inventor|nx}`), never stored in the repo.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
   (Bolts & Screws, Nuts & Washers, Pins, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
