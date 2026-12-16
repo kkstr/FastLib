@@ -37,7 +37,7 @@ public static class FastenerCatalog
     public static PartRecipe BuildRecipe(FastenerEvaluation evaluation)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
-        return evaluation.Spec switch
+        var recipe = evaluation.Spec switch
         {
             NutSpec => NutRecipe.Build(evaluation),
             WasherSpec => WasherRecipe.Build(evaluation),
@@ -47,5 +47,6 @@ public static class FastenerCatalog
             PinSpec => PinRecipe.Build(evaluation),
             _ => throw new ArgumentException("Not a valid fastener: " + string.Join(" ", evaluation.Problems), nameof(evaluation)),
         };
+        return recipe with { FileStem = evaluation.FileStem };
     }
 }

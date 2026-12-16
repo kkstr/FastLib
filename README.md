@@ -14,8 +14,11 @@ It replaces three working SOLIDWORKS VBA macros:
 
 ## Status
 
-Stage 1: the program opens the browser, connects to SOLIDWORKS and builds a test cylinder, checking the
-result against the expected geometry. See the build stages in [CLAUDE.md](CLAUDE.md).
+- **Fasteners:** all the families of FastenerGenerator, built in SOLIDWORKS and checked against the
+  expected geometry, with a 3D preview and explicit saving.
+- **Batch:** generate a library of one fastener type (size range, standard lengths, optional fine pitches,
+  skip or replace existing, read-only files left alone).
+- **Next:** bearings, then weldment profiles. See the build stages in [CLAUDE.md](CLAUDE.md).
 
 ## Running it
 

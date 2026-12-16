@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace FastenerStudio.App;
 
 /// <summary>Per-user choices remembered between runs.</summary>
-public sealed record UserSettings(string? OutputFolder = null);
+public sealed record UserSettings(string? OutputFolder = null, string? BatchFolder = null);
 
 /// <summary>
 /// Stores <see cref="UserSettings"/> in %APPDATA%\FastenerStudio\settings.json. Kept on the server because

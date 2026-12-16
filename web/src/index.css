@@ -219,3 +219,38 @@ button.link {
 .save .status {
   flex-basis: 100%;
 }
+
+.batch {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+.batch summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.batch .row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.batch .grow {
+  flex: 1;
+  min-width: 16rem;
+}
+.batch .grow input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.batch select,
+.batch .row input {
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+}
+.batch .row select {
+  min-width: 6rem;
+}
+.batch progress {
+  width: 100%;
+}

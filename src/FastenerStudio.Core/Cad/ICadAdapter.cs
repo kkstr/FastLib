@@ -31,6 +31,13 @@ public interface ICadAdapter
     /// </summary>
     CadSaveResult Save(string documentTitle, string path, bool overwrite);
 
+    /// <summary>True when the file at this path is open in the CAD system (so it can't be replaced).</summary>
+    bool IsOpen(string path);
+
+    /// <summary>Closes a document this adapter built, discarding unsaved changes (used by batch). Does
+    /// nothing for any other document.</summary>
+    void Close(string documentTitle);
+
     /// <summary>Triangle mesh of a document this adapter built, in mm (the "exact preview").</summary>
     PreviewMesh GetMesh(string documentTitle);
 }
@@ -77,4 +84,7 @@ public sealed class CadException : Exception
     public CadException(string message, Exception innerException) : this("", message, innerException) { }
 
     public string Step { get; }
+
+    /// <summary>The unfinished document a failed build left open, when there is one.</summary>
+    public string? DocumentTitle { get; init; }
 }

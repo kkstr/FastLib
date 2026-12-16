@@ -17,6 +17,10 @@ public sealed record PartRecipe(
     ExpectedGeometry? Expected = null,
     string? Material = null)
 {
+    /// <summary>File name without extension, by the macro's naming rules: a new part is titled with it
+    /// (it is still unsaved). Null = leave the CAD system's own name.</summary>
+    public string? FileStem { get; init; }
+
     /// <summary>Structural problems that would make any CAD build fail. Empty when valid.</summary>
     public IReadOnlyList<string> Validate()
     {

@@ -70,7 +70,34 @@ export type PreviewMesh = { positions: number[]; indices: number[]; approximate:
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
-export type UserSettings = { outputFolder: string | null }
+export type UserSettings = { outputFolder: string | null; batchFolder: string | null }
+
+export type BatchRequest = {
+  template: FastenerRequest
+  includeFine: boolean
+  fromSize?: string
+  toSize?: string
+}
+
+export type BatchPlan = {
+  total: number
+  valid: number
+  invalid: { label: string; message: string }[]
+  /** Null until the folder exists. */
+  folder: { new: number; replaceable: number; readOnly: number } | null
+}
+
+export type BatchProgress = {
+  state: 'Running' | 'Finished' | 'Cancelled' | 'Stopped'
+  folder: string
+  total: number
+  done: number
+  current: string
+  counts: { created: number; replaced: number; skipped: number; readOnly: number; invalid: number; failed: number }
+  problems: { label: string; outcome: 'ReadOnly' | 'Invalid' | 'Failed'; message: string }[]
+  warnings: { message: string; parts: number }[]
+  stopReason: string
+}
 
 export type FastenerBuildResult = BuildResult & {
   fileName: string
@@ -115,6 +142,11 @@ export const api = {
   preview: (request: FastenerRequest) => call<PreviewMesh>('/api/fasteners/preview', post(request)),
   exactMesh: (documentTitle: string) => call<PreviewMesh>(`/api/cad/documents/${encodeURIComponent(documentTitle)}/mesh`),
   settings: () => call<UserSettings>('/api/settings'),
+  batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
+  batchStart: (batch: BatchRequest, folder: string, replaceExisting: boolean) =>
+    call<{ progress: BatchProgress | null }>('/api/batch/start', post({ batch, folder, replaceExisting })),
+  batchProgress: () => call<{ progress: BatchProgress | null }>('/api/batch'),
+  batchCancel: () => call<{ progress: BatchProgress | null }>('/api/batch/cancel', post()),
   save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean) =>
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite })),
 }
