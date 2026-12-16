@@ -11,7 +11,7 @@ public class DrawingTests
 {
     private static readonly Regex Points = new(@"[ML](-?[\d.]+) (-?[\d.]+)", RegexOptions.Compiled);
 
-    /// <summary>Everything drawn must be on the sheet.</summary>
+    /// <summary>Everything drawn must be on the sheet, and the part clear of the template's blocks.</summary>
     private static void AssertOnSheet(DrawingSheet sheet, string what)
     {
         foreach (var path in sheet.Paths)
@@ -22,6 +22,11 @@ public class DrawingTests
                 var x = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
                 var y = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
                 Assert.True(x >= 4 && x <= sheet.Width - 4 && y >= 4 && y <= sheet.Height - 4, $"{what}: {path.Style} at {x}, {y}");
+                if (path.Style is LineStyle.Visible or LineStyle.Hidden or LineStyle.Section or LineStyle.Arrow)
+                {
+                    // Below the header, above the box over the title
+                    Assert.True(y < 223 && (y > 26.2 || x > 320), $"{what}: {path.Style} in a title block at {x}, {y}");
+                }
             }
         }
 
@@ -82,8 +87,8 @@ public class DrawingTests
         var small = Sheet("M3", 8);
         var big = Sheet("M24", 200);
 
-        Assert.Equal("10:1", small.Scale);
-        Assert.Equal("1:2", big.Scale);
+        Assert.Equal("20:1", small.Scale);
+        Assert.Equal("1:1", big.Scale);
         AssertOnSheet(big, "M24 x 200");
     }
 

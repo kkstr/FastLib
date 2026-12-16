@@ -185,7 +185,7 @@ public static class FastenerDrawing
 
             view.CentreMarks(top);
             view.Horizontal(-s / 2, -corner / 2, s / 2, -corner / 2, 8 + ((top - (corner / 2)) * view.Scale), "s " + F(s));
-            view.Vertical(-corner, 0, corner, 0, -8 - (Math.Max(s / 2, rf) * view.Scale), "e " + F(2 * corner));
+            view.Vertical(-corner, 0, corner, 0, -8 - (top * view.Scale), "e " + F(2 * corner)); // clear of the centre line
         });
 
         return (side, end, ThreadNotes(spec, "6g"));
@@ -440,7 +440,7 @@ public static class FastenerDrawing
 
             view.CentreMarks(top);
             view.Horizontal(-s / 2, -corner / 2, s / 2, -corner / 2, 8 + ((top - (corner / 2)) * view.Scale), "s " + F(s));
-            view.Vertical(-corner, 0, corner, 0, -8 - (reach * view.Scale), "e " + F(2 * corner));
+            view.Vertical(-corner, 0, corner, 0, -8 - (top * view.Scale), "e " + F(2 * corner)); // clear of the centre line
             var at = d / 2 * Math.Sqrt(0.5);
             view.Leader(at, at, (top * view.Scale) - (at * view.Scale) + 4, -((top - at) * view.Scale) - 5, HexFasteners.ThreadCallout(spec));
         });
