@@ -5,10 +5,13 @@ import {
   type FastenerBuildResult,
   type FastenerRequest,
   type FastenerType,
+  type PreviewMesh,
   type SizeOptions,
   type ThreadMode,
 } from './api'
 import { CheckTable } from './CheckTable'
+import { SavePanel } from './SavePanel'
+import { Viewer } from './Viewer'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -30,6 +33,9 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   const [result, setResult] = useState<FastenerBuildResult | null>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
+  const [preview, setPreview] = useState<PreviewMesh | null>(null)
+  const [exact, setExact] = useState<PreviewMesh | null>(null)
+  const [exactError, setExactError] = useState<string | null>(null)
 
   const type = types.find((t) => t.id === request.typeId)
 
@@ -59,7 +65,15 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
     const timer = setTimeout(() => {
       api.evaluate(request).then(
         (e) => {
-          if (active) setEvaluation(e)
+          if (!active) return
+          setEvaluation(e)
+          if (e.valid)
+            api.preview(request).then(
+              (m) => {
+                if (active) setPreview(m)
+              },
+              () => {},
+            )
         },
         (e: unknown) => {
           if (active) setLoadError(message(e))
@@ -75,6 +89,8 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
   const update = (patch: Partial<FastenerRequest>) => {
     setResult(null)
     setBuildError(null)
+    setExact(null)
+    setExactError(null)
     setRequest((r) => ({ ...r, ...patch }))
   }
 
@@ -96,6 +112,8 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
     props.setBusy('build')
     setResult(null)
     setBuildError(null)
+    setExact(null)
+    setExactError(null)
     try {
       setResult(await api.buildFastener(request))
     } catch (e) {
@@ -110,9 +128,20 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
 
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
 
+  const showExact = async (documentTitle: string) => {
+    setExactError(null)
+    try {
+      setExact(await api.exactMesh(documentTitle))
+    } catch (e) {
+      setExactError(message(e))
+    }
+  }
+
   return (
     <section aria-labelledby="fastener-heading">
       <h2 id="fastener-heading">Hex head screws and bolts</h2>
+      <div className="split">
+      <div>
 
       <div className="grid">
         <label className="wide">
@@ -255,6 +284,28 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
       </button>
       <span className="hint"> Builds a new part and leaves it open, unsaved.</span>
 
+      </div>
+      <figure className="view">
+        <Viewer mesh={exact ?? (evaluation?.valid ? preview : null)} />
+        <figcaption className="hint">
+          {exact
+            ? `Exact shape from SOLIDWORKS (${result?.document ?? ''})`
+            : preview?.approximate
+              ? 'Instant preview: chamfers and thread not shown'
+              : 'Instant preview'}
+          {result && !exact && (
+            <>
+              {' · '}
+              <button type="button" className="link" onClick={() => void showExact(result.document)}>
+                Show exact shape
+              </button>
+            </>
+          )}
+          {exactError && <span className="bad-text"> {exactError}</span>}
+        </figcaption>
+      </figure>
+      </div>
+
       {buildError && <p className="status bad" role="alert">{buildError}</p>}
 
       {result && (
@@ -264,6 +315,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
             {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
           </p>
           {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
+          <SavePanel documentTitle={result.document} fileName={result.fileName} />
           <CheckTable checks={result.checks} />
           <details>
             <summary>Feature tree</summary>

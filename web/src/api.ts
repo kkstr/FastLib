@@ -60,6 +60,12 @@ export type Evaluation = {
   pitch: number | null
 }
 
+export type PreviewMesh = { positions: number[]; indices: number[]; approximate: boolean }
+
+export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
+export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
+export type UserSettings = { outputFolder: string | null }
+
 export type FastenerBuildResult = BuildResult & {
   fileName: string
   measuredVolumeMm3: number | null
@@ -100,4 +106,9 @@ export const api = {
     call<SizeOptions>(`/api/fasteners/${encodeURIComponent(typeId)}/${encodeURIComponent(size)}/options`),
   evaluate: (request: FastenerRequest) => call<Evaluation>('/api/fasteners/evaluate', post(request)),
   buildFastener: (request: FastenerRequest) => call<FastenerBuildResult>('/api/fasteners/build', post(request)),
+  preview: (request: FastenerRequest) => call<PreviewMesh>('/api/fasteners/preview', post(request)),
+  exactMesh: (documentTitle: string) => call<PreviewMesh>(`/api/cad/documents/${encodeURIComponent(documentTitle)}/mesh`),
+  settings: () => call<UserSettings>('/api/settings'),
+  save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean) =>
+    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite })),
 }

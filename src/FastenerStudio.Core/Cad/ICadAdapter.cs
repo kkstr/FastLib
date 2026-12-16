@@ -1,3 +1,4 @@
+using FastenerStudio.Core.Preview;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.Core.Cad;
@@ -23,7 +24,32 @@ public interface ICadAdapter
     /// </summary>
     /// <exception cref="CadException">The CAD system is not connected or a step failed.</exception>
     CadBuildResult Build(PartRecipe recipe);
+
+    /// <summary>
+    /// Saves a document this adapter built. Never overwrites a read-only (PDM checked-in) file or a file
+    /// open in the CAD system; asks (returns <see cref="CadSaveStatus.Exists"/>) unless overwrite is true.
+    /// </summary>
+    CadSaveResult Save(string documentTitle, string path, bool overwrite);
+
+    /// <summary>Triangle mesh of a document this adapter built, in mm (the "exact preview").</summary>
+    PreviewMesh GetMesh(string documentTitle);
 }
+
+public enum CadSaveStatus
+{
+    Saved,
+    Exists,
+    ReadOnly,
+    OpenInCad,
+    NotFound,
+    Failed,
+}
+
+/// <param name="Status">What happened.</param>
+/// <param name="Message">Human-readable result for the UI.</param>
+/// <param name="Path">Saved file path, when saved.</param>
+/// <param name="DocumentTitle">Document title after saving (it changes to the file name).</param>
+public sealed record CadSaveResult(CadSaveStatus Status, string Message, string? Path = null, string? DocumentTitle = null);
 
 /// <param name="IsConnected">True when the CAD system answered.</param>
 /// <param name="Product">e.g. "SOLIDWORKS".</param>

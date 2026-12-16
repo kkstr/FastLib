@@ -6,6 +6,7 @@ using FastenerStudio.Cad.SolidWorks;
 using System.Text.Json.Serialization;
 using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Fasteners;
+using FastenerStudio.Core.Preview;
 using FastenerStudio.Core.Recipes;
 using Microsoft.Extensions.FileProviders;
 
@@ -18,6 +19,7 @@ builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
 
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<CadWorker>();
+builder.Services.AddSingleton<UserSettingsStore>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -63,6 +65,35 @@ api.MapPost("/cad/test-cylinder", async (CylinderRequest request, CadWorker cad)
     }
 });
 
+api.MapGet("/settings", (UserSettingsStore store) => store.Load());
+
+// Never saves on its own: only this explicit call saves, and it asks before overwriting.
+api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, UserSettingsStore store) =>
+{
+    var fileName = request.FileName?.Trim() ?? "";
+    if (fileName.Length == 0 || Path.GetFileName(fileName) != fileName || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+        || !fileName.EndsWith(".SLDPRT", StringComparison.OrdinalIgnoreCase))
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["fileName"] = ["Not a valid part file name."] });
+    }
+
+    var folder = request.Folder?.Trim().Trim('"') ?? "";
+    if (folder.Length == 0 || !Path.IsPathFullyQualified(folder))
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["Enter the full path of an existing folder, e.g. C:\\Fasteners"] });
+    }
+
+    var result = await cad.Invoke(a => a.Save(request.DocumentTitle, Path.Combine(folder, fileName), request.Overwrite));
+    if (result.Status == CadSaveStatus.Saved)
+    {
+        store.Save(store.Load() with { OutputFolder = folder });
+    }
+
+    return Results.Ok(result);
+});
+
+api.MapGet("/cad/documents/{title}/mesh", (string title, CadWorker cad) => CadCall(cad, a => a.GetMesh(title)));
+
 // ---- Fasteners: every value the UI shows comes from the core.
 
 api.MapGet("/fasteners/types", () => FastenerTypes.All.Select(t => new
@@ -82,6 +113,15 @@ api.MapGet("/fasteners/{typeId}/{size}/options", (string typeId, string size) =>
     HexFasteners.Options(typeId, size) is { } options ? Results.Ok(options) : Results.NotFound());
 
 api.MapPost("/fasteners/evaluate", (FastenerRequest request) => Results.Ok(Summary(HexFasteners.Evaluate(request))));
+
+// Instant preview from the recipe: no CAD system needed.
+api.MapPost("/fasteners/preview", (FastenerRequest request) =>
+{
+    var evaluation = HexFasteners.Evaluate(request);
+    return evaluation.IsValid
+        ? Results.Ok(RecipeMesher.FromRecipe(HexHeadRecipe.Build(evaluation)))
+        : Results.ValidationProblem(new Dictionary<string, string[]> { ["fastener"] = [.. evaluation.Problems] });
+});
 
 api.MapPost("/fasteners/build", async (FastenerRequest request, CadWorker cad) =>
 {
@@ -164,3 +204,5 @@ static object Summary(FastenerEvaluation e) => new
 };
 
 internal sealed record CylinderRequest(double DiameterMm, double LengthMm);
+
+internal sealed record SaveRequest(string DocumentTitle, string? Folder, string? FileName, bool Overwrite = false);

@@ -1,0 +1,55 @@
+using System.Text.Json;
+
+namespace FastenerStudio.App;
+
+/// <summary>Per-user choices remembered between runs.</summary>
+public sealed record UserSettings(string? OutputFolder = null);
+
+/// <summary>
+/// Stores <see cref="UserSettings"/> in %APPDATA%\FastenerStudio\settings.json. Kept on the server because
+/// the page's origin (random free port) changes every run, so browser storage would be lost.
+/// Set FASTENERSTUDIO_SETTINGS_DIR to use another folder (tests must, so they never touch real settings).
+/// </summary>
+public sealed class UserSettingsStore
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private readonly string _path;
+    private readonly Lock _lock = new();
+
+    public UserSettingsStore()
+        : this(Path.Combine(
+            Environment.GetEnvironmentVariable("FASTENERSTUDIO_SETTINGS_DIR") is { Length: > 0 } dir
+                ? dir
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FastenerStudio"),
+            "settings.json"))
+    {
+    }
+
+    public UserSettingsStore(string path) => _path = path;
+
+    public UserSettings Load()
+    {
+        lock (_lock)
+        {
+            try
+            {
+                return File.Exists(_path)
+                    ? JsonSerializer.Deserialize<UserSettings>(File.ReadAllText(_path)) ?? new UserSettings()
+                    : new UserSettings();
+            }
+            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+            {
+                return new UserSettings(); // a broken settings file must never stop the app
+            }
+        }
+    }
+
+    public void Save(UserSettings settings)
+    {
+        lock (_lock)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            File.WriteAllText(_path, JsonSerializer.Serialize(settings, Json));
+        }
+    }
+}

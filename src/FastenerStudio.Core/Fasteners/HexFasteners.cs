@@ -123,8 +123,12 @@ public static class HexFasteners
         var grade = request.Grade is { } g && type.Grades.Contains(g) ? g : type.DefaultGrade;
         var material = string.IsNullOrWhiteSpace(request.Material) ? FastenerTypes.MaterialForGrade(grade) : request.Material.Trim();
 
-        var s = Override(DimensionKeys.AcrossFlats) ?? size.HexS;
-        var k = Override(DimensionKeys.HeadHeight) ?? size.HexK;
+        var head = FastenerTypes.Head(type, size)!;
+        var isFlange = type.Family == FastenerFamily.HexFlange;
+        var s = Override(DimensionKeys.AcrossFlats) ?? head.AcrossFlats;
+        var k = Override(DimensionKeys.HeadHeight) ?? head.HeadHeight;
+        var dc = isFlange ? Override(DimensionKeys.FlangeDiameter) ?? head.FlangeDiameter : 0;
+        var c = isFlange ? Override(DimensionKeys.FlangeThickness) ?? head.FlangeThickness : 0;
         var faceFactor = Override(DimensionKeys.HexChamferFaceFactor) ?? DefaultChamferFaceFactor;
         var angle = Override(DimensionKeys.HexChamferAngle) ?? DefaultChamferAngleDeg;
 
@@ -133,20 +137,22 @@ public static class HexFasteners
         var threadLength = threadOverride is { } tl ? ClampThread(tl, pitch, length) : autoThread;
 
         var autoTip = AutoTipChamfer(size.D, pitch);
-        var tipOverride = Override(DimensionKeys.TipChamfer) is { } c && Math.Abs(c - autoTip) > 1e-4 ? c : (double?)null;
+        var tipOverride = Override(DimensionKeys.TipChamfer) is { } tc && Math.Abs(tc - autoTip) > 1e-4 ? tc : (double?)null;
         var tip = tipOverride ?? autoTip;
 
         var spec = new HexFastenerSpec(type, size, pitch, length, s, k, threadLength, tip, faceFactor, angle, grade, material,
-            request.ThreadMode, request.LeftHand, request.TipChamfer, request.HeadChamfer);
+            request.ThreadMode, request.LeftHand, request.TipChamfer, request.HeadChamfer, dc, c);
 
         var isCustom = !IsStandardPitch(type, size, pitch)
-            || Differs(s, size.HexS) || Differs(k, size.HexK)
+            || Differs(s, head.AcrossFlats) || Differs(k, head.HeadHeight)
+            || Differs(dc, head.FlangeDiameter) || Differs(c, head.FlangeThickness)
             || threadOverride is not null || tipOverride is not null
             || Differs(faceFactor, DefaultChamferFaceFactor) || Differs(angle, DefaultChamferAngleDeg);
 
         var problems = Validate(spec);
         TypeSuggestion? suggestion = null;
-        if (problems.Count == 0 && type.PartiallyThreaded && threadOverride is null && length < BoltThreadB(size.D, length) + (2 * pitch))
+        if (problems.Count == 0 && type.FullyThreadedAlternativeId is not null && threadOverride is null
+            && length < BoltThreadB(size.D, length) + (2 * pitch))
         {
             var alternative = FastenerTypes.Find(type.FullyThreadedAlternativeId!)!;
             var b = BoltThreadB(size.D, length);
@@ -160,13 +166,22 @@ public static class HexFasteners
         var description = Description(spec, isCustom);
         var dimensions = new List<DimensionValue>
         {
-            new(DimensionKeys.AcrossFlats, "Head across flats s (mm)", s, size.HexS, true),
-            new(DimensionKeys.HeadHeight, "Head height k (mm)", k, size.HexK, true),
+            new(DimensionKeys.AcrossFlats, "Head across flats s (mm)", s, head.AcrossFlats, true),
+            new(DimensionKeys.HeadHeight, "Head height k (mm)", k, head.HeadHeight, true),
+        };
+        if (isFlange)
+        {
+            dimensions.Add(new(DimensionKeys.FlangeDiameter, "Flange diameter dc (mm)", dc, head.FlangeDiameter, true));
+            dimensions.Add(new(DimensionKeys.FlangeThickness, "Flange thickness c (mm)", c, head.FlangeThickness, true));
+        }
+
+        dimensions.AddRange(new DimensionValue[]
+        {
             new(DimensionKeys.ThreadLength, "Thread length from tip (mm)", threadLength, autoThread, request.ThreadMode != ThreadMode.None),
             new(DimensionKeys.TipChamfer, "Tip chamfer, 45 deg (mm)", tip, autoTip, request.TipChamfer),
             new(DimensionKeys.HexChamferFaceFactor, "Hex chamfer face dia / s", faceFactor, DefaultChamferFaceFactor, request.HeadChamfer),
             new(DimensionKeys.HexChamferAngle, "Hex chamfer angle (deg)", angle, DefaultChamferAngleDeg, request.HeadChamfer),
-        };
+        });
 
         var properties = new Dictionary<string, string>
         {
@@ -210,6 +225,19 @@ public static class HexFasteners
             problems.Add("Head across flats must be larger than the diameter.");
         }
 
+        if (spec.HasFlange)
+        {
+            if (spec.FlangeDiameter <= spec.AcrossFlats)
+            {
+                problems.Add("Flange diameter must be larger than the across flats.");
+            }
+
+            if (spec.FlangeThickness >= spec.HeadHeight)
+            {
+                problems.Add("Flange thickness must be less than the head height.");
+            }
+        }
+
         if (spec.TipChamferOn && spec.TipChamfer >= d / 2)
         {
             problems.Add("Tip chamfer is too big for the diameter.");
@@ -235,6 +263,10 @@ public static class HexFasteners
             {
                 problems.Add("Hex chamfer would cut the head corners away completely: reduce the angle or raise the face factor.");
             }
+            else if (spec.HasFlange && spec.HeadHeight - ChamferCutDepth(spec) <= spec.FlangeThickness)
+            {
+                problems.Add("Hex chamfer would cut into the flange: reduce the angle or the flange thickness.");
+            }
         }
 
         return problems;
@@ -246,6 +278,14 @@ public static class HexFasteners
         ArgumentNullException.ThrowIfNull(spec);
         var r0 = spec.ChamferFaceFactor * spec.AcrossFlats / 2;
         return ((spec.AcrossFlats / Math.Sqrt(3)) - r0) * Math.Tan(spec.ChamferAngleDeg * Math.PI / 180);
+    }
+
+    /// <summary>Full depth of the head chamfer cut (to its outer margin, as built by HexHeadRecipe.FaceChamfer).</summary>
+    public static double ChamferCutDepth(HexFastenerSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        var r0 = spec.ChamferFaceFactor * spec.AcrossFlats / 2;
+        return ((spec.AcrossFlats / Math.Sqrt(3)) + 0.5 - r0) * Math.Tan(spec.ChamferAngleDeg * Math.PI / 180);
     }
 
     // ---------------------------------------------------------------- naming (keep identical to the macro)

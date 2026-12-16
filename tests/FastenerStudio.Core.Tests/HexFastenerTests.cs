@@ -194,3 +194,65 @@ public class HexFastenerTests
         Assert.Equal(chamferedShank + hex, expected.VolumeMm3!.Value, precision: 6);
     }
 }
+
+public class FlangeBoltTests
+{
+    private static FastenerEvaluation Eval(string size, double length, Dictionary<string, double>? dims = null,
+        ThreadMode thread = ThreadMode.Modelled, bool tip = true, bool head = true) =>
+        HexFasteners.Evaluate(new FastenerRequest("iso4162", size, null, length, null, null, thread, false, tip, head, dims));
+
+    [Fact]
+    public void Flange_bolt_covers_M5_to_M16()
+    {
+        var type = FastenerTypes.Find("iso4162")!;
+        Assert.Equal(["M5", "M6", "M8", "M10", "M12", "M14", "M16"], FastenerTypes.SizesFor(type).Select(s => s.Label));
+    }
+
+    [Fact]
+    public void Flange_bolt_names_and_data()
+    {
+        var e = Eval("M10", 50);
+        Assert.True(e.IsValid, string.Join(" ", e.Problems));
+        Assert.Equal("ISO4162_M10x1.5x50_8.8", e.FileStem);
+        Assert.Equal("HEX FLANGE BOLT M10 x 50 - 8.8", e.Description);
+        Assert.Equal(13, e.Spec!.AcrossFlats);
+        Assert.Equal(20.8, e.Spec.FlangeDiameter);
+        Assert.Equal(1.5, e.Spec.FlangeThickness);
+        Assert.Contains(e.Dimensions, d => d.Key == "dc");
+    }
+
+    [Fact]
+    public void Short_flange_bolt_is_threaded_further_not_switched()
+    {
+        var e = Eval("M10", 25);
+        Assert.True(e.IsValid, string.Join(" ", e.Problems));
+        Assert.Null(e.Suggestion);
+        Assert.Equal(25, e.Spec!.ThreadLength);
+    }
+
+    [Fact]
+    public void Flange_rules_are_checked()
+    {
+        Assert.Contains("Flange diameter must be larger than the across flats.", Eval("M10", 50, new() { ["dc"] = 12 }).Problems);
+        Assert.Contains("Flange thickness must be less than the head height.", Eval("M10", 50, new() { ["c"] = 10 }).Problems);
+        Assert.True(Eval("M10", 50, new() { ["dc"] = 22 }).IsCustom);
+    }
+
+    [Fact]
+    public void Recipe_adds_flange_after_head_and_expects_flange_extents()
+    {
+        var recipe = HexHeadRecipe.Build(Eval("M10", 50));
+        Assert.Equal(["Shank", "Thread", "Tip Chamfer", "Head", "Flange", "Head Chamfer", "Fastener"], recipe.Operations.Select(o => o.Name));
+        Assert.Equal(10.4, recipe.Expected!.BoundsMm.MaxX, precision: 9);
+        Assert.Equal(10.4, recipe.Expected.BoundsMm.MaxY, precision: 9);
+    }
+
+    [Fact]
+    public void Plain_flange_bolt_volume_is_exact()
+    {
+        var spec = Eval("M10", 50, thread: ThreadMode.None, tip: false, head: false).Spec!;
+        var hex = Math.Sqrt(3) / 2 * 13 * 13;
+        var expected = (Math.PI * 25 * 50) + (hex * 9.7) + (((Math.PI * 10.4 * 10.4) - hex) * 1.5);
+        Assert.Equal(expected, HexHeadRecipe.Expected(spec).VolumeMm3!.Value, precision: 6);
+    }
+}

@@ -34,6 +34,8 @@ public static class DimensionKeys
 {
     public const string AcrossFlats = "s";
     public const string HeadHeight = "k";
+    public const string FlangeDiameter = "dc";
+    public const string FlangeThickness = "c";
     public const string ThreadLength = "thr";
     public const string TipChamfer = "tip";
     public const string HexChamferFaceFactor = "hexf";

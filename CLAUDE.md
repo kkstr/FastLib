@@ -107,14 +107,16 @@ reference/vba/                     original macros = the spec (read-only)
 
 ## Current status
 - Stage 1 **done - owner-verified in SOLIDWORKS (2026-12-16)**. Stage 2 skipped (direct path worked).
-- Stage 3 in progress. **Hex head screws/bolts (ISO 4017/4014/4018/4016, fine 8676/8765) built and
-  API-verified 2026-12-16**, awaiting the owner's check:
-  - Core: `Fasteners/` (MetricData, FastenerTypes, HexFasteners rules/naming, HexHeadRecipe);
-    42 unit tests incl. the macro's tip-chamfer table, b rule and file names.
-  - Builds verified in SOLIDWORKS 2026: exact volume (plain and tip-chamfered), extents, feature tree
-    Shank > Thread (SweepThread) > Thread Runout > Tip Chamfer > Head > Head Chamfer, "Fastener" mate
-    reference, material (AISI 304 for A2-70), no warnings.
-  - Not yet: saving (offer "Save as <FileStem>.SLDPRT" with PDM read-only checks), 3D preview, flange bolt.
+- Stage 3 in progress.
+  - **Hex head screws/bolts (ISO 4017/4014/4018/4016, fine 8676/8765): done, owner-verified 2026-12-16.**
+  - **Hex flange bolt ISO 4162 (M5-M16)**: built and API-verified 2026-12-16 (exact volume plain M10x50,
+    tree Shank > Thread > Thread Runout > Tip Chamfer > Head > Flange > Head Chamfer), awaiting owner check.
+  - **Save**: explicit "Save as <FileStem>.SLDPRT"; refuses read-only (PDM) and files open in SOLIDWORKS,
+    asks before overwriting, then writes the "Material" link property like the macro. Output folder
+    remembered in `%APPDATA%\FastenerStudio\settings.json` (`FASTENERSTUDIO_SETTINGS_DIR` overrides it;
+    tests must set it).
+  - **3D viewer** (three.js): instant preview from `RecipeMesher` (bosses only, marked approximate) and
+    "Show exact shape" = tessellation of the built SOLIDWORKS part.
   - Next family: nuts (ISO 4032/4035/4033/4034, fine 8673/8675/8674).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
