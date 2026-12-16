@@ -1,0 +1,58 @@
+# --- .NET ---
+bin/
+obj/
+*.user
+*.suo
+*.rsuser
+.vs/
+TestResults/
+*.nupkg
+publish/
+artifacts/
+
+# --- Web (Vite / Node) ---
+node_modules/
+web/dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Built web files are embedded into the exe at build time, never committed
+src/**/wwwroot/
+
+# --- Editors / OS ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# --- Secrets / local config ---
+.env
+.env.*
+appsettings.Local.json
+.claude/settings.local.json
+
+# --- CAD output and proprietary binaries (never commit) ---
+# SOLIDWORKS interop DLLs are referenced from the local install, not stored here
+lib/
+*.SLDPRT
+*.SLDASM
+*.SLDDRW
+*.SLDLFP
+*.sldprt
+*.sldasm
+*.slddrw
+*.sldlfp
+*.ipt
+*.iam
+*.prt
+~$*
+*.stl
+out/
+test-output/
+
+# --- Archives (the original handover zip stays local) ---
+*.zip

@@ -1,0 +1,826 @@
+'===============================================================================
+' FastenerForm - window for the Fastener Generator macro
+'
+' INSTALL (one time):
+'   1. In the VBA editor: Insert > UserForm.
+'   2. In the Properties window (F4), set (Name) to:  FastenerForm
+'   3. Double-click the blank form, delete any code in its code window,
+'      and paste ALL of this text in.
+'   4. Save. Run "main" as before - the window opens instead of the prompts.
+'
+' The controls are created when the form opens, so the form in the designer
+' stays blank - that's expected.
+'
+' PREVIEW (right-hand panel): "Update preview" builds the real part in
+' SOLIDWORKS (a scratch part behind this window) and shows a picture of it.
+' With "Auto" ticked it rebuilds whenever you pick something from a list or
+' tick a box; after typing a value, press Enter. If you then press Build with
+' the same settings, the preview part is kept rather than built again. If Tools > References doesn't already tick
+' "Microsoft Forms 2.0 Object Library", inserting the UserForm adds it.
+'===============================================================================
+Option Explicit
+
+Private WithEvents cboType As MSForms.ComboBox
+Private WithEvents cboSize As MSForms.ComboBox
+Private WithEvents cboPitch As MSForms.ComboBox
+Private WithEvents cboLen As MSForms.ComboBox
+Private WithEvents cboThread As MSForms.ComboBox
+Private WithEvents cboMat As MSForms.ComboBox
+Private WithEvents cboGrade As MSForms.ComboBox
+Private WithEvents chkBatchFine As MSForms.CheckBox
+Private WithEvents chkOverwrite As MSForms.CheckBox
+Private WithEvents chkLH As MSForms.CheckBox
+Private WithEvents chkTip As MSForms.CheckBox
+Private WithEvents chkHead As MSForms.CheckBox
+Private WithEvents chkNutCh As MSForms.CheckBox
+Private WithEvents chkNutCs As MSForms.CheckBox
+Private WithEvents chkWF As MSForms.CheckBox
+Private WithEvents optSingle As MSForms.OptionButton
+Private WithEvents optBatch As MSForms.OptionButton
+Private WithEvents chkSave As MSForms.CheckBox
+Private WithEvents btnBuild As MSForms.CommandButton
+Private WithEvents btnCancel As MSForms.CommandButton
+Private WithEvents btnReset As MSForms.CommandButton
+Private WithEvents btnBrowse As MSForms.CommandButton
+Private WithEvents btnTemplate As MSForms.CommandButton
+Private WithEvents txtTemplate As MSForms.TextBox
+Private WithEvents txtFolderEv As MSForms.TextBox
+Private WithEvents txtD0 As MSForms.TextBox
+Private WithEvents txtD1 As MSForms.TextBox
+Private WithEvents txtD2 As MSForms.TextBox
+Private WithEvents txtD3 As MSForms.TextBox
+Private WithEvents txtD4 As MSForms.TextBox
+Private WithEvents txtD5 As MSForms.TextBox
+Private WithEvents txtD6 As MSForms.TextBox
+Private WithEvents txtD7 As MSForms.TextBox
+Private WithEvents btnPrev As MSForms.CommandButton
+Private WithEvents chkAuto As MSForms.CheckBox
+Private WithEvents btnIso As MSForms.CommandButton
+Private WithEvents btnTri As MSForms.CommandButton
+Private WithEvents btnSide As MSForms.CommandButton
+Private WithEvents btnEnd As MSForms.CommandButton
+
+Private txtD(7) As MSForms.TextBox
+Private lblD(7) As MSForms.Label
+Private stdD(7) As Double          ' standard value currently behind each box
+Private keysD As Variant           ' dimension keys shown
+Private lblLen As MSForms.Label
+Private lblDims As MSForms.Label
+Private txtFolder As MSForms.TextBox
+Private lblPreview As MSForms.Label
+Private loading As Boolean
+Private lastSuggestedMat As String ' material the current grade suggested
+Private imgPrev As MSForms.Image
+Private lblNoPrev As MSForms.Label
+Private lblStale As MSForms.Label
+Private lblInfo As MSForms.Label
+Private curView As Integer          ' 0 iso, 1 trimetric, 2 side, 3 end
+Private building As Boolean
+
+Private Const BG_OFF As Long = &H8000000F     ' button face (disabled look)
+Private Const BG_ON As Long = &H80000005      ' window background
+
+'-------------------------------------------------------------------------------
+' Layout
+'-------------------------------------------------------------------------------
+Private Sub UserForm_Initialize()
+    Dim i As Integer, y As Single, t As Integer
+
+    loading = True
+    Me.Caption = "Fastener Generator"
+    Me.Width = 916
+    Me.Height = 540
+
+    ' --- Left: fastener and options ---
+    AddLabel 12, 10, 280, "Fastener type"
+    Set cboType = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboType, 12, 24, 288, 18
+    cboType.Style = fmStyleDropDownList
+    cboType.ListRows = 26
+    For i = 1 To FG_TypeCount
+        cboType.AddItem FG_TypeLabel(i)
+    Next i
+
+    AddLabel 12, 52, 80, "Size"
+    Set cboSize = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboSize, 12, 66, 80, 18
+    cboSize.Style = fmStyleDropDownList
+    cboSize.ListRows = 14
+
+    AddLabel 104, 52, 96, "Pitch (mm)"
+    Set cboPitch = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboPitch, 104, 66, 96, 18
+
+    Set lblLen = AddLabel(212, 52, 96, "Length (mm)")
+    Set cboLen = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboLen, 212, 66, 88, 18
+    cboLen.ListRows = 16
+
+    AddLabel 12, 96, 140, "Thread"
+    Set cboThread = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboThread, 12, 110, 150, 18
+    cboThread.Style = fmStyleDropDownList
+    cboThread.AddItem "None"
+    cboThread.AddItem "Cosmetic (light, fast)"
+    cboThread.AddItem "Modelled Thread feature"
+    Set chkLH = AddCheck(176, 110, 124, "Left-hand thread")
+
+    Set chkTip = AddCheck(12, 140, 288, "Chamfer the screw tip / point")
+    Set chkHead = AddCheck(12, 158, 288, "Head finish (hex chamfer / cap screw socket chamfer + round)")
+    Set chkNutCh = AddCheck(12, 176, 288, "Chamfer the hex faces of the nut")
+    Set chkNutCs = AddCheck(12, 194, 288, "Countersink the threaded bore (120 deg)")
+    Set chkWF = AddCheck(12, 212, 288, "Washer face on the bearing side")
+
+    AddLabel 12, 238, 186, "Material (SOLIDWORKS library name)"
+    Set cboMat = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboMat, 12, 252, 184, 18
+    cboMat.AddItem "Plain Carbon Steel"
+    cboMat.AddItem "Alloy Steel"
+    cboMat.AddItem "AISI 304"
+    cboMat.AddItem "AISI 316 Stainless Steel Sheet (SS)"
+    cboMat.AddItem "Brass"
+    cboMat.AddItem "6061 Alloy"
+
+    AddLabel 204, 238, 96, "Grade / class"
+    Set cboGrade = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboGrade, 204, 252, 96, 18
+    cboGrade.Style = fmStyleDropDownList
+
+    ' --- Right: dimensions ---
+    Set lblDims = AddLabel(318, 10, 280, "Dimensions - standard values; change any to customise")
+    For i = 0 To 7
+        y = 28 + i * 24
+        Set lblD(i) = AddLabel(318, y + 3, 176, "")
+        Set txtD(i) = Me.Controls.Add("Forms.TextBox.1")
+        Place txtD(i), 500, y, 92, 18
+    Next i
+    Set txtD0 = txtD(0): Set txtD1 = txtD(1): Set txtD2 = txtD(2): Set txtD3 = txtD(3)
+    Set txtD4 = txtD(4): Set txtD5 = txtD(5): Set txtD6 = txtD(6): Set txtD7 = txtD(7)
+    Set btnReset = AddButton(500, 224, 92, "Reset to ISO")
+
+    ' --- Bottom: mode, folder, preview, buttons ---
+    Set optSingle = Me.Controls.Add("Forms.OptionButton.1")
+    Place optSingle, 12, 288, 100, 16
+    optSingle.Caption = "Single part"
+    Set optBatch = Me.Controls.Add("Forms.OptionButton.1")
+    Place optBatch, 120, 288, 300, 16
+    optBatch.Caption = "Batch: every size (and standard length) to the output folder"
+    Set chkBatchFine = AddCheck(136, 306, 196, "Include the standard fine pitches")
+    Set chkOverwrite = AddCheck(340, 306, 252, "Replace files that already exist")
+
+    AddLabel 12, 332, 300, "Part template (.prtdot) - remembered between runs"
+    Set txtTemplate = Me.Controls.Add("Forms.TextBox.1")
+    Place txtTemplate, 12, 346, 480, 18
+    Set btnTemplate = AddButton(500, 345, 92, "Browse...")
+
+    AddLabel 12, 374, 200, "Output folder"
+    Set chkSave = AddCheck(220, 372, 372, "Offer to save single parts here (asks after building)")
+    Set txtFolder = Me.Controls.Add("Forms.TextBox.1")
+    Place txtFolder, 12, 388, 480, 18
+    Set txtFolderEv = txtFolder
+    Set btnBrowse = AddButton(500, 387, 92, "Browse...")
+
+    Set lblPreview = AddLabel(12, 418, 580, "")
+    lblPreview.Height = 30
+    lblPreview.WordWrap = True
+    lblPreview.Font.Bold = True
+
+    Set btnBuild = AddButton(708, 460, 90, "Build")
+    Set btnCancel = AddButton(806, 460, 90, "Cancel")
+    btnCancel.Cancel = True
+
+    ' --- Far right: preview ---
+    AddLabel 608, 10, 288, "Preview (the real part, built in SOLIDWORKS)"
+    Set lblNoPrev = AddLabel(608, 24, 288, "")
+    lblNoPrev.Height = 288
+    lblNoPrev.BackColor = RGB(236, 240, 244)
+    lblNoPrev.BorderStyle = fmBorderStyleSingle
+    lblNoPrev.TextAlign = fmTextAlignCenter
+    lblNoPrev.Caption = vbCrLf & vbCrLf & vbCrLf & vbCrLf & vbCrLf & vbCrLf & vbCrLf & _
+                        "No preview yet" & vbCrLf & vbCrLf & "Click 'Update preview'"
+    Set imgPrev = Me.Controls.Add("Forms.Image.1")
+    Place imgPrev, 608, 24, 288, 288
+    imgPrev.PictureSizeMode = fmPictureSizeModeZoom
+    imgPrev.BorderStyle = fmBorderStyleSingle
+    imgPrev.Visible = False
+    Set lblStale = AddLabel(612, 28, 280, "Settings changed - click Update preview")
+    lblStale.Height = 14
+    lblStale.BackColor = RGB(255, 236, 150)
+    lblStale.TextAlign = fmTextAlignCenter
+    lblStale.Visible = False
+
+    Set btnIso = AddButton(608, 318, 70, "Isometric")
+    Set btnTri = AddButton(680, 318, 70, "Trimetric")
+    Set btnSide = AddButton(752, 318, 70, "Side")
+    Set btnEnd = AddButton(824, 318, 72, "End")
+    Set btnPrev = AddButton(608, 346, 140, "Update preview")
+    Set chkAuto = AddCheck(758, 349, 138, "Auto (lists and boxes)")
+    Set lblInfo = AddLabel(608, 376, 288, "")
+    lblInfo.Height = 76
+    lblInfo.WordWrap = True
+
+    ' --- Restore the last settings ---
+    t = Val(GetSetting("FastenerGenerator", "Form", "Type", "1"))
+    If t < 1 Or t > FG_TypeCount Then t = 1
+    i = Val(GetSetting("FastenerGenerator", "Form", "Thread", "2"))
+    If i < 0 Or i > 2 Then i = 2
+    cboThread.ListIndex = i
+    chkLH.Value = GetFlag("LeftHand", False)
+    chkTip.Value = GetFlag("TipChamfer", True)
+    chkHead.Value = GetFlag("HeadFinish", True)
+    chkNutCh.Value = GetFlag("NutChamfer", True)
+    chkNutCs.Value = GetFlag("Countersink", True)
+    chkWF.Value = GetFlag("WasherFace", False)
+    chkSave.Value = GetFlag("SaveSingle", True)
+    chkBatchFine.Value = GetFlag("BatchFine", False)
+    chkOverwrite.Value = GetFlag("Overwrite", False)
+    chkAuto.Value = GetFlag("AutoPreview", True)
+    curView = Val(GetSetting("FastenerGenerator", "Form", "View", "0"))
+    If curView < 0 Or curView > 3 Then curView = 0
+    cboMat.Text = GetSetting("FastenerGenerator", "Form", "Material", FG_DefaultMaterial)
+    txtFolder.Text = GetSetting("FastenerGenerator", "Paths", "OutputFolder", _
+                     GetSetting("FastenerGenerator", "Paths", "BatchFolder", "C:\Fasteners"))
+    txtTemplate.Text = FG_Template
+    optSingle.Value = True
+
+    cboType.ListIndex = t - 1
+    OnTypeChange GetSetting("FastenerGenerator", "Form", "Size", "M8"), ""
+    lastSuggestedMat = FG_GradeMaterial(cboGrade.Text)
+    loading = False
+    UpdateEnables
+    UpdatePreview
+    HighlightView
+    lblInfo.Caption = "The preview builds the actual part (a few seconds with modelled threads)."
+End Sub
+
+Private Function GetFlag(ByVal key As String, ByVal dflt As Boolean) As Boolean
+    GetFlag = (GetSetting("FastenerGenerator", "Form", key, IIf(dflt, "1", "0")) = "1")
+End Function
+
+Private Sub SaveFlag(ByVal key As String, ByVal v As Boolean)
+    SaveSetting "FastenerGenerator", "Form", key, IIf(v, "1", "0")
+End Sub
+
+Private Function AddLabel(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.Label
+    Dim c As MSForms.Label
+    Set c = Me.Controls.Add("Forms.Label.1")
+    Place c, x, y, w, 12
+    c.Caption = cap
+    Set AddLabel = c
+End Function
+
+Private Function AddCheck(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.CheckBox
+    Dim c As MSForms.CheckBox
+    Set c = Me.Controls.Add("Forms.CheckBox.1")
+    Place c, x, y, w, 16
+    c.Caption = cap
+    Set AddCheck = c
+End Function
+
+Private Function AddButton(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.CommandButton
+    Dim c As MSForms.CommandButton
+    Set c = Me.Controls.Add("Forms.CommandButton.1")
+    Place c, x, y, w, 22
+    c.Caption = cap
+    Set AddButton = c
+End Function
+
+Private Sub Place(c As Object, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single)
+    c.Left = x: c.Top = y: c.Width = w: c.Height = h
+End Sub
+
+'-------------------------------------------------------------------------------
+' Filling the lists
+'-------------------------------------------------------------------------------
+Private Function CurType() As Integer
+    CurType = cboType.ListIndex + 1
+End Function
+
+' New type: refill sizes, pitches, lengths and dimensions, keeping the
+' current size / length where the new type has them
+Private Sub OnTypeChange(ByVal keepSize As String, ByVal keepLen As String)
+    Dim t As Integer, sizes As Variant, i As Integer, pick As Integer, wasLoading As Boolean
+    wasLoading = loading
+    loading = True
+    t = CurType()
+
+    sizes = FG_Sizes(t)
+    cboSize.Clear
+    pick = -1
+    For i = 0 To UBound(sizes)
+        cboSize.AddItem sizes(i)
+        If sizes(i) = keepSize Then pick = i
+    Next i
+    If pick < 0 Then
+        For i = 0 To UBound(sizes)
+            If sizes(i) = "M8" Or sizes(i) = "8" Then pick = i
+        Next i
+    End If
+    If pick < 0 Then pick = UBound(sizes) \ 2
+    cboSize.ListIndex = pick
+
+    lblLen.Caption = IIf(FG_IsCountersunk(t), "Length overall (mm)", "Length (mm)")
+    FillGrades t
+    OnSizeChange keepLen
+    loading = wasLoading
+End Sub
+
+' Grades for this type: a stainless choice carries over (A2 stays A2), else
+' the grade last used for this type, else its usual one
+Private Sub FillGrades(ByVal t As Integer)
+    Dim g As Variant, i As Integer, want As String, keepFam As String, pick As Integer
+    keepFam = UCase(Left(cboGrade.Text, 2))
+    If keepFam <> "A1" And keepFam <> "A2" And keepFam <> "A4" Then keepFam = ""
+    want = GetSetting("FastenerGenerator", "Form", "Grade" & t, FG_DefaultGrade(t))
+    g = FG_Grades(t)
+    If keepFam <> "" Then
+        For i = 0 To UBound(g)
+            If UCase(Left(g(i), 2)) = keepFam Then want = g(i): Exit For
+        Next i
+    End If
+    cboGrade.Clear
+    pick = -1
+    For i = 0 To UBound(g)
+        cboGrade.AddItem g(i)
+        If g(i) = want Then pick = i
+    Next i
+    If pick < 0 Then
+        For i = 0 To UBound(g)
+            If g(i) = FG_DefaultGrade(t) Then pick = i
+        Next i
+    End If
+    If pick < 0 Then pick = 0
+    cboGrade.ListIndex = pick
+End Sub
+
+' The material follows the grade (steel / AISI 304 / AISI 316) unless you
+' typed a different material
+Private Sub SuggestMaterial()
+    Dim newMat As String
+    newMat = FG_GradeMaterial(cboGrade.Text)
+    If Trim(cboMat.Text) = "" Or LCase(Trim(cboMat.Text)) = LCase(lastSuggestedMat) Then cboMat.Text = newMat
+    lastSuggestedMat = newMat
+End Sub
+
+' New size: refill pitches and lengths, reset dimensions to the standard
+Private Sub OnSizeChange(ByVal keepLen As String)
+    Dim t As Integer, sz As String, items As Variant, i As Integer, wasLoading As Boolean
+    Dim keep As Boolean
+    wasLoading = loading
+    loading = True
+    t = CurType()
+    sz = cboSize.Text
+
+    cboPitch.Clear
+    items = FG_Pitches(t, sz)
+    For i = 0 To UBound(items)
+        cboPitch.AddItem items(i)
+    Next i
+    If cboPitch.ListCount > 0 Then
+        cboPitch.ListIndex = 0
+        For i = 0 To cboPitch.ListCount - 1                ' start on the coarse pitch
+            If InStr(cboPitch.List(i), "(coarse)") > 0 Then cboPitch.ListIndex = i
+        Next i
+    Else
+        cboPitch.Text = ""
+    End If
+
+    cboLen.Clear
+    items = FG_Lengths(t, sz)
+    keep = False
+    For i = 0 To UBound(items)
+        cboLen.AddItem items(i)
+        If items(i) = keepLen Then keep = True
+    Next i
+    If cboLen.ListCount > 0 Then
+        If keep Then cboLen.Text = keepLen Else cboLen.Text = CStr(FG_DefaultLength(t, sz))
+    Else
+        cboLen.Text = ""
+    End If
+
+    RefreshDims True
+    loading = wasLoading
+End Sub
+
+' Puts the standard values in the dimension boxes. With resetAll False,
+' only boxes still showing the old standard value are updated, so values
+' you typed are kept when the pitch or length changes.
+Private Sub RefreshDims(ByVal resetAll As Boolean)
+    Dim t As Integer, i As Integer, newStd As Double, wasLoading As Boolean
+    wasLoading = loading
+    loading = True
+    t = CurType()
+    keysD = FG_DimKeys(t)
+    For i = 0 To 7
+        If i <= UBound(keysD) Then
+            newStd = FG_DimValue(t, cboSize.Text, CurPitch(), CurLen(), CStr(keysD(i)))
+            If resetAll Or Abs(NumOf(txtD(i).Text) - stdD(i)) < 0.00001 Then txtD(i).Text = Fmt(newStd)
+            stdD(i) = newStd
+            lblD(i).Caption = FG_DimLabel(t, CStr(keysD(i)))
+            lblD(i).Visible = True: txtD(i).Visible = True
+        Else
+            lblD(i).Visible = False: txtD(i).Visible = False
+            stdD(i) = 0
+        End If
+    Next i
+    loading = wasLoading
+End Sub
+
+'-------------------------------------------------------------------------------
+' Enabling and preview
+'-------------------------------------------------------------------------------
+Private Sub UpdateEnables()
+    Dim fl As String, batch As Boolean, thr As Boolean, i As Integer, act As Boolean, k As String
+    If loading Or Not IsArray(keysD) Then Exit Sub
+    fl = FG_Flags(CurType())
+    batch = optBatch.Value
+    thr = InStr(fl, " THR ") > 0
+
+    cboSize.Enabled = Not batch
+    cboPitch.Enabled = (Not batch) And thr
+    cboLen.Enabled = (Not batch) And InStr(fl, " LEN ") > 0
+    lblLen.Enabled = cboLen.Enabled
+    cboThread.Enabled = thr
+    chkLH.Enabled = thr And cboThread.ListIndex > 0
+    chkTip.Enabled = InStr(fl, " TIP ") > 0
+    chkHead.Enabled = InStr(fl, " HEAD ") > 0
+    chkNutCh.Enabled = InStr(fl, " NCH ") > 0
+    chkNutCs.Enabled = InStr(fl, " NCS ") > 0
+    chkWF.Enabled = InStr(fl, " WF ") > 0
+    txtFolder.Enabled = batch Or chkSave.Value
+    btnBrowse.Enabled = txtFolder.Enabled
+    chkSave.Enabled = Not batch
+    chkBatchFine.Enabled = batch And InStr(fl, " FINE ") > 0
+    chkOverwrite.Enabled = batch
+    cboGrade.Enabled = cboGrade.ListCount > 1
+    btnReset.Enabled = Not batch
+    lblDims.Enabled = Not batch
+
+    For i = 0 To 7
+        If i <= UBound(keysD) Then
+            k = keysD(i)
+            Select Case k
+                Case "thr": act = thr And cboThread.ListIndex > 0
+                Case "tip": act = chkTip.Value
+                Case "hexf", "hexa": act = (InStr(fl, " HEAD ") > 0 And chkHead.Value) Or (InStr(fl, " NCH ") > 0 And chkNutCh.Value)
+                Case "dw": act = chkWF.Value
+                Case Else: act = True
+            End Select
+            act = act And Not batch
+            txtD(i).Enabled = act
+            txtD(i).BackColor = IIf(act, BG_ON, BG_OFF)
+            lblD(i).Enabled = act
+        End If
+    Next i
+End Sub
+
+Private Sub UpdatePreview()
+    Dim s As String
+    If loading Then Exit Sub
+    s = BadEntry()
+    If s = "" Then s = FG_Preview(MakeChoice()) Else s = "Check: " & s
+    lblPreview.Caption = s
+    lblPreview.ForeColor = IIf(Left(s, 6) = "Check:", RGB(192, 0, 0), IIf(Left(s, 6) = "Custom", RGB(180, 100, 0), RGB(0, 100, 0)))
+    ShowStale
+End Sub
+
+'-------------------------------------------------------------------------------
+' 3D preview
+'-------------------------------------------------------------------------------
+' Builds the preview part and shows its picture
+Private Sub DoPreview()
+    Dim msg As String, img As String, r As String
+    If loading Or building Then Exit Sub
+    msg = BadEntry()
+    If msg <> "" Then lblInfo.Caption = msg: lblInfo.ForeColor = RGB(192, 0, 0): Exit Sub
+    building = True
+    Me.MousePointer = fmMousePointerHourGlass
+    lblInfo.ForeColor = RGB(0, 0, 0)
+    lblInfo.Caption = "Building the preview part..."
+    btnPrev.Enabled = False
+    Me.Repaint
+    DoEvents
+    r = FG_PreviewBuild(MakeChoice(), curView, img)
+    If Left(r, 3) = "OK|" Then
+        ShowPicture img
+        lblInfo.Caption = Mid(r, 4)
+        lblInfo.ForeColor = RGB(0, 0, 0)
+    Else
+        ShowPicture ""
+        lblInfo.Caption = r
+        lblInfo.ForeColor = RGB(192, 0, 0)
+    End If
+    btnPrev.Enabled = True
+    Me.MousePointer = fmMousePointerDefault
+    building = False
+    ShowStale
+End Sub
+
+' Auto preview after a list pick or a tick box (not while typing)
+Private Sub AutoPreview()
+    If loading Or building Then Exit Sub
+    If chkAuto.Value Then DoPreview
+End Sub
+
+Private Sub ShowPicture(ByVal img As String)
+    On Error Resume Next
+    If img = "" Then
+        Set imgPrev.Picture = Nothing
+        imgPrev.Visible = False
+    Else
+        Set imgPrev.Picture = LoadPicture(img)
+        imgPrev.Visible = (Err.Number = 0)
+    End If
+    If Not imgPrev.Visible Then
+        lblNoPrev.Caption = vbCrLf & vbCrLf & vbCrLf & vbCrLf & vbCrLf & vbCrLf & vbCrLf & _
+            IIf(FG_HasPreview(), "Preview part built" & vbCrLf & "(see the SOLIDWORKS window -" & vbCrLf & _
+                "the picture couldn't be captured)", "No preview" & vbCrLf & vbCrLf & "Click 'Update preview'")
+    End If
+End Sub
+
+' Yellow banner when the settings no longer match the part shown
+Private Sub ShowStale()
+    If loading Or building Or lblStale Is Nothing Then Exit Sub
+    lblStale.Visible = FG_HasPreview() And Not FG_PreviewIsCurrent(MakeChoice())
+    If FG_PreviewIsCurrent(MakeChoice()) And optSingle.Value Then
+        btnBuild.Caption = "Build (keep this)"
+    Else
+        btnBuild.Caption = "Build"
+    End If
+End Sub
+
+Private Sub SetView(ByVal v As Integer)
+    Dim img As String
+    curView = v
+    HighlightView
+    If building Then Exit Sub
+    If FG_HasPreview() Then
+        img = FG_PreviewView(v)
+        ShowPicture img
+    End If
+End Sub
+
+Private Sub HighlightView()
+    btnIso.Font.Bold = (curView = 0): btnTri.Font.Bold = (curView = 1)
+    btnSide.Font.Bold = (curView = 2): btnEnd.Font.Bold = (curView = 3)
+End Sub
+
+' Enter in a value box = update the preview
+Private Sub EnterKey(KeyCode As MSForms.ReturnInteger)
+    If KeyCode = 13 Then
+        KeyCode = 0
+        UpdatePreview
+        DoPreview
+    End If
+End Sub
+
+' First dimension box (in use) that isn't a positive number, as a message
+Private Function BadEntry() As String
+    Dim i As Integer, tx As String
+    For i = 0 To 7
+        If txtD(i).Visible And txtD(i).Enabled Then
+            tx = Replace(Trim(txtD(i).Text), ",", ".")
+            If Not (IsNumeric(tx) Or IsNumeric(Replace(tx, ".", ","))) Then   ' either decimal mark
+                BadEntry = lblD(i).Caption & " needs a number."
+                Exit Function
+            ElseIf Val(tx) <= 0 Then
+                BadEntry = lblD(i).Caption & " must be more than 0."
+                Exit Function
+            End If
+        End If
+    Next i
+    If cboLen.Enabled And CurLen() <= 0 Then BadEntry = "Enter a length."
+    If cboPitch.Enabled And CurPitch() <= 0 Then BadEntry = "Enter a pitch."
+End Function
+
+' Everything on the form, in the order the macro expects
+Private Function MakeChoice() As Variant
+    Dim ks As Variant, vs As Variant, n As Integer, i As Integer
+    ks = Array(): vs = Array(): n = -1
+    For i = 0 To 7
+        If txtD(i).Visible And txtD(i).Enabled Then
+            n = n + 1
+            ReDim Preserve ks(n): ReDim Preserve vs(n)
+            ks(n) = keysD(i)
+            vs(n) = NumOf(txtD(i).Text)
+        End If
+    Next i
+    MakeChoice = Array(CurType(), cboSize.Text, CurPitch(), CurLen(), IIf(optBatch.Value, 2, 1), _
+        txtFolder.Text, cboThread.ListIndex, CBool(chkLH.Value), CBool(chkTip.Value), CBool(chkHead.Value), _
+        CBool(chkNutCh.Value), CBool(chkNutCs.Value), CBool(chkWF.Value), cboMat.Text, ks, vs, _
+        txtTemplate.Text, CBool(chkSave.Value), cboGrade.Text, CBool(chkBatchFine.Value), _
+        CBool(chkOverwrite.Value))
+End Function
+
+Private Function CurPitch() As Double
+    CurPitch = NumOf(cboPitch.Text)
+End Function
+
+Private Function CurLen() As Double
+    CurLen = NumOf(cboLen.Text)
+End Function
+
+' Number from text, accepting "1.25", "1,25" and "1.25 (coarse)"
+Private Function NumOf(ByVal s As String) As Double
+    NumOf = Val(Replace(Trim(s), ",", "."))
+End Function
+
+Private Function Fmt(ByVal x As Double) As String
+    Fmt = Replace(Format(x, "0.0##"), ",", ".")
+End Function
+
+'-------------------------------------------------------------------------------
+' Events
+'-------------------------------------------------------------------------------
+Private Sub cboType_Change()
+    If loading Then Exit Sub
+    OnTypeChange cboSize.Text, cboLen.Text
+    SuggestMaterial
+    UpdateEnables
+    UpdatePreview
+    AutoPreview
+End Sub
+
+Private Sub cboSize_Change()
+    If loading Then Exit Sub
+    OnSizeChange cboLen.Text
+    UpdateEnables
+    UpdatePreview
+    AutoPreview
+End Sub
+
+Private Sub cboPitch_Change()
+    If loading Then Exit Sub
+    RefreshDims False
+    UpdatePreview
+End Sub
+
+Private Sub cboLen_Change()
+    If loading Then Exit Sub
+    RefreshDims False
+    UpdatePreview
+End Sub
+
+Private Sub cboThread_Change()
+    If loading Then Exit Sub
+    UpdateEnables
+    UpdatePreview
+    AutoPreview
+End Sub
+
+Private Sub cboMat_Change(): UpdatePreview: End Sub
+Private Sub chkBatchFine_Click(): UpdatePreview: End Sub
+Private Sub chkOverwrite_Click(): UpdatePreview: End Sub
+
+Private Sub cboGrade_Change()
+    If loading Then Exit Sub
+    SuggestMaterial
+    UpdatePreview
+    AutoPreview
+End Sub
+Private Sub chkLH_Click(): UpdatePreview: AutoPreview: End Sub
+Private Sub chkTip_Click(): UpdateEnables: UpdatePreview: AutoPreview: End Sub
+Private Sub chkHead_Click(): UpdateEnables: UpdatePreview: AutoPreview: End Sub
+Private Sub chkNutCh_Click(): UpdateEnables: UpdatePreview: AutoPreview: End Sub
+Private Sub chkNutCs_Click(): UpdatePreview: AutoPreview: End Sub
+Private Sub chkWF_Click(): UpdateEnables: UpdatePreview: AutoPreview: End Sub
+
+' Pitch and length: auto preview when picked from the list; Enter after typing
+Private Sub cboPitch_Click(): AutoPreview: End Sub
+Private Sub cboLen_Click(): AutoPreview: End Sub
+Private Sub cboMat_Click(): AutoPreview: End Sub
+Private Sub cboPitch_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub cboLen_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub cboMat_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub txtD0_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub txtD1_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub txtD2_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub txtD3_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub txtD4_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub txtD5_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub txtD6_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+Private Sub txtD7_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer): EnterKey KeyCode: End Sub
+
+Private Sub btnPrev_Click(): UpdatePreview: DoPreview: End Sub
+Private Sub chkAuto_Click()
+    SaveFlag "AutoPreview", chkAuto.Value
+    If chkAuto.Value And Not FG_PreviewIsCurrent(MakeChoice()) Then AutoPreview
+End Sub
+Private Sub btnIso_Click(): SetView 0: End Sub
+Private Sub btnTri_Click(): SetView 1: End Sub
+Private Sub btnSide_Click(): SetView 2: End Sub
+Private Sub btnEnd_Click(): SetView 3: End Sub
+Private Sub optSingle_Click(): UpdateEnables: UpdatePreview: End Sub
+Private Sub optBatch_Click(): UpdateEnables: UpdatePreview: End Sub
+Private Sub txtD0_Change(): UpdatePreview: End Sub
+Private Sub txtD1_Change(): UpdatePreview: End Sub
+Private Sub txtD2_Change(): UpdatePreview: End Sub
+Private Sub txtD3_Change(): UpdatePreview: End Sub
+Private Sub txtD4_Change(): UpdatePreview: End Sub
+Private Sub txtD5_Change(): UpdatePreview: End Sub
+Private Sub txtD6_Change(): UpdatePreview: End Sub
+Private Sub txtD7_Change(): UpdatePreview: End Sub
+
+Private Sub btnReset_Click()
+    RefreshDims True
+    UpdatePreview
+    AutoPreview
+End Sub
+
+Private Sub btnBrowse_Click()
+    Dim sh As Object, f As Object
+    On Error Resume Next
+    Set sh = CreateObject("Shell.Application")
+    Set f = sh.BrowseForFolder(0, "Choose the output folder", 0)
+    If Not f Is Nothing Then txtFolder.Text = f.Self.Path
+    UpdatePreview
+End Sub
+
+Private Sub btnBuild_Click()
+    Dim ch As Variant
+    If building Then Exit Sub, msg As String, keepSize As String, keepLen As String, keepGrade As String, i As Integer
+    msg = BadEntry()
+    If msg <> "" Then
+        MsgBox msg, vbExclamation, "Fastener Generator"
+        Exit Sub
+    End If
+    ch = MakeChoice()
+    msg = FG_Check(ch)
+
+    ' Partially threaded bolt too short: offer the fully threaded screw
+    If Left(msg, 7) = "?SHORT|" Then
+        If MsgBox(Mid(msg, 8), vbYesNo + vbQuestion, "Fastener Generator") = vbNo Then Exit Sub
+        keepSize = cboSize.Text: keepLen = cboLen.Text: keepGrade = cboGrade.Text
+        loading = True
+        cboType.ListIndex = FG_ScrewForBolt(CurType()) - 1
+        OnTypeChange keepSize, keepLen
+        For i = 0 To cboGrade.ListCount - 1                 ' same grade as the bolt
+            If cboGrade.List(i) = keepGrade Then cboGrade.ListIndex = i
+        Next i
+        loading = False
+        UpdateEnables
+        UpdatePreview
+        ch = MakeChoice()
+        msg = FG_Check(ch)
+    End If
+    If msg <> "" Then
+        MsgBox msg, vbExclamation, "Fastener Generator"
+        Exit Sub
+    End If
+    If optBatch.Value And chkOverwrite.Value Then
+        If MsgBox("Parts with the same names already in" & vbCrLf & txtFolder.Text & vbCrLf & _
+                  "will be replaced (read-only / checked-in files are left alone)." & vbCrLf & vbCrLf & _
+                  "Continue?", vbOKCancel + vbExclamation, "Fastener Generator") = vbCancel Then Exit Sub
+    End If
+
+    SaveSetting "FastenerGenerator", "Form", "Type", CStr(CurType())
+    SaveSetting "FastenerGenerator", "Form", "Grade" & CurType(), cboGrade.Text
+    SaveSetting "FastenerGenerator", "Form", "Size", cboSize.Text
+    SaveSetting "FastenerGenerator", "Form", "Thread", CStr(cboThread.ListIndex)
+    SaveSetting "FastenerGenerator", "Form", "Material", cboMat.Text
+    SaveFlag "LeftHand", chkLH.Value
+    SaveFlag "TipChamfer", chkTip.Value
+    SaveFlag "HeadFinish", chkHead.Value
+    SaveFlag "NutChamfer", chkNutCh.Value
+    SaveFlag "Countersink", chkNutCs.Value
+    SaveFlag "WasherFace", chkWF.Value
+    SaveFlag "SaveSingle", chkSave.Value
+    SaveFlag "BatchFine", chkBatchFine.Value
+    SaveFlag "Overwrite", chkOverwrite.Value
+    SaveSetting "FastenerGenerator", "Form", "View", CStr(curView)
+    If Trim(txtFolder.Text) <> "" Then SaveSetting "FastenerGenerator", "Paths", "OutputFolder", txtFolder.Text
+    FG_SaveTemplate txtTemplate.Text
+
+    FG_Submit ch
+    Me.Hide
+End Sub
+
+' Pick the part template: a browse dialog that also shows files
+Private Sub btnTemplate_Click()
+    Dim sh As Object, f As Object, startDir As String
+    On Error Resume Next
+    Set sh = CreateObject("Shell.Application")
+    startDir = txtTemplate.Text
+    If InStrRev(startDir, "\") > 0 Then startDir = Left(startDir, InStrRev(startDir, "\") - 1)
+    If Dir(startDir, vbDirectory) = "" Or startDir = "" Then
+        Set f = sh.BrowseForFolder(0, "Choose the part template (.prtdot)", &H4000)
+    Else
+        Set f = sh.BrowseForFolder(0, "Choose the part template (.prtdot)", &H4000, startDir)
+    End If
+    If Not f Is Nothing Then
+        If LCase(Right(f.Self.Path, 7)) = ".prtdot" Then
+            txtTemplate.Text = f.Self.Path
+        Else
+            MsgBox "Please choose a part template file (.prtdot).", vbExclamation, "Fastener Generator"
+        End If
+    End If
+    UpdatePreview
+End Sub
+
+Private Sub txtTemplate_Change(): UpdatePreview: End Sub
+Private Sub txtFolderEv_Change(): UpdatePreview: End Sub
+Private Sub chkSave_Click(): UpdateEnables: UpdatePreview: End Sub
+
+Private Sub btnCancel_Click()
+    Me.Hide
+End Sub

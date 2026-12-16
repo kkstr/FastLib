@@ -1,0 +1,470 @@
+'===============================================================================
+' BearingForm - window for the Bearing Generator macro
+'
+' INSTALL (one time), in the macro that holds the BearingGenerator module:
+'   1. In the VBA editor: Insert > UserForm.
+'   2. In the Properties window (F4), set (Name) to:  BearingForm
+'   3. Double-click the blank form, delete any code in its code window,
+'      and paste ALL of this text in.
+'   4. Save. Run "main" - the window opens.
+'
+' The controls are created when the form opens, so the form in the designer
+' stays blank - that's expected.
+'===============================================================================
+Option Explicit
+
+Private Const REG As String = "BearingGenerator"
+
+Private WithEvents cboType As MSForms.ComboBox
+Private WithEvents cboSeries As MSForms.ComboBox
+Private WithEvents cboSize As MSForms.ComboBox
+Private WithEvents cboSeal As MSForms.ComboBox
+Private WithEvents cboDetail As MSForms.ComboBox
+Private WithEvents cboMat As MSForms.ComboBox
+Private WithEvents optSingle As MSForms.OptionButton
+Private WithEvents optBatch As MSForms.OptionButton
+Private WithEvents chkOverwrite As MSForms.CheckBox
+Private WithEvents chkSave As MSForms.CheckBox
+Private WithEvents btnBuild As MSForms.CommandButton
+Private WithEvents btnCancel As MSForms.CommandButton
+Private WithEvents btnReset As MSForms.CommandButton
+Private WithEvents btnBrowse As MSForms.CommandButton
+Private WithEvents btnTemplate As MSForms.CommandButton
+Private WithEvents txtTemplate As MSForms.TextBox
+Private WithEvents txtFolder As MSForms.TextBox
+Private WithEvents txtD0 As MSForms.TextBox
+Private WithEvents txtD1 As MSForms.TextBox
+Private WithEvents txtD2 As MSForms.TextBox
+Private WithEvents txtD3 As MSForms.TextBox
+Private WithEvents txtD4 As MSForms.TextBox
+Private WithEvents txtD5 As MSForms.TextBox
+Private WithEvents txtD6 As MSForms.TextBox
+
+Private txtD(6) As MSForms.TextBox
+Private lblD(6) As MSForms.Label
+Private keysD As Variant            ' dimension keys shown
+Private seriesK As Variant          ' series keys behind cboSeries
+Private codes As Variant            ' bore codes behind cboSize
+Private lblSeal As MSForms.Label
+Private lblDims As MSForms.Label
+Private lblPreview As MSForms.Label
+Private loading As Boolean
+
+Private Const BG_OFF As Long = &H8000000F
+Private Const BG_ON As Long = &H80000005
+
+'-------------------------------------------------------------------------------
+' Layout
+'-------------------------------------------------------------------------------
+Private Sub UserForm_Initialize()
+    Dim i As Integer, y As Single, t As Integer
+
+    loading = True
+    Me.Caption = "Bearing Generator"
+    Me.Width = 612
+    Me.Height = 470
+
+    ' --- Left: bearing ---
+    AddLabel 12, 10, 280, "Bearing type"
+    Set cboType = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboType, 12, 24, 288, 18
+    cboType.Style = fmStyleDropDownList
+    For i = 1 To BG_TypeCount
+        cboType.AddItem BG_TypeLabel(i)
+    Next i
+
+    AddLabel 12, 52, 288, "Series"
+    Set cboSeries = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboSeries, 12, 66, 288, 18
+    cboSeries.Style = fmStyleDropDownList
+
+    AddLabel 12, 94, 288, "Size  (designation   d x D x B)"
+    Set cboSize = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboSize, 12, 108, 288, 18
+    cboSize.Style = fmStyleDropDownList
+    cboSize.ListRows = 21
+
+    Set lblSeal = AddLabel(12, 136, 140, "Shields / seals")
+    Set cboSeal = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboSeal, 12, 150, 140, 18
+    cboSeal.Style = fmStyleDropDownList
+    cboSeal.AddItem "Open"
+    cboSeal.AddItem "2Z  (steel shields)"
+    cboSeal.AddItem "2RS (rubber seals)"
+
+    AddLabel 160, 136, 140, "Model"
+    Set cboDetail = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboDetail, 160, 150, 140, 18
+    cboDetail.Style = fmStyleDropDownList
+    cboDetail.AddItem "Full (rings + balls)"
+    cboDetail.AddItem "Simplified envelope"
+
+    AddLabel 12, 178, 288, "Material (SOLIDWORKS Materials library name)"
+    Set cboMat = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboMat, 12, 192, 288, 18
+    cboMat.AddItem "Alloy Steel"
+    cboMat.AddItem "Plain Carbon Steel"
+    cboMat.AddItem "AISI 304"
+    cboMat.AddItem "AISI 316 Stainless Steel Sheet (SS)"
+
+    ' --- Right: dimensions ---
+    Set lblDims = AddLabel(318, 10, 280, "Dimensions - ISO values; ball / roller design is typical")
+    For i = 0 To 6
+        y = 28 + i * 24
+        Set lblD(i) = AddLabel(318, y + 3, 176, "")
+        Set txtD(i) = Me.Controls.Add("Forms.TextBox.1")
+        Place txtD(i), 500, y, 92, 18
+    Next i
+    Set txtD0 = txtD(0): Set txtD1 = txtD(1): Set txtD2 = txtD(2): Set txtD3 = txtD(3)
+    Set txtD4 = txtD(4): Set txtD5 = txtD(5): Set txtD6 = txtD(6)
+    Set btnReset = AddButton(500, 198, 92, "Reset to ISO")
+
+    ' --- Bottom: mode, template, folder, preview, buttons ---
+    Set optSingle = Me.Controls.Add("Forms.OptionButton.1")
+    Place optSingle, 12, 230, 100, 16
+    optSingle.Caption = "Single part"
+    Set optBatch = Me.Controls.Add("Forms.OptionButton.1")
+    Place optBatch, 120, 230, 220, 16
+    optBatch.Caption = "Batch: every size in the series"
+    Set chkOverwrite = AddCheck(340, 230, 252, "Replace files that already exist")
+
+    AddLabel 12, 256, 300, "Part template (.prtdot) - remembered between runs"
+    Set txtTemplate = Me.Controls.Add("Forms.TextBox.1")
+    Place txtTemplate, 12, 270, 480, 18
+    Set btnTemplate = AddButton(500, 269, 92, "Browse...")
+
+    AddLabel 12, 298, 200, "Output folder"
+    Set chkSave = AddCheck(220, 296, 372, "Offer to save single parts here (asks after building)")
+    Set txtFolder = Me.Controls.Add("Forms.TextBox.1")
+    Place txtFolder, 12, 312, 480, 18
+    Set btnBrowse = AddButton(500, 311, 92, "Browse...")
+
+    Set lblPreview = AddLabel(12, 342, 580, "")
+    lblPreview.Height = 30
+    lblPreview.WordWrap = True
+    lblPreview.Font.Bold = True
+
+    Set btnBuild = AddButton(404, 384, 90, "Build")
+    btnBuild.Default = True
+    Set btnCancel = AddButton(502, 384, 90, "Cancel")
+    btnCancel.Cancel = True
+
+    ' --- Restore the last settings ---
+    t = Val(GetSetting(REG, "Form", "Type", "1"))
+    If t < 1 Or t > BG_TypeCount Then t = 1
+    i = Val(GetSetting(REG, "Form", "Seal", "0"))
+    If i < 0 Or i > 2 Then i = 0
+    cboSeal.ListIndex = i
+    i = Val(GetSetting(REG, "Form", "Detail", "0"))
+    If i < 0 Or i > 1 Then i = 0
+    cboDetail.ListIndex = i
+    cboMat.Text = GetSetting(REG, "Form", "Material", BG_DefaultMaterial)
+    chkSave.Value = GetFlag("SaveSingle", True)
+    chkOverwrite.Value = GetFlag("Overwrite", False)
+    txtFolder.Text = GetSetting(REG, "Paths", "OutputFolder", _
+                     GetSetting("FastenerGenerator", "Paths", "OutputFolder", "C:\Bearings"))
+    txtTemplate.Text = BG_Template
+    optSingle.Value = True
+
+    cboType.ListIndex = t - 1
+    OnTypeChange GetSetting(REG, "Form", "Series", ""), Val(GetSetting(REG, "Form", "Code", "4"))
+    loading = False
+    UpdateEnables
+    UpdatePreview
+End Sub
+
+Private Function GetFlag(ByVal key As String, ByVal dflt As Boolean) As Boolean
+    GetFlag = (GetSetting(REG, "Form", key, IIf(dflt, "1", "0")) = "1")
+End Function
+
+Private Sub SaveFlag(ByVal key As String, ByVal v As Boolean)
+    SaveSetting REG, "Form", key, IIf(v, "1", "0")
+End Sub
+
+Private Function AddLabel(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.Label
+    Dim c As MSForms.Label
+    Set c = Me.Controls.Add("Forms.Label.1")
+    Place c, x, y, w, 12
+    c.Caption = cap
+    Set AddLabel = c
+End Function
+
+Private Function AddCheck(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.CheckBox
+    Dim c As MSForms.CheckBox
+    Set c = Me.Controls.Add("Forms.CheckBox.1")
+    Place c, x, y, w, 16
+    c.Caption = cap
+    Set AddCheck = c
+End Function
+
+Private Function AddButton(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.CommandButton
+    Dim c As MSForms.CommandButton
+    Set c = Me.Controls.Add("Forms.CommandButton.1")
+    Place c, x, y, w, 22
+    c.Caption = cap
+    Set AddButton = c
+End Function
+
+Private Sub Place(c As Object, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single)
+    c.Left = x: c.Top = y: c.Width = w: c.Height = h
+End Sub
+
+'-------------------------------------------------------------------------------
+' Filling the lists
+'-------------------------------------------------------------------------------
+Private Function CurType() As Integer
+    CurType = cboType.ListIndex + 1
+End Function
+
+Private Function CurSeries() As String
+    If cboSeries.ListIndex >= 0 Then CurSeries = seriesK(cboSeries.ListIndex)
+End Function
+
+Private Function CurCode() As Integer
+    If cboSize.ListIndex >= 0 Then CurCode = CInt(codes(cboSize.ListIndex)) Else CurCode = -1
+End Function
+
+' New type: refill series (keeping keepSeries if the type has it)
+Private Sub OnTypeChange(ByVal keepSeries As String, ByVal keepCode As Integer)
+    Dim t As Integer, i As Integer, pick As Integer, wasLoading As Boolean
+    wasLoading = loading
+    loading = True
+    t = CurType()
+    seriesK = BG_SeriesKeys(t)
+    cboSeries.Clear
+    pick = -1
+    For i = 0 To UBound(seriesK)
+        cboSeries.AddItem BG_SeriesLabel(t, CStr(seriesK(i)))
+        If seriesK(i) = keepSeries Then pick = i
+    Next i
+    If pick < 0 Then pick = IIf(t = 1, 1, 0)        ' start on 62 / 72 / NU 2 / 511
+    cboSeries.ListIndex = pick
+    cboDetail.List(0) = IIf(t = 3, "Full (rings + rollers)", IIf(t = 4, "Full (washers + balls)", "Full (rings + balls)"))
+    OnSeriesChange keepCode
+    loading = wasLoading
+End Sub
+
+' New series: refill sizes (keeping the bore code where it exists)
+Private Sub OnSeriesChange(ByVal keepCode As Integer)
+    Dim t As Integer, i As Integer, pick As Integer, wasLoading As Boolean
+    wasLoading = loading
+    loading = True
+    t = CurType()
+    codes = BG_SizeCodes(t, CurSeries())
+    cboSize.Clear
+    pick = -1
+    For i = 0 To UBound(codes)
+        cboSize.AddItem BG_SizeLabel(t, CurSeries(), CInt(codes(i)))
+        If CInt(codes(i)) = keepCode Then pick = i
+    Next i
+    If pick < 0 Then pick = IIf(UBound(codes) >= 4, 4, 0)
+    If cboSize.ListCount > 0 Then cboSize.ListIndex = pick
+    RefreshDims
+    loading = wasLoading
+End Sub
+
+' Puts the standard values in the dimension boxes
+Private Sub RefreshDims()
+    Dim t As Integer, i As Integer, wasLoading As Boolean
+    wasLoading = loading
+    loading = True
+    t = CurType()
+    keysD = BG_DimKeys(t, cboDetail.ListIndex = 1)
+    For i = 0 To 6
+        If i <= UBound(keysD) Then
+            txtD(i).Text = Fmt(BG_DimValue(t, CurSeries(), CurCode(), CStr(keysD(i))))
+            lblD(i).Caption = BG_DimLabel(t, CStr(keysD(i)))
+            lblD(i).Visible = True: txtD(i).Visible = True
+        Else
+            lblD(i).Visible = False: txtD(i).Visible = False
+        End If
+    Next i
+    loading = wasLoading
+End Sub
+
+'-------------------------------------------------------------------------------
+' Enabling and preview
+'-------------------------------------------------------------------------------
+Private Sub UpdateEnables()
+    Dim batch As Boolean, i As Integer
+    If loading Or Not IsArray(keysD) Then Exit Sub
+    batch = optBatch.Value
+    cboSize.Enabled = Not batch
+    cboSeal.Enabled = BG_HasSeals(CurType()) And cboDetail.ListIndex = 0
+    lblSeal.Enabled = cboSeal.Enabled
+    chkOverwrite.Enabled = batch
+    chkSave.Enabled = Not batch
+    txtFolder.Enabled = batch Or chkSave.Value
+    btnBrowse.Enabled = txtFolder.Enabled
+    btnReset.Enabled = Not batch
+    lblDims.Enabled = Not batch
+    For i = 0 To 6
+        txtD(i).Enabled = Not batch
+        txtD(i).BackColor = IIf(batch, BG_OFF, BG_ON)
+        lblD(i).Enabled = Not batch
+    Next i
+End Sub
+
+Private Sub UpdatePreview()
+    Dim s As String
+    If loading Then Exit Sub
+    s = BadEntry()
+    If s = "" Then s = BG_Preview(MakeChoice()) Else s = "Check: " & s
+    lblPreview.Caption = s
+    lblPreview.ForeColor = IIf(Left(s, 6) = "Check:", RGB(192, 0, 0), IIf(Left(s, 6) = "Custom", RGB(180, 100, 0), RGB(0, 100, 0)))
+End Sub
+
+' First dimension box that isn't a positive number (the corner radius may be 0)
+Private Function BadEntry() As String
+    Dim i As Integer, tx As String
+    If cboSize.ListIndex < 0 Then BadEntry = "Choose a size.": Exit Function
+    If optBatch.Value Then Exit Function
+    For i = 0 To UBound(keysD)
+        tx = Replace(Trim(txtD(i).Text), ",", ".")
+        If Not (IsNumeric(tx) Or IsNumeric(Replace(tx, ".", ","))) Then
+            BadEntry = lblD(i).Caption & " needs a number.": Exit Function
+        ElseIf Val(tx) < 0 Or (Val(tx) = 0 And keysD(i) <> "r") Then
+            BadEntry = lblD(i).Caption & " must be more than 0.": Exit Function
+        ElseIf keysD(i) = "z" And Val(tx) <> Int(Val(tx)) Then
+            BadEntry = lblD(i).Caption & " must be a whole number.": Exit Function
+        End If
+    Next i
+End Function
+
+' Everything on the form, in the order the macro expects
+Private Function MakeChoice() As Variant
+    Dim ks As Variant, vs As Variant, n As Integer, i As Integer
+    ks = Array(): vs = Array(): n = -1
+    If Not optBatch.Value Then
+        For i = 0 To UBound(keysD)
+            n = n + 1
+            ReDim Preserve ks(n): ReDim Preserve vs(n)
+            ks(n) = keysD(i)
+            vs(n) = NumOf(txtD(i).Text)
+        Next i
+    End If
+    MakeChoice = Array(CurType(), CurSeries(), CurCode(), cboSeal.ListIndex, cboDetail.ListIndex = 1, _
+        IIf(optBatch.Value, 2, 1), txtFolder.Text, CBool(chkSave.Value), CBool(chkOverwrite.Value), _
+        cboMat.Text, txtTemplate.Text, ks, vs)
+End Function
+
+Private Function NumOf(ByVal s As String) As Double
+    NumOf = Val(Replace(Trim(s), ",", "."))
+End Function
+
+Private Function Fmt(ByVal x As Double) As String
+    Fmt = Replace(Format(x, "0.0##"), ",", ".")
+    If Right(Fmt, 2) = ".0" Then Fmt = Left(Fmt, Len(Fmt) - 2)
+End Function
+
+'-------------------------------------------------------------------------------
+' Events
+'-------------------------------------------------------------------------------
+Private Sub cboType_Change()
+    If loading Then Exit Sub
+    OnTypeChange CurSeries(), CurCode()
+    UpdateEnables
+    UpdatePreview
+End Sub
+
+Private Sub cboSeries_Change()
+    If loading Then Exit Sub
+    OnSeriesChange CurCode()
+    UpdatePreview
+End Sub
+
+Private Sub cboSize_Change()
+    If loading Then Exit Sub
+    RefreshDims
+    UpdatePreview
+End Sub
+
+Private Sub cboDetail_Change()
+    If loading Then Exit Sub
+    RefreshDims
+    UpdateEnables
+    UpdatePreview
+End Sub
+
+Private Sub cboSeal_Change(): UpdatePreview: End Sub
+Private Sub cboMat_Change(): UpdatePreview: End Sub
+Private Sub optSingle_Click(): UpdateEnables: UpdatePreview: End Sub
+Private Sub optBatch_Click(): UpdateEnables: UpdatePreview: End Sub
+Private Sub chkOverwrite_Click(): UpdatePreview: End Sub
+Private Sub chkSave_Click(): UpdateEnables: UpdatePreview: End Sub
+Private Sub txtTemplate_Change(): UpdatePreview: End Sub
+Private Sub txtFolder_Change(): UpdatePreview: End Sub
+Private Sub txtD0_Change(): UpdatePreview: End Sub
+Private Sub txtD1_Change(): UpdatePreview: End Sub
+Private Sub txtD2_Change(): UpdatePreview: End Sub
+Private Sub txtD3_Change(): UpdatePreview: End Sub
+Private Sub txtD4_Change(): UpdatePreview: End Sub
+Private Sub txtD5_Change(): UpdatePreview: End Sub
+Private Sub txtD6_Change(): UpdatePreview: End Sub
+
+Private Sub btnReset_Click()
+    RefreshDims
+    UpdatePreview
+End Sub
+
+Private Sub btnBrowse_Click()
+    Dim sh As Object, f As Object
+    On Error Resume Next
+    Set sh = CreateObject("Shell.Application")
+    Set f = sh.BrowseForFolder(0, "Choose the output folder", 0)
+    If Not f Is Nothing Then txtFolder.Text = f.Self.Path
+    UpdatePreview
+End Sub
+
+Private Sub btnTemplate_Click()
+    Dim sh As Object, f As Object, startDir As String
+    On Error Resume Next
+    Set sh = CreateObject("Shell.Application")
+    startDir = txtTemplate.Text
+    If InStrRev(startDir, "\") > 0 Then startDir = Left(startDir, InStrRev(startDir, "\") - 1)
+    If startDir = "" Then
+        Set f = sh.BrowseForFolder(0, "Choose the part template (.prtdot)", &H4000)
+    Else
+        Set f = sh.BrowseForFolder(0, "Choose the part template (.prtdot)", &H4000, startDir)
+    End If
+    If Not f Is Nothing Then
+        If LCase(Right(f.Self.Path, 7)) = ".prtdot" Then
+            txtTemplate.Text = f.Self.Path
+        Else
+            MsgBox "Please choose a part template file (.prtdot).", vbExclamation, "Bearing Generator"
+        End If
+    End If
+    UpdatePreview
+End Sub
+
+Private Sub btnBuild_Click()
+    Dim ch As Variant, msg As String
+    msg = BadEntry()
+    If msg <> "" Then MsgBox msg, vbExclamation, "Bearing Generator": Exit Sub
+    ch = MakeChoice()
+    msg = BG_Check(ch)
+    If msg <> "" Then MsgBox msg, vbExclamation, "Bearing Generator": Exit Sub
+    If optBatch.Value And chkOverwrite.Value Then
+        If MsgBox("Parts with the same names already in" & vbCrLf & txtFolder.Text & vbCrLf & _
+                  "will be replaced (read-only / checked-in files are left alone)." & vbCrLf & vbCrLf & _
+                  "Continue?", vbOKCancel + vbExclamation, "Bearing Generator") = vbCancel Then Exit Sub
+    End If
+
+    SaveSetting REG, "Form", "Type", CStr(CurType())
+    SaveSetting REG, "Form", "Series", CurSeries()
+    SaveSetting REG, "Form", "Code", CStr(CurCode())
+    SaveSetting REG, "Form", "Seal", CStr(cboSeal.ListIndex)
+    SaveSetting REG, "Form", "Detail", CStr(cboDetail.ListIndex)
+    SaveSetting REG, "Form", "Material", cboMat.Text
+    SaveFlag "SaveSingle", chkSave.Value
+    SaveFlag "Overwrite", chkOverwrite.Value
+    If Trim(txtFolder.Text) <> "" Then SaveSetting REG, "Paths", "OutputFolder", txtFolder.Text
+    BG_SaveTemplate txtTemplate.Text
+
+    BG_Submit ch
+    Me.Hide
+End Sub
+
+Private Sub btnCancel_Click()
+    Me.Hide
+End Sub

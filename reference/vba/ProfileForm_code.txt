@@ -1,0 +1,579 @@
+'===============================================================================
+' ProfileForm - window for the Profile Generator macro
+'
+' INSTALL (one time), in the macro that holds the ProfileGenerator module:
+'   1. In the VBA editor: Insert > UserForm.
+'   2. In the Properties window (F4), set (Name) to:  ProfileForm
+'   3. Double-click the blank form, delete any code in its code window,
+'      and paste ALL of this text in.
+'   4. Save. Run "main" - the window opens.
+'
+' The controls are created when the form opens, so the form in the designer
+' stays blank - that's expected.
+'===============================================================================
+Option Explicit
+
+Private Const REG As String = "ProfileGenerator"
+
+Private WithEvents cboRegion As MSForms.ComboBox
+Private WithEvents cboType As MSForms.ComboBox
+Private WithEvents cboSize As MSForms.ComboBox
+Private WithEvents txtName As MSForms.TextBox
+Private WithEvents cboGrade As MSForms.ComboBox
+Private WithEvents optSingle As MSForms.OptionButton
+Private WithEvents optBatch As MSForms.OptionButton
+Private WithEvents cboScope As MSForms.ComboBox
+Private WithEvents chkOverwrite As MSForms.CheckBox
+Private WithEvents chkSave As MSForms.CheckBox
+Private WithEvents btnBuild As MSForms.CommandButton
+Private WithEvents btnCancel As MSForms.CommandButton
+Private WithEvents btnReset As MSForms.CommandButton
+Private WithEvents btnBrowse As MSForms.CommandButton
+Private WithEvents btnTemplate As MSForms.CommandButton
+Private WithEvents txtTemplate As MSForms.TextBox
+Private WithEvents txtFolder As MSForms.TextBox
+Private WithEvents txtD0 As MSForms.TextBox
+Private WithEvents txtD1 As MSForms.TextBox
+Private WithEvents txtD2 As MSForms.TextBox
+Private WithEvents txtD3 As MSForms.TextBox
+Private WithEvents txtD4 As MSForms.TextBox
+Private WithEvents txtD5 As MSForms.TextBox
+Private WithEvents txtD6 As MSForms.TextBox
+Private WithEvents txtD7 As MSForms.TextBox
+Private WithEvents txtD8 As MSForms.TextBox
+Private WithEvents chkConfig As MSForms.CheckBox
+Private WithEvents chkTest As MSForms.CheckBox
+Private WithEvents btnCSV As MSForms.CommandButton
+Private WithEvents btnClearCSV As MSForms.CommandButton
+Private WithEvents btnExport As MSForms.CommandButton
+
+Private Const NDIM As Integer = 9
+Private txtD(8) As MSForms.TextBox
+Private lblD(8) As MSForms.Label
+Private txtCSV As MSForms.TextBox
+Private lblCSV As MSForms.Label
+Private keysD As Variant             ' dimension keys shown
+Private regions As Variant           ' region names behind cboRegion
+Private typeIdx As Variant           ' catalogue type indexes behind cboType
+Private lblDims As MSForms.Label
+Private lblPreview As MSForms.Label
+Private loading As Boolean
+
+Private Const BG_OFF As Long = &H8000000F
+Private Const BG_ON As Long = &H80000005
+
+'-------------------------------------------------------------------------------
+' Layout
+'-------------------------------------------------------------------------------
+Private Sub UserForm_Initialize()
+    Dim i As Integer, y As Single, pick As Integer, rg As String
+
+    loading = True
+    Me.Caption = "Weldment Profile Generator"
+    Me.Width = 612
+    Me.Height = 520
+
+    ' --- Left: profile ---
+    AddLabel 12, 10, 288, "Standard"
+    Set cboRegion = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboRegion, 12, 24, 288, 18
+    cboRegion.Style = fmStyleDropDownList
+
+    AddLabel 12, 52, 288, "Profile type"
+    Set cboType = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboType, 12, 66, 288, 18
+    cboType.Style = fmStyleDropDownList
+    cboType.ListRows = 24
+
+    AddLabel 12, 94, 288, "Size"
+    Set cboSize = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboSize, 12, 108, 288, 18
+    cboSize.Style = fmStyleDropDownList
+    cboSize.ListRows = 20
+
+    AddLabel 12, 136, 186, "File name (size shown in SOLIDWORKS)"
+    Set txtName = Me.Controls.Add("Forms.TextBox.1")
+    Place txtName, 12, 150, 184, 18
+    AddLabel 204, 136, 96, "Grade"
+    Set cboGrade = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboGrade, 204, 150, 96, 18
+    cboGrade.Style = fmStyleDropDownList
+
+    AddLabel 12, 180, 288, "Extra sizes CSV (optional) - your own sizes and types"
+    Set txtCSV = Me.Controls.Add("Forms.TextBox.1")
+    Place txtCSV, 12, 194, 156, 18
+    txtCSV.Locked = True
+    txtCSV.BackColor = BG_OFF
+    Set btnCSV = AddButton(172, 193, 44, "Load...")
+    Set btnClearCSV = AddButton(220, 193, 36, "Clear")
+    Set btnExport = AddButton(260, 193, 40, "Export")
+    btnExport.ControlTipText = "Write the whole catalogue to a CSV you can edit and load back"
+    Set lblCSV = AddLabel(12, 216, 288, "")
+    lblCSV.Height = 24
+    lblCSV.WordWrap = True
+
+    ' --- Right: dimensions ---
+    Set lblDims = AddLabel(318, 10, 280, "Dimensions - catalogue values; change any for a custom size")
+    For i = 0 To NDIM - 1
+        y = 26 + i * 21
+        Set lblD(i) = AddLabel(318, y + 3, 176, "")
+        Set txtD(i) = Me.Controls.Add("Forms.TextBox.1")
+        Place txtD(i), 500, y, 92, 18
+    Next i
+    Set txtD0 = txtD(0): Set txtD1 = txtD(1): Set txtD2 = txtD(2): Set txtD3 = txtD(3)
+    Set txtD4 = txtD(4): Set txtD5 = txtD(5): Set txtD6 = txtD(6): Set txtD7 = txtD(7): Set txtD8 = txtD(8)
+    Set btnReset = AddButton(500, 218, 92, "Reset to catalogue")
+
+    ' --- Bottom: mode, options, template, folder, preview, buttons ---
+    Set optSingle = Me.Controls.Add("Forms.OptionButton.1")
+    Place optSingle, 12, 252, 100, 16
+    optSingle.Caption = "Single profile"
+    Set optBatch = Me.Controls.Add("Forms.OptionButton.1")
+    Place optBatch, 120, 252, 50, 16
+    optBatch.Caption = "Batch:"
+    Set cboScope = Me.Controls.Add("Forms.ComboBox.1")
+    Place cboScope, 172, 251, 160, 18
+    cboScope.Style = fmStyleDropDownList
+    cboScope.AddItem "every size of this type"
+    cboScope.AddItem "every type in this standard"
+    cboScope.AddItem "everything (all standards)"
+    Set chkOverwrite = AddCheck(340, 252, 252, "Replace files that already exist")
+    Set chkConfig = AddCheck(12, 272, 300, "Batch: one file per type, sizes as configurations (experimental)")
+    Set chkTest = AddCheck(340, 272, 252, "Test each saved file as a structural member")
+
+    AddLabel 12, 298, 300, "Part template (.prtdot) - remembered between runs"
+    Set txtTemplate = Me.Controls.Add("Forms.TextBox.1")
+    Place txtTemplate, 12, 312, 480, 18
+    Set btnTemplate = AddButton(500, 311, 92, "Browse...")
+
+    AddLabel 12, 340, 210, "Weldment profiles folder (top level)"
+    Set chkSave = AddCheck(230, 338, 362, "Offer to save single profiles here (asks after building)")
+    Set txtFolder = Me.Controls.Add("Forms.TextBox.1")
+    Place txtFolder, 12, 354, 480, 18
+    Set btnBrowse = AddButton(500, 353, 92, "Browse...")
+
+    Set lblPreview = AddLabel(12, 382, 580, "")
+    lblPreview.Height = 66
+    lblPreview.WordWrap = True
+    lblPreview.Font.Bold = True
+
+    Set btnBuild = AddButton(404, 456, 90, "Build")
+    btnBuild.Default = True
+    Set btnCancel = AddButton(502, 456, 90, "Cancel")
+    btnCancel.Cancel = True
+
+    ' --- Restore the last settings ---
+    txtCSV.Text = PG_CSVPath()
+    ShowCSVReport PG_CSVReport()
+    regions = PG_Regions()
+    rg = GetSetting(REG, "Form", "Region", "")
+    pick = 0
+    For i = 0 To UBound(regions)
+        cboRegion.AddItem regions(i)
+        If regions(i) = rg Then pick = i
+    Next i
+    chkSave.Value = GetFlag("SaveSingle", True)
+    chkConfig.Value = GetFlag("Configs", False)
+    chkTest.Value = GetFlag("Test", False)
+    chkOverwrite.Value = GetFlag("Overwrite", False)
+    i = Val(GetSetting(REG, "Form", "Scope", "0"))
+    If i < 0 Or i > 2 Then i = 0
+    cboScope.ListIndex = i
+    txtFolder.Text = GetSetting(REG, "Paths", "ProfilesFolder", "C:\Weldment Profiles")
+    txtTemplate.Text = PG_Template
+    optSingle.Value = True
+
+    cboRegion.ListIndex = pick
+    OnRegionChange PG_TypeByKey(GetSetting(REG, "Form", "TypeKey", "")), Val(GetSetting(REG, "Form", "Size", "-1"))
+    loading = False
+    UpdateEnables
+    UpdatePreview
+End Sub
+
+Private Function GetFlag(ByVal key As String, ByVal dflt As Boolean) As Boolean
+    GetFlag = (GetSetting(REG, "Form", key, IIf(dflt, "1", "0")) = "1")
+End Function
+
+Private Sub SaveFlag(ByVal key As String, ByVal v As Boolean)
+    SaveSetting REG, "Form", key, IIf(v, "1", "0")
+End Sub
+
+Private Function AddLabel(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.Label
+    Dim c As MSForms.Label
+    Set c = Me.Controls.Add("Forms.Label.1")
+    Place c, x, y, w, 12
+    c.Caption = cap
+    Set AddLabel = c
+End Function
+
+Private Function AddCheck(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.CheckBox
+    Dim c As MSForms.CheckBox
+    Set c = Me.Controls.Add("Forms.CheckBox.1")
+    Place c, x, y, w, 16
+    c.Caption = cap
+    Set AddCheck = c
+End Function
+
+Private Function AddButton(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cap As String) As MSForms.CommandButton
+    Dim c As MSForms.CommandButton
+    Set c = Me.Controls.Add("Forms.CommandButton.1")
+    Place c, x, y, w, 22
+    c.Caption = cap
+    Set AddButton = c
+End Function
+
+Private Sub Place(c As Object, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single)
+    c.Left = x: c.Top = y: c.Width = w: c.Height = h
+End Sub
+
+'-------------------------------------------------------------------------------
+' Filling the lists
+'-------------------------------------------------------------------------------
+Private Function CurType() As Integer
+    If cboType.ListIndex >= 0 Then CurType = CInt(typeIdx(cboType.ListIndex)) Else CurType = -1
+End Function
+
+Private Function CurSize() As Integer
+    CurSize = cboSize.ListIndex
+End Function
+
+' New standard: refill the profile types (keeping keepType where it's listed)
+Private Sub OnRegionChange(ByVal keepType As Integer, ByVal keepSize As Integer)
+    Dim i As Integer, pick As Integer, wasLoading As Boolean
+    wasLoading = loading
+    loading = True
+    typeIdx = PG_Types(regions(cboRegion.ListIndex))
+    cboType.Clear
+    pick = 0
+    For i = 0 To UBound(typeIdx)
+        cboType.AddItem PG_TypeLabel(CInt(typeIdx(i)))
+        If CInt(typeIdx(i)) = keepType Then pick = i
+    Next i
+    cboType.ListIndex = pick
+    OnTypeChange keepSize
+    loading = wasLoading
+End Sub
+
+' New profile type: refill the sizes, grade and dimension labels
+Private Sub OnTypeChange(ByVal keepSize As Integer)
+    Dim t As Integer, sizes As Variant, i As Integer, wasLoading As Boolean
+    wasLoading = loading
+    loading = True
+    t = CurType()
+    sizes = PG_Sizes(t)
+    cboSize.Clear
+    For i = 0 To UBound(sizes)
+        cboSize.AddItem sizes(i)
+    Next i
+    If keepSize < 0 Or keepSize > UBound(sizes) Then keepSize = UBound(sizes) \ 3
+    If cboSize.ListCount > 0 Then cboSize.ListIndex = keepSize
+    FillGrades t
+    OnSizeChange
+    loading = wasLoading
+End Sub
+
+' Grades for this type: the one last used for it, else the catalogue grade
+Private Sub FillGrades(ByVal t As Integer)
+    Dim g As Variant, i As Integer, want As String, pick As Integer
+    g = PG_Grades(t)
+    want = GetSetting(REG, "Form", "Grade_" & PG_TypeKey(t), PG_Grade(t))
+    cboGrade.Clear
+    pick = 0
+    For i = 0 To UBound(g)
+        cboGrade.AddItem g(i)
+        If g(i) = PG_Grade(t) And pick = 0 Then pick = i
+    Next i
+    For i = 0 To UBound(g)
+        If g(i) = want Then pick = i
+    Next i
+    cboGrade.ListIndex = pick
+End Sub
+
+' New size: catalogue values and file name
+Private Sub OnSizeChange()
+    Dim t As Integer, i As Integer, wasLoading As Boolean
+    wasLoading = loading
+    loading = True
+    t = CurType()
+    keysD = PG_DimKeys(t)
+    For i = 0 To NDIM - 1
+        If i <= UBound(keysD) Then
+            txtD(i).Text = Fmt(PG_DimValue(t, CurSize(), CStr(keysD(i))))
+            lblD(i).Caption = PG_DimLabel(t, CStr(keysD(i)))
+            lblD(i).Visible = True: txtD(i).Visible = True
+        Else
+            lblD(i).Visible = False: txtD(i).Visible = False
+        End If
+    Next i
+    txtName.Text = PG_FileName(t, CurSize())
+    loading = wasLoading
+End Sub
+
+'-------------------------------------------------------------------------------
+' Enabling and preview
+'-------------------------------------------------------------------------------
+Private Sub UpdateEnables()
+    Dim batch As Boolean, i As Integer
+    If loading Or Not IsArray(keysD) Then Exit Sub
+    batch = optBatch.Value
+    cboSize.Enabled = Not batch
+    txtName.Enabled = Not batch
+    cboScope.Enabled = batch
+    chkOverwrite.Enabled = batch
+    chkSave.Enabled = Not batch
+    txtFolder.Enabled = batch Or chkSave.Value
+    btnBrowse.Enabled = txtFolder.Enabled
+    btnReset.Enabled = Not batch
+    lblDims.Enabled = Not batch
+    chkConfig.Enabled = batch
+    For i = 0 To NDIM - 1
+        txtD(i).Enabled = Not batch
+        txtD(i).BackColor = IIf(batch, BG_OFF, BG_ON)
+        lblD(i).Enabled = Not batch
+    Next i
+End Sub
+
+Private Sub UpdatePreview()
+    Dim s As String
+    If loading Then Exit Sub
+    s = BadEntry()
+    If s = "" Then s = PG_Preview(MakeChoice()) Else s = "Check: " & s
+    lblPreview.Caption = s
+    lblPreview.ForeColor = IIf(Left(s, 6) = "Check:", RGB(192, 0, 0), IIf(Left(s, 6) = "Custom", RGB(180, 100, 0), RGB(0, 100, 0)))
+End Sub
+
+' First dimension box that isn't a number (radii and slope may be 0)
+Private Function BadEntry() As String
+    Dim i As Integer, tx As String, k As String
+    If cboSize.ListIndex < 0 Then BadEntry = "Choose a size.": Exit Function
+    If optBatch.Value Then Exit Function
+    For i = 0 To UBound(keysD)
+        tx = Replace(Trim(txtD(i).Text), ",", ".")
+        k = keysD(i)
+        If Not (IsNumeric(tx) Or IsNumeric(Replace(tx, ".", ","))) Then
+            BadEntry = lblD(i).Caption & " needs a number.": Exit Function
+        ElseIf Val(tx) < 0 Then
+            BadEntry = lblD(i).Caption & " can't be negative.": Exit Function
+        ElseIf Val(tx) = 0 And InStr(" r ro ri r1 r2 slope ins ", " " & k & " ") = 0 Then
+            BadEntry = lblD(i).Caption & " must be more than 0.": Exit Function
+        End If
+    Next i
+    If Trim(txtName.Text) = "" Then BadEntry = "Enter a file name."
+End Function
+
+' Everything on the form, in the order the macro expects
+Private Function MakeChoice() As Variant
+    Dim ks As Variant, vs As Variant, n As Integer, i As Integer
+    ks = Array(): vs = Array(): n = -1
+    If Not optBatch.Value Then
+        For i = 0 To UBound(keysD)
+            n = n + 1
+            ReDim Preserve ks(n): ReDim Preserve vs(n)
+            ks(n) = keysD(i)
+            vs(n) = NumOf(txtD(i).Text)
+        Next i
+    End If
+    MakeChoice = Array(CurType(), CurSize(), IIf(optBatch.Value, 2, 1), cboScope.ListIndex + 1, _
+        txtFolder.Text, CBool(chkSave.Value), CBool(chkOverwrite.Value), txtTemplate.Text, _
+        IIf(optBatch.Value, "", txtName.Text), cboGrade.Text, ks, vs, _
+        CBool(optBatch.Value And chkConfig.Value), CBool(chkTest.Value))
+End Function
+
+Private Function NumOf(ByVal s As String) As Double
+    NumOf = Val(Replace(Trim(s), ",", "."))
+End Function
+
+Private Function Fmt(ByVal x As Double) As String
+    Fmt = Replace(Format(x, "0.0###"), ",", ".")
+    Do While Right(Fmt, 1) = "0" And InStr(Fmt, ".") > 0 And Right(Fmt, 2) <> ".0"
+        Fmt = Left(Fmt, Len(Fmt) - 1)
+    Loop
+End Function
+
+'-------------------------------------------------------------------------------
+' Events
+'-------------------------------------------------------------------------------
+Private Sub cboRegion_Change()
+    If loading Then Exit Sub
+    OnRegionChange -1, -1
+    UpdateEnables
+    UpdatePreview
+End Sub
+
+Private Sub cboType_Change()
+    If loading Then Exit Sub
+    OnTypeChange -1
+    UpdateEnables
+    UpdatePreview
+End Sub
+
+Private Sub cboSize_Change()
+    If loading Then Exit Sub
+    OnSizeChange
+    UpdatePreview
+End Sub
+
+Private Sub txtName_Change(): UpdatePreview: End Sub
+Private Sub cboGrade_Change(): UpdatePreview: End Sub
+Private Sub cboScope_Change(): UpdatePreview: End Sub
+Private Sub optSingle_Click(): UpdateEnables: UpdatePreview: End Sub
+Private Sub optBatch_Click(): UpdateEnables: UpdatePreview: End Sub
+Private Sub chkOverwrite_Click(): UpdatePreview: End Sub
+Private Sub chkSave_Click(): UpdateEnables: UpdatePreview: End Sub
+Private Sub txtTemplate_Change(): UpdatePreview: End Sub
+Private Sub txtFolder_Change(): UpdatePreview: End Sub
+Private Sub txtD0_Change(): UpdatePreview: End Sub
+Private Sub txtD1_Change(): UpdatePreview: End Sub
+Private Sub txtD2_Change(): UpdatePreview: End Sub
+Private Sub txtD3_Change(): UpdatePreview: End Sub
+Private Sub txtD4_Change(): UpdatePreview: End Sub
+Private Sub txtD5_Change(): UpdatePreview: End Sub
+Private Sub txtD6_Change(): UpdatePreview: End Sub
+Private Sub txtD7_Change(): UpdatePreview: End Sub
+Private Sub txtD8_Change(): UpdatePreview: End Sub
+Private Sub chkConfig_Click(): UpdatePreview: End Sub
+Private Sub chkTest_Click(): UpdatePreview: End Sub
+
+' Extra sizes from a CSV: pick it, load it, refresh the lists
+Private Sub btnCSV_Click()
+    Dim sh As Object, f As Object, startDir As String, p As String
+    On Error Resume Next
+    Set sh = CreateObject("Shell.Application")
+    startDir = txtCSV.Text
+    If InStrRev(startDir, "\") > 0 Then startDir = Left(startDir, InStrRev(startDir, "\") - 1) Else startDir = txtFolder.Text
+    If startDir = "" Then
+        Set f = sh.BrowseForFolder(0, "Choose the CSV file of extra sizes", &H4000)
+    Else
+        Set f = sh.BrowseForFolder(0, "Choose the CSV file of extra sizes", &H4000, startDir)
+    End If
+    On Error GoTo 0
+    If f Is Nothing Then Exit Sub
+    p = f.Self.Path
+    If LCase(Right(p, 4)) <> ".csv" And LCase(Right(p, 4)) <> ".txt" Then
+        MsgBox "Please choose a .csv (or .txt) file.", vbExclamation, "Profile Generator"
+        Exit Sub
+    End If
+    txtCSV.Text = p
+    ReloadCatalogue PG_LoadCSV(p)
+End Sub
+
+Private Sub btnClearCSV_Click()
+    txtCSV.Text = ""
+    ReloadCatalogue PG_LoadCSV("")
+End Sub
+
+Private Sub btnExport_Click()
+    Dim p As String, msg As String, dflt As String
+    dflt = Trim(txtFolder.Text)
+    If dflt = "" Then dflt = "C:\Weldment Profiles"
+    If Right(dflt, 1) <> "\" Then dflt = dflt & "\"
+    p = InputBox("Save the catalogue as (CSV):", "Profile Generator - export catalogue", dflt & "ProfileCatalogue.csv")
+    If Trim(p) = "" Then Exit Sub
+    msg = PG_ExportCSV(p)
+    If msg = "" Then
+        MsgBox "Catalogue written to" & vbCrLf & p & vbCrLf & vbCrLf & _
+               "Edit or add rows, then load it with 'Load...'. Rows with a type key and size label that " & _
+               "already exist replace that size.", vbInformation, "Profile Generator"
+    Else
+        MsgBox msg, vbExclamation, "Profile Generator"
+    End If
+End Sub
+
+' After a CSV load: refill the standards / types / sizes, keeping the selection
+Private Sub ReloadCatalogue(ByVal report As String)
+    Dim rg As String, tk As String, sz As Integer, i As Integer, pick As Integer
+    ShowCSVReport report
+    If cboRegion.ListIndex >= 0 Then rg = regions(cboRegion.ListIndex)
+    tk = PG_TypeKey(CurType()): sz = CurSize()
+    loading = True
+    regions = PG_Regions()
+    cboRegion.Clear
+    pick = 0
+    For i = 0 To UBound(regions)
+        cboRegion.AddItem regions(i)
+        If regions(i) = rg Then pick = i
+    Next i
+    cboRegion.ListIndex = pick
+    OnRegionChange PG_TypeByKey(tk), sz
+    loading = False
+    UpdateEnables
+    UpdatePreview
+End Sub
+
+Private Sub ShowCSVReport(ByVal report As String)
+    lblCSV.Caption = report
+    lblCSV.ForeColor = IIf(InStr(report, "skipped") > 0 Or InStr(report, "not found") > 0 Or _
+                           InStr(report, "Couldn't") > 0, RGB(192, 0, 0), RGB(0, 100, 0))
+End Sub
+
+Private Sub btnReset_Click()
+    OnSizeChange
+    UpdatePreview
+End Sub
+
+Private Sub btnBrowse_Click()
+    Dim sh As Object, f As Object
+    On Error Resume Next
+    Set sh = CreateObject("Shell.Application")
+    Set f = sh.BrowseForFolder(0, "Choose the top-level weldment profiles folder", 0)
+    If Not f Is Nothing Then txtFolder.Text = f.Self.Path
+    UpdatePreview
+End Sub
+
+Private Sub btnTemplate_Click()
+    Dim sh As Object, f As Object, startDir As String
+    On Error Resume Next
+    Set sh = CreateObject("Shell.Application")
+    startDir = txtTemplate.Text
+    If InStrRev(startDir, "\") > 0 Then startDir = Left(startDir, InStrRev(startDir, "\") - 1)
+    If startDir = "" Then
+        Set f = sh.BrowseForFolder(0, "Choose the part template (.prtdot)", &H4000)
+    Else
+        Set f = sh.BrowseForFolder(0, "Choose the part template (.prtdot)", &H4000, startDir)
+    End If
+    If Not f Is Nothing Then
+        If LCase(Right(f.Self.Path, 7)) = ".prtdot" Then
+            txtTemplate.Text = f.Self.Path
+        Else
+            MsgBox "Please choose a part template file (.prtdot).", vbExclamation, "Profile Generator"
+        End If
+    End If
+    UpdatePreview
+End Sub
+
+Private Sub btnBuild_Click()
+    Dim ch As Variant, msg As String
+    msg = BadEntry()
+    If msg <> "" Then MsgBox msg, vbExclamation, "Profile Generator": Exit Sub
+    ch = MakeChoice()
+    msg = PG_Check(ch)
+    If msg <> "" Then MsgBox msg, vbExclamation, "Profile Generator": Exit Sub
+    If chkTest.Value And Not optBatch.Value And Not chkSave.Value Then
+        MsgBox "The structural member test runs on the saved file - tick 'Offer to save' to use it.", _
+               vbInformation, "Profile Generator"
+    End If
+    If optBatch.Value And chkOverwrite.Value Then
+        If MsgBox("Profiles with the same names already in" & vbCrLf & txtFolder.Text & vbCrLf & _
+                  "will be replaced (read-only / checked-in files are left alone)." & vbCrLf & vbCrLf & _
+                  "Continue?", vbOKCancel + vbExclamation, "Profile Generator") = vbCancel Then Exit Sub
+    End If
+
+    SaveSetting REG, "Form", "Region", regions(cboRegion.ListIndex)
+    SaveSetting REG, "Form", "TypeKey", PG_TypeKey(CurType())
+    SaveSetting REG, "Form", "Size", CStr(CurSize())
+    SaveSetting REG, "Form", "Grade_" & PG_TypeKey(CurType()), cboGrade.Text
+    SaveSetting REG, "Form", "Scope", CStr(cboScope.ListIndex)
+    SaveFlag "SaveSingle", chkSave.Value
+    SaveFlag "Overwrite", chkOverwrite.Value
+    SaveFlag "Configs", chkConfig.Value
+    SaveFlag "Test", chkTest.Value
+    If Trim(txtFolder.Text) <> "" Then SaveSetting REG, "Paths", "ProfilesFolder", txtFolder.Text
+    PG_SaveTemplate txtTemplate.Text
+
+    PG_Submit ch
+    Me.Hide
+End Sub
+
+Private Sub btnCancel_Click()
+    Me.Hide
+End Sub

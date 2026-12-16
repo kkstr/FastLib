@@ -1,0 +1,87 @@
+# Porting notes from the VBA macros
+
+The three macros in `reference/vba/` were built and debugged against real SOLIDWORKS use over many
+iterations. They are the spec. This file records what they do and the lessons that cost time.
+
+## 1. FastenerGenerator (most mature - port first)
+- Metric ISO fasteners M2-M30, 26 types: hex screws/bolts (ISO 4017/4014/4018/4016, fine 8676/8765),
+  flange bolt 4162, socket head 4762 (fine 12474), countersunk 10642, button head 7380-1/-2,
+  set screws 4026-4029, nuts 4032/4035/4033/4034 (fine 8673/8675/8674), flange nut 4161,
+  nyloc 7040 (fine 10512), washers 7089/7090/7092/7093-1/7094, dowel pins 2338 / 8734.
+- Pitch: coarse by default, +/- one step from the ISO 261 series offered; fine-pitch standards
+  apply from M8 with ISO 261 pitches only; anything else is built and marked CUSTOM.
+- Grades (8.8, 10.9, 12.9, A2-70, A4-80, nut class 8/10, 200 HV ...) in Description, a "Grade"
+  property and the file name; stainless grades switch the material to AISI 304 / 316 unless the
+  user chose another material.
+- Basic/advanced: every standard dimension can be overridden; any change marks the part CUSTOM.
+- Build order principle: threaded core first, then features that should bound it (head fills any
+  groove past the shank end; tip/point chamfers and nut countersinks clip the thread ends).
+- Modelled thread = SOLIDWORKS Thread feature (`CreateDefinition(swFmSweepThread)`), ending
+  **up to the head's seating face** (not blind - blind crept into the head); cut type, Metric Die /
+  Metric Tap, diameter and pitch overridden, offset for stop-short/overrun.
+  Needs Tools > Options > File Locations > Thread Profiles to point at the .sldlfp thread profiles.
+- Partially threaded bolts: thread length b per ISO 4014 rules; a **thread runout** cut along the
+  thread end face (depth = sqrt((d/2)^2 - (0.95*d3/2)^2) + 0.2) finishes the thread; too-short
+  partially threaded bolts offer the fully threaded screw instead.
+- Hex heads: washer-face style - circular bearing face plus a revolved chamfer cut around the hex
+  corners (both nut faces for nuts). Socket head: chamfer on the socket + fillet on the head edge.
+- Nuts: thread runs through the whole nut; 120 deg countersinks both sides; optional washer face.
+- Nyloc: nylon insert body coloured blue (appearance applied per body AND face, transparency 0),
+  inside/outside diameters filleted on the nylon side.
+- Mate reference "Fastener": coincident seating face + concentric thread/bore
+  (enum names from swconst: `swMateReferenceType_default`, `swMateReferenceAlignment_Any`,
+  `swMateReferenceAlignment_AntiAligned`).
+- Custom properties: Description, Standard, Size, Grade, Pitch, Thread callout, ThreadType, Length,
+  ThreadLength, Tolerance (pins m6), material.
+- Single part: built, then asks "Save ...?" (never saves on its own). Batch: every size and standard
+  length (+ optional fine pitches), skip or replace existing, read-only (PDM checked-in) files untouched.
+- Latest addition: window with a 3D preview (scratch part + SaveBMP picture), "Build" keeps the
+  preview part when settings are unchanged. The new app replaces this with the browser viewer.
+
+## 2. BearingGenerator
+- Deep groove 60/62/63 (open, 2Z, 2RS), angular contact 72B/73B, cylindrical roller NU2/NU3,
+  thrust 511/512. ISO 15 / ISO 104 boundary dimensions (d, D, B, r), bore codes 00-20.
+- Internal design: deep groove ball dia dw = 0.295(D-d) rounded to 0.05, capped at 0.62B;
+  z = Int(0.62*pi*dm/dw) (0.78 for angular contact). 6204 -> 7.95 mm x 8 balls.
+- Corners filleted (not chamfered); one ball/roller revolved then circular-patterned about an axis at
+  Front ∩ Right planes (fallbacks: older pattern call, then individual revolves).
+- Bodies coloured opaque (rollers were transparent until transparency was set to 0 per body + face).
+- Optional simplified envelope; mate references "Shaft" and "Housing".
+
+## 3. ProfileGenerator (weldment profiles, newest, least tested in SOLIDWORKS)
+- Saves `.SLDLFP` library feature parts in `<root>\<Standard>\<Type>\<Size>.SLDLFP`
+  (select the profile sketch, then `SaveAs` .SLDLFP). 88 types / 1446 sizes: AU (AS/NZS), EU (EN),
+  US (AISC/ASME), Aluminium. CHS/SHS/RHS, UB/UC/TFB/IPE/IPN/HEA/HEB/HEM/W, tees, channels, angles,
+  cold-formed, C/Z purlins, strut, bars, timber/LVL/glulam/I-joist, ducts (round/rect/flat oval
+  with insulation), T-slot (simplified).
+- One closed sketch on the Front Plane; corners are tangent arcs computed in code (`LoopGeom`);
+  origin at the bounding-box centre; extra sketch points for pierce points (bbox, centroid, shear centre).
+- Section properties computed from the outline (polygon formulas with sampled arcs): A, Ix, Iy, Zx,
+  Zy, rx, ry, principal values; checked against published tables (within ~1-2%).
+- CSV import/export of the catalogue; experimental "one file per type, sizes as configurations"
+  (separate sketches suppressed per configuration - unproven) and a structural-member test.
+- Porting note: weldment profiles are SOLIDWORKS-specific; Inventor (Frame Generator / Content
+  Center) and NX need their own approach - plan this per CAD system.
+
+## SOLIDWORKS API lessons (apply in the C# adapter)
+- API units are **metres** (macros use `MM = 0.001`).
+- **Output arguments must be real typed variables** (VBA Error 13 on `Save3` / `SaveAs` when literals
+  were passed). In C# use early-bound interop with `ref int errors, ref int warnings`.
+- **Don't select by screen/model coordinates** ("could not select edge at coordinate" failures).
+  Find edges/faces by topology instead (circular edge of a given radius, cylindrical face of a given
+  radius, planar face at a given Z) - see `FindCircularEdge`, `FindCylFace`, `FindPlaneFaceAt`.
+- Base planes found by **feature order** (1st/2nd/3rd RefPlane), not by name, so templates in other
+  languages work.
+- Sketch with `AddToDB = true` (no snapping/inference) and merge coincident end points explicitly.
+- Template: remembered path; fall back to the SOLIDWORKS default part template preference.
+- Files in a PDM vault are read-only when checked in: test attributes, never overwrite them, report.
+  (`Dir()` in VBA missed read-only files - use attributes.)
+- Check `IsOpenDoc` before replacing a file.
+- Materials by SOLIDWORKS library name; warn (don't fail) if the name isn't found.
+- Appearances: set colour per body and per face with transparency 0, or some show see-through.
+- Revolve profiles are drawn on the Right Plane; fastener axis is model Z.
+
+## Naming
+- Fastener file stem includes type/standard, size, **pitch always**, length and grade
+  (see `FileStem` in the macro) - keep identical so existing libraries stay compatible.
+- Profiles: `<file name>[_CUSTOM][_INS<n>].SLDLFP` in `<Standard folder>\<Type folder>\`.
