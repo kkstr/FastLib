@@ -2,7 +2,8 @@
 
 Standard-part generator for CAD. A small Windows desktop program opens a page in your browser with a
 menu and a 2D technical drawing of the part, and builds native parts in your CAD system: SOLIDWORKS or Autodesk
-Inventor, chosen on the start screen. Siemens NX is to come.
+Inventor, chosen on the start screen. There is also an NX-styled page; it has no NX adapter yet and builds in
+SOLIDWORKS.
 
 It replaces three working SOLIDWORKS VBA macros:
 
@@ -26,6 +27,8 @@ It replaces three working SOLIDWORKS VBA macros:
 - **Inventor:** fasteners, misc hardware and bearings build as `.ipt` parts, in an Inventor-styled page.
   Threads are cosmetic there and weldment profiles are SOLIDWORKS only
   ([notes](docs/inventor-porting-notes.md)).
+- **NX:** the page only (Designcenter's look and icons, read from your NX install). Parts are built in
+  SOLIDWORKS; an NX adapter is not written.
 - **Next:** see the build stages in [CLAUDE.md](CLAUDE.md).
 
 ## Running it

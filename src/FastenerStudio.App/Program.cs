@@ -27,6 +27,7 @@ builder.Services.AddSingleton<ICadAdapter, InventorAdapter>();
 builder.Services.AddSingleton<CadRouter>();
 builder.Services.AddSingleton<SolidWorksIcons>();
 builder.Services.AddSingleton<InventorIcons>();
+builder.Services.AddSingleton<NxIcons>();
 builder.Services.AddSingleton<OtherCadLogos>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
@@ -114,10 +115,13 @@ api.MapGet("/cad/systems", (CadRouter cads) => cads.Systems.Select(c => new
 }));
 
 // The chosen CAD system's own icons, read from its install on this computer (never shipped with the program).
-// Both are asked for by their SOLIDWORKS names.
-api.MapGet("/icons/{name}", (string name, CadWorker cad, SolidWorksIcons solidWorks, InventorIcons inventor, HttpContext context) =>
+// All are asked for by their SOLIDWORKS names. "?look=nx" is the page dressed as NX, which has no adapter.
+api.MapGet("/icons/{name}", (string name, string? look, CadWorker cad, SolidWorksIcons solidWorks, InventorIcons inventor,
+    NxIcons nx, HttpContext context) =>
 {
-    var (bytes, type) = cad.Id == "inventor" ? (inventor.Icon(name), "image/x-icon") : (solidWorks.Png(name), "image/png");
+    var (bytes, type) = look == "nx" ? (nx.Png(name), "image/png")
+        : cad.Id == "inventor" ? (inventor.Icon(name), "image/x-icon")
+        : (solidWorks.Png(name), "image/png");
     if (bytes is null)
     {
         return Results.NotFound();

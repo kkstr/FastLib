@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api, type CadStatus, type CadSystem } from './api'
+import type { Look } from './cad'
 
-/** The first screen: which CAD system to work in. */
-export function Splash(props: { systems: CadSystem[]; current: string; onChoose: (system: CadSystem) => void }) {
+/** The first screen: which CAD system to work in. NX has no adapter yet: its tile is the NX look, and the
+ * parts are built in SOLIDWORKS. */
+export function Splash(props: { systems: CadSystem[]; current: Look; onChoose: (system: CadSystem, look: Look) => void }) {
   const { systems } = props
   const [statuses, setStatuses] = useState<Record<string, CadStatus | string>>({})
 
@@ -29,17 +31,18 @@ export function Splash(props: { systems: CadSystem[]; current: string; onChoose:
     }
   }, [systems])
 
-  const tile = (id: string) => {
-    const system = systems.find((s) => s.id === id)
+  const tile = (look: Look, name: string) => {
+    const system = systems.find((s) => s.id === (look === 'nx' ? 'solidworks' : look))
     if (!system) return null
-    const status = statuses[id]
+    const status = statuses[system.id]
     const connected = typeof status === 'object' && status.isConnected
+    const message = status === undefined ? 'Checking…' : typeof status === 'string' ? status : status.message
     return (
-      <button type="button" className="splash-tile" data-system={id} autoFocus={id === props.current} onClick={() => props.onChoose(system)}>
-        <Art id={id} name={id === 'inventor' ? 'Autodesk Inventor' : system.name} />
+      <button type="button" className="splash-tile" data-system={look} autoFocus={look === props.current} onClick={() => props.onChoose(system, look)}>
+        <Art id={look} name={name} />
         <span className="splash-note">
           <span className={`lamp ${connected ? 'ok' : ''}`} />
-          {status === undefined ? 'Checking…' : typeof status === 'string' ? status : status.message}
+          {look !== 'nx' ? message : connected ? 'NX look, builds in SOLIDWORKS' : `NX look, builds in SOLIDWORKS. ${message}`}
         </span>
       </button>
     )
@@ -50,12 +53,9 @@ export function Splash(props: { systems: CadSystem[]; current: string; onChoose:
       <h1 id="splash-heading">FastenerStudio</h1>
       <p>Choose your CAD system</p>
       <div className="splash-tiles">
-        {tile('inventor')}
-        {tile('solidworks')}
-        <button type="button" className="splash-tile" disabled>
-          <Art id="nx" name="Siemens NX" />
-          <span className="splash-note">Coming later</span>
-        </button>
+        {tile('inventor', 'Autodesk Inventor')}
+        {tile('solidworks', 'SOLIDWORKS')}
+        {tile('nx', 'Siemens NX')}
       </div>
     </main>
   )

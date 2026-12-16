@@ -228,8 +228,7 @@ reference/vba/                     original macros = the spec (read-only)
     or pitch, any changed dimension, other material, thread or chamfers left off.
   - A test keeps every standard part clean. Add the matching check with any new option or family.
 - **Splash screen** (2026-12-17, owner's request; `web/src/Splash.tsx`): shown on every page load to choose
-  the CAD system. SOLIDWORKS opens the app; Inventor and NX are disabled placeholders until they have
-  adapters. It lies over the app (which is `inert` behind it), and the ribbon's "Start Screen" button brings
+  the CAD system (SOLIDWORKS, Inventor, or the NX look below). It lies over the app (which is `inert` behind it), and the ribbon's "Start Screen" button brings
   it back without losing anything. Inventor / NX icons are read from their local installs
   (`App/OtherCadLogos`, `/api/cad/logo/{inventor|nx}`), never stored in the repo.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
@@ -247,6 +246,17 @@ reference/vba/                     original macros = the spec (read-only)
     screenshot), with Inventor's icons read from the install (`InventorIcons`; asked for by the SOLIDWORKS
     names, so add new icons to its table). Choosing the other CAD system starts the pages afresh.
   - Anything CAD-specific in the page comes from `useCad()` (name, capabilities), never a fixed string.
+- **NX look** (2026-12-17; owner: port NX's UI, no technical work, keep the SOLIDWORKS backend): **no NX
+  adapter**. Choosing Siemens NX on the start screen dresses the page as Designcenter and builds in
+  SOLIDWORKS, and the page says so (tile, title bar, button tooltips). Built 2026-12-17, not yet checked by
+  the owner.
+  - `useCad()` has `look` ('solidworks' | 'inventor' | 'nx') apart from the CAD system (`id`): styling and
+    pictures follow `look` (`data-look`, `web/src/nx.css`), requests and capabilities follow `id`.
+  - NX-only pieces: `web/src/Nx.tsx` (Menu bar, resource bar, Part Navigator, view triad), the panel floated as
+    a command dialog, document tab over a white graphics window. The feature tree goes into the Part
+    Navigator (`navigatorSlot.ts`). No button is there just for show.
+  - Icons are NX's own, read from `UGII\bitmaps\*.bma` in the install (`App/NxIcons`, `/api/icons/{name}?look=nx`,
+    by SOLIDWORKS names; add new icons to its table). Siemens' artwork: never in the repo or the program.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

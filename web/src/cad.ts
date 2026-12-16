@@ -4,7 +4,12 @@ import type { CadSystem } from './api'
 /** What the page starts with, until the program says which CAD systems it has. */
 export const SOLIDWORKS: CadSystem = { id: 'solidworks', name: 'SOLIDWORKS', partExtension: '.SLDPRT', profiles: true, modelledThreads: true }
 
-/** The CAD system chosen on the start screen. */
-export const CadContext = createContext<CadSystem>(SOLIDWORKS)
+/** What the page is dressed as. NX is a look only: it has no adapter, so its parts are built in SOLIDWORKS. */
+export type Look = 'solidworks' | 'inventor' | 'nx'
+
+/** The choice on the start screen: the CAD system that builds the parts, and the look of the page. */
+export type Cad = CadSystem & { look: Look }
+
+export const CadContext = createContext<Cad>({ ...SOLIDWORKS, look: 'solidworks' })
 
 export const useCad = () => useContext(CadContext)

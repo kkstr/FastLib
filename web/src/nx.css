@@ -1,0 +1,619 @@
+/* NX's (Designcenter's) dark theme, after the owner's screenshot of Designcenter 2606: title bar, tabs with a
+   teal underline above a ribbon with teal group names, the Menu bar, the resource bar and Part Navigator down
+   the left, document tabs over a white graphics window with a view triad, and commands as floating dialogs.
+   Only applies while the NX look is chosen; it is a look only, the parts are built in SOLIDWORKS. */
+
+.app[data-look='nx'] {
+  --chrome: #2d2d45;
+  --ribbon: #2d2d45;
+  --strip: #23233c;
+  --line: #737586;
+  --field: #00183b;
+  --field-line: #737586;
+  --accent: #00ffb9;
+  --hover: #3f3f5e;
+  --pressed: #000028;
+  --muted: #b4b5c6;
+  --caption: #00cccc;
+  color: #eeeef4;
+  font-size: 12px;
+}
+
+/* ---- title bar, tabs, ribbon, Menu bar */
+
+[data-look='nx'] .title-bar {
+  gap: 0.6rem;
+  min-height: 24px;
+  padding: 0.2rem 0.5rem;
+  background: var(--strip);
+}
+[data-look='nx'] .title-bar h1 {
+  margin-left: auto; /* the title sits in the middle, as NX's does */
+  font-size: 12px;
+  font-weight: 400;
+}
+[data-look='nx'] .title-bar span {
+  color: #eeeef4;
+}
+[data-look='nx'] .title-bar .nx-backend {
+  margin-left: auto;
+  color: var(--muted);
+}
+[data-look='nx'] .quick-access {
+  display: flex;
+  gap: 2px;
+}
+[data-look='nx'] .quick-access button {
+  display: flex;
+  padding: 2px 4px;
+  background: none;
+  border-color: transparent;
+}
+[data-look='nx'] .quick-access button:hover {
+  background: var(--hover);
+}
+
+[data-look='nx'] .command-manager {
+  display: flex;
+  flex-direction: column;
+}
+[data-look='nx'] .tabs {
+  order: -1;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+[data-look='nx'] .tabs button {
+  padding: 0.3rem 1.1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #eeeef4;
+}
+[data-look='nx'] .tabs button[aria-current] {
+  background: none;
+  border-bottom-color: var(--accent);
+  font-weight: 400;
+}
+[data-look='nx'] .tabs button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+[data-look='nx'] .ribbon {
+  height: 98px;
+  padding: 3px 2px 0;
+}
+[data-look='nx'] .rb-group {
+  padding: 0 6px;
+  border-right-color: #15152b;
+}
+[data-look='nx'] .rb-caption {
+  display: block;
+  padding: 1px 4px 2px;
+  color: var(--caption);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+[data-look='nx'] .ribbon button {
+  font-size: 11.5px;
+}
+[data-look='nx'] .ribbon button:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--line);
+}
+[data-look='nx'] .ribbon button[aria-pressed='true'] {
+  background: var(--pressed);
+  border-color: var(--caption);
+}
+[data-look='nx'] .rb-small {
+  height: 24px;
+}
+
+.nx-menu-bar {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 4px;
+  background: var(--ribbon);
+  border-top: 1px solid #15152b;
+  border-bottom: 1px solid #15152b;
+}
+.nx-menu {
+  position: relative;
+}
+[data-look='nx'] .nx-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  background: none;
+  border-color: transparent;
+  white-space: nowrap;
+}
+[data-look='nx'] .nx-menu button:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--line);
+}
+[data-look='nx'] .nx-menu button:disabled {
+  color: #7d7e92;
+}
+.nx-menu-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 14rem;
+  padding: 3px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+}
+
+/* ---- resource bar, beside whichever page is open */
+
+[data-look='nx'] main {
+  display: flex;
+}
+[data-look='nx'] .page {
+  flex: 1;
+  min-width: 0;
+}
+.nx-resource-bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 36px;
+  padding-top: 4px;
+  background: var(--chrome);
+  border-right: 1px solid #15152b;
+}
+[data-look='nx'] .nx-resource-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+[data-look='nx'] .nx-resource-bar button:hover {
+  background: var(--hover);
+}
+[data-look='nx'] .nx-resource-bar button[aria-pressed='true'] {
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+/* ---- Part Navigator, document tabs and graphics window */
+
+[data-look='nx'] .workspace {
+  position: relative;
+  grid-template: 'nav tabs' 26px 'nav graphics' minmax(0, 1fr) / 280px minmax(0, 1fr);
+}
+[data-look='nx'][data-navigator='closed'] .workspace {
+  grid-template: 'tabs' 26px 'graphics' minmax(0, 1fr) / minmax(0, 1fr);
+}
+[data-look='nx'][data-navigator='closed'] .part-navigator {
+  display: none;
+}
+
+.part-navigator {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--strip);
+  border-right: 3px solid var(--chrome);
+}
+.part-navigator h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.nav-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px 24px 60px;
+  align-items: center;
+  height: 20px;
+  white-space: nowrap;
+}
+.nav-head {
+  border-top: 1px solid #000028;
+  border-bottom: 1px solid #000028;
+}
+.nav-head span {
+  padding-left: 6px;
+  border-right: 1px solid #000028;
+  line-height: 19px;
+}
+/* striped rows and column rules to the bottom of the list, whether or not there is anything in them */
+.nav-tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background:
+    linear-gradient(#111128, #111128) right 108px top / 1px 100% no-repeat local,
+    linear-gradient(#111128, #111128) right 84px top / 1px 100% no-repeat local,
+    linear-gradient(#111128, #111128) right 60px top / 1px 100% no-repeat local,
+    repeating-linear-gradient(var(--strip) 0 20px, var(--chrome) 20px 40px) local;
+}
+.nav-tree ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-left: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-tree li .nav-name {
+  padding-left: 28px;
+}
+.nav-dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: #34d148;
+}
+.nav-tick {
+  grid-column: 3;
+  color: #2ee64a;
+  font-weight: 700;
+  text-align: center;
+}
+
+.doc-tabs {
+  grid-area: tabs;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  padding-left: 4px;
+  background: var(--chrome);
+  border-bottom: 2px solid #1491eb;
+}
+.doc-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 14px;
+  background: #000028;
+  white-space: nowrap;
+}
+.doc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.doc-name:empty::before {
+  content: 'Drawing';
+}
+
+[data-look='nx'] .graphics {
+  grid-area: graphics;
+  background: #fff;
+}
+[data-look='nx'] .sheet {
+  padding: 2.8rem 0.5rem 90px 316px; /* clear of the dialog and the triad */
+}
+[data-look='nx'] .sheet .paper {
+  fill: #fff;
+  stroke: #8d8e9e;
+  stroke-width: 0.6;
+}
+[data-look='nx'] .sheet-empty {
+  padding-left: 316px;
+  color: #555;
+}
+[data-look='nx'] .view-tools {
+  top: 8px;
+  right: 10px;
+  left: auto;
+  transform: none;
+  background: var(--chrome);
+}
+[data-look='nx'] .view-cube {
+  position: absolute;
+  bottom: 8px;
+  left: 312px;
+  display: block;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  background: none;
+  border-color: transparent;
+}
+[data-look='nx'] .view-cube:hover {
+  background: #e6fff7;
+  border-color: #00a57a;
+}
+.view-cube svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.view-cube svg path {
+  stroke-width: 4;
+}
+.view-cube svg .cube {
+  fill: none;
+  stroke: #b4b5c0;
+  stroke-width: 1;
+}
+.view-cube svg text {
+  fill: #333;
+  font-size: 11px;
+}
+
+/* ---- the command dialog: title bar, teal sections, OK and Reset along the bottom */
+
+[data-look='nx'] .property-manager {
+  position: absolute;
+  z-index: 3;
+  top: 34px;
+  left: 288px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 300px;
+  max-height: calc(100% - 42px);
+  padding-bottom: 0;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 40%);
+  color: #eeeef4;
+}
+[data-look='nx'][data-navigator='closed'] .property-manager {
+  left: 8px;
+}
+[data-look='nx'] .property-manager > * {
+  flex-shrink: 0;
+}
+[data-look='nx'] .pm-header {
+  display: contents; /* so the title can stay on top and the buttons at the bottom */
+}
+[data-look='nx'] .pm-title {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 5px 8px;
+  background: var(--strip);
+  border-bottom: 1px solid var(--line);
+}
+[data-look='nx'] .pm-title h2 {
+  font-weight: 400;
+}
+[data-look='nx'] .pm-actions {
+  order: 1;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  justify-content: flex-end;
+  margin: auto 0 0;
+  padding: 8px;
+  background: var(--chrome);
+  border-top: 1px solid var(--line);
+}
+[data-look='nx'] .pm-actions button {
+  width: auto;
+  min-width: 80px;
+  height: 24px;
+  border: 1px solid var(--line);
+  background: var(--strip);
+  color: #fff;
+}
+[data-look='nx'] .pm-actions svg {
+  display: none;
+}
+[data-look='nx'] .pm-actions .pm-ok::after {
+  content: 'OK';
+}
+[data-look='nx'] .pm-actions .pm-cancel::after {
+  content: 'Reset';
+}
+[data-look='nx'] .pm-actions .pm-ok:not(:disabled) {
+  border-color: var(--accent);
+}
+[data-look='nx'] .pm-actions button:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--accent);
+}
+[data-look='nx'] .pm-actions button:disabled {
+  color: #7d7e92;
+}
+
+[data-look='nx'] .property-manager .group {
+  margin: 0;
+  border-top: 1px solid #4a4b66;
+}
+[data-look='nx'] .property-manager .group > summary {
+  justify-content: flex-start;
+  padding: 6px 8px;
+  color: var(--caption);
+  font-weight: 400;
+}
+[data-look='nx'] .property-manager .group > summary::after {
+  order: -1;
+  width: 0;
+  height: 0;
+  border: 4px solid transparent;
+  border-left: 6px solid var(--caption);
+  border-right-width: 0;
+  transform: none;
+}
+[data-look='nx'] .property-manager .group[open] > summary::after {
+  transform: rotate(90deg);
+}
+[data-look='nx'] .group-body {
+  padding: 2px 10px 8px;
+}
+
+/* a row is its name, then the control */
+[data-look='nx'] .pm-field {
+  grid-template-columns: 90px minmax(0, 1fr);
+  margin-bottom: 6px;
+}
+[data-look='nx'] .pm-field::before {
+  content: attr(data-label);
+  overflow-wrap: anywhere;
+}
+[data-look='nx'] .pm-field > .icon {
+  display: none;
+}
+[data-look='nx'] .save .pm-field {
+  grid-template-columns: minmax(0, 1fr); /* its caption above already names it */
+}
+[data-look='nx'] .save .pm-field::before {
+  content: none;
+}
+[data-look='nx'] .pm-caption {
+  margin-left: 0;
+}
+[data-look='nx'] .property-manager .check {
+  padding-left: 0;
+}
+[data-look='nx'] .pm-unit {
+  color: var(--muted);
+}
+
+[data-look='nx'] .property-manager input,
+[data-look='nx'] .property-manager select {
+  height: 23px;
+  background-color: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0;
+  color: #fff;
+  color-scheme: dark;
+}
+[data-look='nx'] .property-manager select {
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23eeeef4'/%3E%3C/svg%3E") no-repeat right 7px center;
+}
+[data-look='nx'] .property-manager input::placeholder {
+  color: #8c8ea8;
+}
+[data-look='nx'] .property-manager input:disabled,
+[data-look='nx'] .property-manager select:disabled {
+  background-color: #35354f;
+  color: #7d7e92;
+}
+[data-look='nx'] .property-manager input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+}
+[data-look='nx'] .property-manager input[type='checkbox']:checked::after {
+  border-color: var(--accent);
+}
+[data-look='nx'] .property-manager input:focus-visible,
+[data-look='nx'] .property-manager select:focus-visible {
+  outline-color: var(--accent);
+  border-color: var(--accent);
+}
+[data-look='nx'] .property-manager button:not(.pm-actions button) {
+  background: var(--strip);
+  border-color: var(--line);
+}
+[data-look='nx'] .property-manager button:not(.pm-actions button):hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--accent);
+}
+[data-look='nx'] .property-manager button.primary:not(:disabled) {
+  background: var(--field);
+  border-color: var(--accent);
+}
+
+/* the Design checker, dark like the rest */
+[data-look='nx'] .property-manager .group .status.ok,
+[data-look='nx'] .property-manager .group .status.warn,
+[data-look='nx'] .property-manager .group .status.bad,
+[data-look='nx'] .property-manager .group .status.idle {
+  background: var(--strip);
+  border-color: #4a4b66;
+  border-left-color: #8c8ea8;
+  color: #eeeef4;
+}
+[data-look='nx'] .property-manager .group .status.ok {
+  border-left-color: #34d148;
+}
+[data-look='nx'] .property-manager .group .status.warn {
+  border-left-color: #ffb020;
+}
+[data-look='nx'] .property-manager .group .status.bad {
+  border-left-color: #ff5b4d;
+}
+[data-look='nx'] .property-manager .status li.problem {
+  color: #ff9186;
+}
+[data-look='nx'] .property-manager .status .hint {
+  color: var(--muted);
+}
+
+[data-look='nx'] .status-bar {
+  background: var(--strip);
+  border-top-color: #15152b;
+}
+[data-look='nx'] .dialog {
+  background: var(--chrome);
+  border-color: var(--line);
+}
+
+@media (max-width: 800px) {
+  [data-look='nx'] .workspace,
+  [data-look='nx'][data-navigator='closed'] .workspace {
+    grid-template: 'tabs' 26px 'graphics' minmax(24rem, 1fr) 'dialog' auto / minmax(0, 1fr);
+  }
+  [data-look='nx'] .part-navigator {
+    display: none;
+  }
+  [data-look='nx'] .property-manager,
+  [data-look='nx'][data-navigator='closed'] .property-manager {
+    grid-area: dialog;
+    position: static;
+    width: auto;
+    max-height: none;
+  }
+  [data-look='nx'] .sheet,
+  [data-look='nx'] .sheet-empty {
+    padding-left: 0.5rem;
+  }
+  [data-look='nx'] .view-cube {
+    left: 8px;
+  }
+}
+
+@media print {
+  .nx-menu-bar,
+  .nx-resource-bar,
+  .part-navigator,
+  .doc-tabs,
+  [data-look='nx'] .view-cube {
+    display: none !important;
+  }
+  [data-look='nx'] main,
+  [data-look='nx'] .page {
+    display: block;
+  }
+  [data-look='nx'] .page[hidden] {
+    display: none;
+  }
+  [data-look='nx'] .graphics {
+    background: none;
+  }
+  [data-look='nx'] .sheet {
+    padding: 0;
+    padding-left: 0;
+  }
+  [data-look='nx'] .sheet .paper {
+    stroke: none;
+  }
+}
