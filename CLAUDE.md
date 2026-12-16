@@ -184,14 +184,14 @@ reference/vba/                     original macros = the spec (read-only)
   system's logo, from `ICadAdapter.Logo()` (`/api/cad/logo`), so another adapter shows its own. Like the
   icons it is read from the local install, never stored in the repo.
 - **Title block values** (2026-12-17, owner's request; `Core/Drawing/TitleData`): material in capitals;
-  treatments filled or N/A; finished weight calculated.
+  treatments filled or N/A; finished weight calculated, in grams.
   - Heat treatment follows the property class (ISO 898-1/-2/-5, ISO 7089 300 HV, ISO 8734), stainless N/A;
     aluminium shows its temper. Surface treatment is only stated where the grade or product says so
     (galvanised profiles); nothing is invented for fasteners or bearings.
   - Fastener weight = volume of the recipe (`Recipes/RecipeVolume`, threads at pitch diameter, checked in
     tests against every exact recipe) x the SOLIDWORKS material density; unknown material = N/A.
-  - Profiles show kg/m. Timber and T-slot are estimates from typical densities, marked EST.
-  - Bearings show the supplier file's mass, else the solid envelope as an upper bound ("≤0.152 EST.").
+  - Profiles show g/m. Timber and T-slot are estimates from typical densities, marked EST.
+  - Bearings show the supplier file's mass, else the solid envelope as an upper bound ("≤152 EST.").
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
   (Bolts & Screws, Nuts & Washers, Pins, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.

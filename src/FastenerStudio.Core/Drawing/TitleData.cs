@@ -72,7 +72,7 @@ internal static class TitleData
             total += body.VolumeMm3 * 1e-9 * density;
         }
 
-        return Kilograms(total);
+        return Grams(total);
     }
 
     // ---------------------------------------------------------------- bearings
@@ -80,8 +80,8 @@ internal static class TitleData
     /// <summary>The supplier file's figure when the owner has filled it in. Otherwise the solid envelope,
     /// which is heavier than the real bearing with its gaps.</summary>
     public static string Weight(BearingEvaluation evaluation, RevolveProfile envelope) =>
-        evaluation.Rating?.MassKg is { } mass ? Kilograms(mass)
-        : Densities.TryGetValue(evaluation.Material, out var density) ? "\u2264" + Kilograms(envelope.Volume() * 1e-9 * density) + " EST."
+        evaluation.Rating?.MassKg is { } mass ? Grams(mass)
+        : Densities.TryGetValue(evaluation.Material, out var density) ? "\u2264" + Grams(envelope.Volume() * 1e-9 * density) + " EST."
         : NotApplicable;
 
     // ---------------------------------------------------------------- profiles
@@ -154,26 +154,28 @@ internal static class TitleData
     {
         if (evaluation.MassPerMetreKg is { } mass)
         {
-            return Kilograms(mass) + "/m";
+            return Grams(mass) + "/m";
         }
 
         var density = type.Shape == "TSLOT" ? AluminiumDensity
             : type.Key.Contains("F17", StringComparison.Ordinal) ? 900      // seasoned hardwood
             : type.Key.Contains("LVL", StringComparison.Ordinal) || type.Key.Contains("IJOIST", StringComparison.Ordinal) ? 600
             : 500;                                                          // softwood
-        return Kilograms(evaluation.AreaMm2 * 1e-6 * density) + "/m EST.";
+        return Grams(evaluation.AreaMm2 * 1e-6 * density) + "/m EST.";
     }
 
-    /// <summary>Three significant figures, without rounding a small part away to nothing.</summary>
-    private static string Kilograms(double kg)
+    /// <summary>A mass in kg shown in grams: three significant figures (whole grams from 100 g up), without
+    /// rounding a small part away to nothing.</summary>
+    private static string Grams(double kg)
     {
-        if (!(kg > 0))
+        var g = kg * 1000;
+        if (!(g > 0))
         {
             return NotApplicable;
         }
 
-        var decimals = Math.Max(0, 2 - (int)Math.Floor(Math.Log10(kg)));
-        var text = kg.ToString("F" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+        var decimals = Math.Max(0, 2 - (int)Math.Floor(Math.Log10(g)));
+        var text = g.ToString("F" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
         return decimals > 0 ? text.TrimEnd('0').TrimEnd('.') : text;
     }
 }
