@@ -25,7 +25,23 @@ public enum FastenerFamily
 
     /// <summary>Socket button head screws, plain and with collar (ISO 7380-1 / -2).</summary>
     ButtonHead,
+
+    /// <summary>Socket set screws (ISO 4026 - 4029).</summary>
+    SetScrew,
 }
+
+/// <summary>The end of a set screw.</summary>
+public enum SetPoint
+{
+    None,
+    Flat,
+    Cone,
+    Dog,
+    Cup,
+}
+
+/// <summary>Set screw dimensions for one size (mm): socket, flat / dog point diameter, dog length, cup diameter.</summary>
+public sealed record SetScrewData(double SocketAcrossFlats, double SocketDepth, double PointDiameter, double DogLength, double CupDiameter);
 
 /// <summary>Socket screw head for one type and size (mm). Collar values are 0 when there is no collar.</summary>
 public sealed record SocketHeadData(double HeadDiameter, double HeadHeight, double SocketAcrossFlats, double SocketDepth,
@@ -68,6 +84,11 @@ public sealed record FastenerType(
 
     public bool IsWasher => Family == FastenerFamily.Washer;
 
+    public bool IsSetScrew => Family == FastenerFamily.SetScrew;
+
+    /// <summary>Set screws only.</summary>
+    public SetPoint Point { get; init; }
+
     /// <summary>Screws with a hex socket in the head.</summary>
     public bool IsSocketScrew => Family is FastenerFamily.SocketHead or FastenerFamily.Countersunk or FastenerFamily.ButtonHead;
 
@@ -79,7 +100,7 @@ public sealed record FastenerType(
 
     /// <summary>Which options the UI offers: tip, head (chamfers), headFinish (socket head), nutChamfer,
     /// countersink, washerFace.</summary>
-    public IReadOnlyList<string> OptionFlags => IsWasher ? []
+    public IReadOnlyList<string> OptionFlags => IsWasher || IsSetScrew ? []
         : IsNut ? (WasherFaceOffered ? ["nutChamfer", "countersink", "washerFace"] : ["nutChamfer", "countersink"])
         : Family == FastenerFamily.SocketHead ? ["tip", "headFinish"]
         : IsSocketScrew ? ["tip"]
@@ -102,6 +123,7 @@ public static class FastenerTypes
     private static readonly string[] WasherGrades = ["200 HV", "300 HV", "A2", "A4"];
     private static readonly string[] SocketHeadGrades = ["8.8", "10.9", "12.9", "A2-70", "A4-70", "A4-80"];
     private static readonly string[] SocketGrades = ["8.8", "10.9", "12.9", "A2-70", "A4-70"];
+    private static readonly string[] SetGrades = ["45H", "A1-12H", "A2-21H", "A4-21H"];
 
     // ISO 4162 (FLB_S / FLB_K / FLB_DC / FLB_C in the macro): s, k, dc, c
     private static readonly Dictionary<string, HeadData> FlangeBolt = new(StringComparer.OrdinalIgnoreCase)
@@ -157,6 +179,14 @@ public static class FastenerTypes
             FastenerFamily.ButtonHead, SocketGrades, "10.9", PartiallyThreaded: false),
         new("iso7380-2", "Socket button head screw with collar", "SOCKET BUTTON HEAD SCREW WITH COLLAR", "ISO 7380-2", null,
             FastenerFamily.ButtonHead, SocketGrades, "10.9", PartiallyThreaded: false),
+        new("iso4026", "Set screw, flat point", "SET SCREW FLAT POINT", "ISO 4026", null,
+            FastenerFamily.SetScrew, SetGrades, "45H", PartiallyThreaded: false) { Point = SetPoint.Flat },
+        new("iso4027", "Set screw, cone point", "SET SCREW CONE POINT", "ISO 4027", null,
+            FastenerFamily.SetScrew, SetGrades, "45H", PartiallyThreaded: false) { Point = SetPoint.Cone },
+        new("iso4028", "Set screw, dog point", "SET SCREW DOG POINT", "ISO 4028", null,
+            FastenerFamily.SetScrew, SetGrades, "45H", PartiallyThreaded: false) { Point = SetPoint.Dog },
+        new("iso4029", "Set screw, cup point", "SET SCREW CUP POINT", "ISO 4029", null,
+            FastenerFamily.SetScrew, SetGrades, "45H", PartiallyThreaded: false) { Point = SetPoint.Cup },
     ];
 
     public static FastenerType? Find(string id) =>
@@ -169,7 +199,18 @@ public static class FastenerTypes
         type.IsNut ? Nut(type, size) is not null
         : type.IsWasher ? Washer(type, size) is not null
         : type.IsSocketScrew ? SocketHead(type, size) is not null
+        : type.IsSetScrew ? SetScrew(type, size) is not null
         : Head(type, size) is not null;
+
+    /// <summary>Set screw dimensions, or null when the standards don't cover the size.</summary>
+    public static SetScrewData? SetScrew(FastenerType type, MetricSize size)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        var i = MetricData.IndexOf(size);
+        return type.IsSetScrew && i >= 0 && MetricData.SetS[i] is { } s
+            ? new SetScrewData(s, MetricData.SetT[i]!.Value, MetricData.SetDp[i]!.Value, MetricData.SetZ[i]!.Value, MetricData.SetDz[i]!.Value)
+            : null;
+    }
 
     /// <summary>Standard socket screw head, or null when the standard doesn't cover the size.</summary>
     public static SocketHeadData? SocketHead(FastenerType type, MetricSize size)

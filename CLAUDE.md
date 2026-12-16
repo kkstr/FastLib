@@ -128,8 +128,11 @@ reference/vba/                     original macros = the spec (read-only)
   - **Socket head ISO 4762 (fine 12474), countersunk 10642, button head 7380-1/-2**: built and API-verified
     2026-12-16 (exact volume for all four unthreaded and cosmetic; M2 to M30 built). Core: `SocketScrews`,
     `SocketScrewRecipe`. Each head is one revolved boss plus one socket cut, instead of the macro's
-    cylinder-then-trim; same finished solid. Waiting for the owner's check.
-  - Next family: set screws (ISO 4026-4029).
+    cylinder-then-trim; same finished solid. Owner-checked, merged (PR #11).
+  - **Set screws ISO 4026-4029** (flat, cone, dog, cup): built and API-verified 2026-12-16 (exact volume
+    for all four unthreaded; M2 to M24; modelled thread checked full length on the mesh). Core: `SetScrews`,
+    `SetScrewRecipe`. As in the macro: point at z = 0, socket end at z = -L. Waiting for the owner's check.
+  - Next family: nyloc nuts (ISO 7040 / 10512), then dowel pins (ISO 2338 / 8734).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

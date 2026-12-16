@@ -20,6 +20,7 @@ public enum ThreadKind
 /// <param name="SizeLabel">e.g. "M10".</param>
 /// <param name="Callout">e.g. "M10x1.25 LH", for the cosmetic thread note and properties.</param>
 /// <param name="RunoutDepthMm">Partially threaded: depth of the runout cut at the thread end; 0 = none.</param>
+/// <param name="OverrunMm">Carry a modelled thread this far past the bounding face (a free end); 0 = stop there.</param>
 public sealed record ThreadFeature(
     string Name,
     ThreadKind Kind,
@@ -33,7 +34,8 @@ public sealed record ThreadFeature(
     double StartZ,
     double EndZ,
     double BoundingFaceZ,
-    double RunoutDepthMm = 0) : RecipeOperation(Name)
+    double RunoutDepthMm = 0,
+    double OverrunMm = 0) : RecipeOperation(Name)
 {
     public double LengthMm => Math.Abs(EndZ - StartZ);
 
@@ -63,6 +65,11 @@ public sealed record ThreadFeature(
         if (RunoutDepthMm < 0)
         {
             errors.Add("Runout depth is negative.");
+        }
+
+        if (OverrunMm < 0 || (OverrunMm > 0 && Math.Abs(BoundingFaceZ - EndZ) > 1e-6))
+        {
+            errors.Add("A thread can only overrun a face it ends on.");
         }
 
         return errors;

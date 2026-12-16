@@ -69,6 +69,13 @@ public static class MetricData
     internal static readonly double?[] CollarButtonDc = [null, null, 6.9, 9.4, 11.8, 13.6, 17.8, 21.9, 26, null, 34, null, null, null];
     internal static readonly double?[] CollarButtonC = [null, null, 0.7, 0.8, 1, 1.2, 1.5, 2, 2.4, null, 2.8, null, null, null];
 
+    // SET_* (ISO 4026 - 4029): socket s and depth t, point diameter dp, dog length z, cup diameter dz.
+    internal static readonly double?[] SetS = [0.9, 1.3, 1.5, 2, 2.5, 3, 4, 5, 6, null, 8, 10, 12, null];
+    internal static readonly double?[] SetT = [0.8, 1.2, 1.2, 1.5, 2, 2, 3, 4, 4.8, null, 6.4, 8, 10, null];
+    internal static readonly double?[] SetDp = [1, 1.5, 2, 2.5, 3.5, 4, 5.5, 7, 8.5, null, 12, 15, 18, null];
+    internal static readonly double?[] SetZ = [0.5, 0.63, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, null, 4, 5, 6, null];
+    internal static readonly double?[] SetDz = [1, 1.2, 1.4, 2, 2.5, 3, 5, 6, 8, null, 10, 14, 16, null];
+
     // W89_* (ISO 7089 / 7090), W92_* (7092, same d1), W93_* (7093-1), W94_* (7094).
     internal static readonly double?[] W89D1 = [2.2, 2.7, 3.2, 4.3, 5.3, 6.4, 8.4, 10.5, 13, 15, 17, 21, 25, 31];
     internal static readonly double?[] W89D2 = [5, 6, 7, 9, 10, 12, 16, 20, 24, 28, 30, 37, 44, 56];
