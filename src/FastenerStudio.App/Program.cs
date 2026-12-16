@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Reflection;
 using FastenerStudio.App;
+using FastenerStudio.Cad.Inventor;
 using FastenerStudio.Cad.SolidWorks;
 using System.Text.Json.Serialization;
 using FastenerStudio.Core.Batch;
@@ -22,8 +23,10 @@ builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
 builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localhost", "127.0.0.1"]);
 
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
-builder.Services.AddSingleton<CadWorker>();
+builder.Services.AddSingleton<ICadAdapter, InventorAdapter>();
+builder.Services.AddSingleton<CadRouter>();
 builder.Services.AddSingleton<SolidWorksIcons>();
+builder.Services.AddSingleton<InventorIcons>();
 builder.Services.AddSingleton<OtherCadLogos>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
@@ -100,10 +103,34 @@ api.MapPost("/cad/test-cylinder", async (CylinderRequest request, CadWorker cad)
     }
 });
 
-// SOLIDWORKS's own icons, read from the install on this computer (never shipped with the program).
-api.MapGet("/icons/{name}", (string name, SolidWorksIcons icons, HttpContext context) =>
+// The CAD systems there are adapters for.
+api.MapGet("/cad/systems", (CadRouter cads) => cads.Systems.Select(c => new
 {
-    if (icons.Png(name) is not { } png)
+    c.Id,
+    Name = c.AdapterName,
+    c.PartExtension,
+    Profiles = c.SupportsProfiles,
+    ModelledThreads = c.SupportsModelledThreads,
+}));
+
+// The chosen CAD system's own icons, read from its install on this computer (never shipped with the program).
+// Both are asked for by their SOLIDWORKS names.
+api.MapGet("/icons/{name}", (string name, CadWorker cad, SolidWorksIcons solidWorks, InventorIcons inventor, HttpContext context) =>
+{
+    var (bytes, type) = cad.Id == "inventor" ? (inventor.Icon(name), "image/x-icon") : (solidWorks.Png(name), "image/png");
+    if (bytes is null)
+    {
+        return Results.NotFound();
+    }
+
+    context.Response.Headers.CacheControl = "max-age=3600";
+    return Results.Bytes(bytes, type);
+});
+
+// The chosen CAD system's logo, for the box on the drawing sheet
+api.MapGet("/cad/logo", (CadWorker cad, OtherCadLogos logos, HttpContext context) =>
+{
+    if ((cad.Logo() ?? logos.Png(cad.Id)) is not { } png)
     {
         return Results.NotFound();
     }
@@ -112,19 +139,7 @@ api.MapGet("/icons/{name}", (string name, SolidWorksIcons icons, HttpContext con
     return Results.Bytes(png, "image/png");
 });
 
-// The connected CAD system's logo, for the box on the drawing sheet
-api.MapGet("/cad/logo", (ICadAdapter adapter, HttpContext context) =>
-{
-    if (adapter.Logo() is not { } png)
-    {
-        return Results.NotFound();
-    }
-
-    context.Response.Headers.CacheControl = "max-age=3600";
-    return Results.Bytes(png, "image/png");
-});
-
-// Icons of the CAD systems still to come, for the splash screen
+// Application icons by system, for the splash screen
 api.MapGet("/cad/logo/{system}", (string system, OtherCadLogos logos, HttpContext context) =>
 {
     if (logos.Png(system) is not { } png)
@@ -143,7 +158,7 @@ api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, UserSettings
 {
     var fileName = request.FileName?.Trim() ?? "";
     if (fileName.Length == 0 || Path.GetFileName(fileName) != fileName || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
-        || !fileName.EndsWith(".SLDPRT", StringComparison.OrdinalIgnoreCase))
+        || !fileName.EndsWith(cad.PartExtension, StringComparison.OrdinalIgnoreCase))
     {
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["fileName"] = ["Not a valid part file name."] });
     }
@@ -187,13 +202,14 @@ api.MapGet("/fasteners/types", () => FastenerTypes.All.Select(t => new
 api.MapGet("/fasteners/{typeId}/{size}/options", (string typeId, string size) =>
     FastenerCatalog.Options(typeId, size) is { } options ? Results.Ok(options) : Results.NotFound());
 
-api.MapPost("/fasteners/evaluate", (FastenerRequest request) => Results.Ok(Summary(FastenerCatalog.Evaluate(request))));
+api.MapPost("/fasteners/evaluate", (FastenerRequest request, CadWorker cad) =>
+    Results.Ok(Summary(FastenerCatalog.Evaluate(request), cad.PartExtension)));
 
 // The verdict and, when it can be made, the drawing: what the page asks on every change.
-api.MapPost("/fasteners/check", (FastenerRequest request) =>
+api.MapPost("/fasteners/check", (FastenerRequest request, CadWorker cad) =>
 {
     var evaluation = FastenerCatalog.Evaluate(request);
-    return new { evaluation = Summary(evaluation), sheet = evaluation.IsValid ? FastenerDrawing.Build(evaluation) : null };
+    return new { evaluation = Summary(evaluation, cad.PartExtension), sheet = evaluation.IsValid ? FastenerDrawing.Build(evaluation) : null };
 });
 
 // The 2D drawing of the choice: no CAD system needed.
@@ -223,7 +239,7 @@ api.MapPost("/fasteners/build", async (FastenerRequest request, CadWorker cad) =
         return Results.Ok(new
         {
             document = result.DocumentTitle,
-            fileName = evaluation.FileStem + ".SLDPRT",
+            fileName = evaluation.FileStem + cad.PartExtension,
             checks,
             warnings = result.Warnings,
             measuredVolumeMm3 = result.Measured?.VolumeMm3,
@@ -238,9 +254,9 @@ api.MapPost("/fasteners/build", async (FastenerRequest request, CadWorker cad) =
 
 // ---- Batch: a library of one type. The only call that saves many files, always started by the user.
 
-api.MapPost("/batch/plan", (BatchPlanRequest request) =>
+api.MapPost("/batch/plan", (BatchPlanRequest request, CadWorker cad) =>
 {
-    var items = BatchPlanner.Plan(request.Batch);
+    var items = ApiSupport.ForCad(BatchPlanner.Plan(request.Batch), cad);
     var folder = ApiSupport.CleanFolder(request.Folder);
     var state = folder is not null && Directory.Exists(folder) ? BatchPlanner.Inspect(items, folder) : null;
     return Results.Ok(new
@@ -256,7 +272,8 @@ api.MapPost("/batch/plan", (BatchPlanRequest request) =>
 api.MapPost("/batch/start", async (BatchStartRequest request, CadWorker cad, BatchService batch, UserSettingsStore store) =>
 {
     var folder = ApiSupport.CleanFolder(request.Folder);
-    var (started, problem) = await ApiSupport.StartBatch(cad, batch, BatchPlanner.Plan(request.Batch), folder, request.ReplaceExisting);
+    var (started, problem) = await ApiSupport.StartBatch(cad, batch, ApiSupport.ForCad(BatchPlanner.Plan(request.Batch), cad), folder,
+        request.ReplaceExisting);
     if (started)
     {
         store.Save(store.Load() with { BatchFolder = folder });
@@ -304,14 +321,14 @@ static async Task<IResult> CadCall<T>(CadWorker cad, Func<ICadAdapter, T> call)
     }
 }
 
-static object Summary(FastenerEvaluation e) => new
+static object Summary(FastenerEvaluation e, string extension) => new
 {
     valid = e.IsValid,
     e.Problems,
     e.Deviations,
     e.Suggestion,
     e.Standard,
-    fileName = e.IsValid || e.FileStem.Length > 0 ? e.FileStem + ".SLDPRT" : "",
+    fileName = e.IsValid || e.FileStem.Length > 0 ? e.FileStem + extension : "",
     e.Description,
     e.IsCustom,
     e.Dimensions,

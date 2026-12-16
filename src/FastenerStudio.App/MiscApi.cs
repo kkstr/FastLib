@@ -23,10 +23,10 @@ internal static class MiscApi
             }),
         }));
 
-        api.MapPost("/misc/check", (MiscRequest request) =>
+        api.MapPost("/misc/check", (MiscRequest request, CadWorker cad) =>
         {
             var evaluation = MiscEvaluator.Evaluate(request);
-            return new { evaluation = Summary(evaluation), sheet = evaluation.IsValid ? MiscDrawingSheet.Build(evaluation) : null };
+            return new { evaluation = Summary(evaluation, cad.PartExtension), sheet = evaluation.IsValid ? MiscDrawingSheet.Build(evaluation) : null };
         });
 
         api.MapPost("/misc/build", async (MiscRequest request, CadWorker cad) =>
@@ -47,7 +47,7 @@ internal static class MiscApi
                 return Results.Ok(new
                 {
                     document = result.DocumentTitle,
-                    fileName = evaluation.FileStem + ".SLDPRT",
+                    fileName = evaluation.FileStem + cad.PartExtension,
                     checks,
                     warnings = result.Warnings,
                     featureTree = result.FeatureTree,
@@ -59,9 +59,9 @@ internal static class MiscApi
             }
         });
 
-        api.MapPost("/misc/batch/plan", (MiscPlanRequest request) =>
+        api.MapPost("/misc/batch/plan", (MiscPlanRequest request, CadWorker cad) =>
         {
-            var items = MiscBatchPlanner.Plan(request.Batch);
+            var items = ApiSupport.ForCad(MiscBatchPlanner.Plan(request.Batch), cad);
             var folder = ApiSupport.CleanFolder(request.Folder);
             var state = folder is not null && Directory.Exists(folder) ? Core.Batch.BatchPlanner.Inspect(items, folder) : null;
             return Results.Ok(new
@@ -76,7 +76,7 @@ internal static class MiscApi
         api.MapPost("/misc/batch/start", async (MiscStartRequest request, CadWorker cad, BatchService batch, UserSettingsStore store) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
-            var items = MiscBatchPlanner.Plan(request.Batch);
+            var items = ApiSupport.ForCad(MiscBatchPlanner.Plan(request.Batch), cad);
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, items, folder, request.ReplaceExisting);
             if (started)
             {
@@ -87,14 +87,14 @@ internal static class MiscApi
         });
     }
 
-    private static object Summary(MiscEvaluation e) => new
+    private static object Summary(MiscEvaluation e, string extension) => new
     {
         valid = e.IsValid,
         e.Problems,
         e.Deviations,
         e.Designation,
         e.Standard,
-        fileName = e.FileStem.Length > 0 ? e.FileStem + ".SLDPRT" : "",
+        fileName = e.FileStem.Length > 0 ? e.FileStem + extension : "",
         e.Description,
         material = e.MaterialLabel,
         cadMaterial = e.Material,

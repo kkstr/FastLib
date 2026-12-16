@@ -26,7 +26,25 @@ public sealed class CadWorker : IDisposable
         _thread.Start();
     }
 
+    /// <summary>Minimal API parameters of this type are the CAD system the request names.</summary>
+    public static ValueTask<CadWorker?> BindAsync(HttpContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return ValueTask.FromResult<CadWorker?>(context.RequestServices.GetRequiredService<CadRouter>().For(context));
+    }
+
+    // These are fixed facts about the adapter, safe to read from any thread.
     public string AdapterName => _adapter.Name;
+
+    public string Id => _adapter.Id;
+
+    public string PartExtension => _adapter.PartExtension;
+
+    public bool SupportsProfiles => _adapter.SupportsProfiles;
+
+    public bool SupportsModelledThreads => _adapter.SupportsModelledThreads;
+
+    public byte[]? Logo() => _adapter.Logo();
 
     /// <summary>A call is running or waiting.</summary>
     public bool IsBusy => Volatile.Read(ref _pending) > 0;

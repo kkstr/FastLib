@@ -12,6 +12,18 @@ public interface ICadAdapter
     /// <summary>Short display name, e.g. "SOLIDWORKS".</summary>
     string Name { get; }
 
+    /// <summary>What the page sends to say which CAD system it means: "solidworks", "inventor".</summary>
+    string Id => Name.ToLowerInvariant();
+
+    /// <summary>The extension of a saved part, with its dot.</summary>
+    string PartExtension => ".SLDPRT";
+
+    /// <summary>Can make and test weldment profile files.</summary>
+    bool SupportsProfiles => true;
+
+    /// <summary>Can cut a real helical thread; otherwise a modelled thread is built as a cosmetic one.</summary>
+    bool SupportsModelledThreads => true;
+
     /// <summary>The CAD system's logo as a PNG, shown on the drawing to say which system it is for; null when
     /// there is none. Read from the local install. Safe to call from any thread.</summary>
     byte[]? Logo() => null;

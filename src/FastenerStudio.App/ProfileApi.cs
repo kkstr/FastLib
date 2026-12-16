@@ -61,6 +61,11 @@ internal static class ProfileApi
         api.MapPost("/profiles/batch/start", async (ProfileBatchStartRequest request, CadWorker cad, BatchService batch,
             UserSettingsStore store) =>
         {
+            if (!cad.SupportsProfiles)
+            {
+                return NotSupported(cad);
+            }
+
             var folder = ApiSupport.CleanFolder(request.Folder);
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, ProfileBatchPlanner.Plan(request.Batch), folder,
                 request.ReplaceExisting);
@@ -73,8 +78,16 @@ internal static class ProfileApi
         });
     }
 
+    private static IResult NotSupported(CadWorker cad) => Results.Problem(
+        title: $"Weldment profiles can't be made in {cad.AdapterName}", statusCode: StatusCodes.Status409Conflict);
+
     private static async Task<IResult> BuildAsync(ProfileRequest request, CadWorker cad)
     {
+        if (!cad.SupportsProfiles)
+        {
+            return NotSupported(cad);
+        }
+
         var evaluation = ProfileEvaluator.Evaluate(request);
         if (!evaluation.IsValid)
         {
@@ -107,6 +120,11 @@ internal static class ProfileApi
 
     private static async Task<IResult> SaveAsync(ProfileSaveRequest request, CadWorker cad, UserSettingsStore store)
     {
+        if (!cad.SupportsProfiles)
+        {
+            return NotSupported(cad);
+        }
+
         if (!Built.TryGetValue(request.DocumentTitle ?? "", out var profile))
         {
             return Results.Ok(new { status = CadSaveStatus.NotFound, message = "Build the profile again, then save it." });

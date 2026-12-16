@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\FastenerStudio.Core\FastenerStudio.Core.csproj" />
     <ProjectReference Include="..\FastenerStudio.Cad.SolidWorks\FastenerStudio.Cad.SolidWorks.csproj" />
+    <ProjectReference Include="..\FastenerStudio.Cad.Inventor\FastenerStudio.Cad.Inventor.csproj" />
   </ItemGroup>
 
   <ItemGroup>

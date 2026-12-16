@@ -11,8 +11,8 @@ rolling bearings and weldment profiles.
 - SOLIDWORKS version: **SOLIDWORKS 2026** (SLDWORKS.exe 34.2.1). Interop DLLs (reference from the install,
   never commit them): `C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS\api\redist\`
   (`SolidWorks.Interop.sldworks.dll`, `SolidWorks.Interop.swconst.dll`).
-- Other CAD systems to support later: **TODO - owner to confirm.** Installed on the dev machine:
-  Autodesk Inventor 2027, Siemens NX (Designcenter student edition 2606).
+- Second CAD system: **Autodesk Inventor 2027** (on the dev machine; an education licence). Siemens NX
+  (Designcenter student edition 2606) is also installed, for later.
 - Claude Code cannot see SOLIDWORKS: after any change that affects geometry, ask the owner to run it
   and report back (screenshots of the part and the feature tree help).
 
@@ -33,7 +33,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
     appearance) in millimetres, with named reference points/faces instead of CAD selections.
   - also produces the **2D drawing** of each part (`Drawing/`: lines, hatching, dimensions, title block
     in sheet millimetres), so it works with no CAD connected and looks the same for every CAD system.
-- **Adapters** (`FastenerStudio.Cad.SolidWorks`, later `.Inventor`, `.NX` ...) implement an
+- **Adapters** (`FastenerStudio.Cad.SolidWorks`, `.Inventor`, later `.NX` ...) implement an
   `ICadAdapter` interface: connect, capabilities, build(recipe) -> document, save, close,
   optional `GetMesh(document)` for an "exact preview" of the real CAD part.
   Each adapter declares its capabilities; the core falls back when one is missing
@@ -80,6 +80,8 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
 - 2026-12-16: The SOLIDWORKS adapter holds **no COM references between calls** and attaches only to a
   SOLIDWORKS with a visible titled window (a crashed hidden instance was receiving builds).
 - 2026-12-16: All CAD calls go through `CadWorker`: one dedicated STA thread, one call at a time.
+  (2026-12-17) One worker per CAD system; every request names its system (header `X-Cad`, or `?cad=` for
+  pictures; none = SOLIDWORKS), so the server holds no "current CAD" (`CadRouter`).
   (2026-12-17) A call gets no answer after 5 minutes -> `CadException` (a batch stops); `/cad/status` answers
   with the last status while a call runs, and the page asks one at a time, so polls never queue up.
 - 2026-12-17: The server answers only to the host names localhost / 127.0.0.1, and refuses any POST whose
@@ -88,7 +90,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
 
 ## Commands
-- Build everything (needs SOLIDWORKS installed): `dotnet build FastenerStudio.sln`
+- Build everything (needs SOLIDWORKS and Inventor installed): `dotnet build FastenerStudio.sln`
 - Core tests: `dotnet test tests/FastenerStudio.Core.Tests`
 - Run the server for UI development: `dotnet run --project src/FastenerStudio.App` (Development profile,
   fixed port 5136, no browser), then `cd web && npm run dev` (Vite proxies `/api`).
@@ -108,6 +110,7 @@ FastenerStudio.sln
 src/FastenerStudio.App/            launcher + ASP.NET Core minimal API, embeds web/dist as wwwroot
 src/FastenerStudio.Core/           CAD-neutral: standards data, validation, recipes, drawings
 src/FastenerStudio.Cad.SolidWorks/ ICadAdapter for SOLIDWORKS (COM interop)
+src/FastenerStudio.Cad.Inventor/   ICadAdapter for Inventor (COM interop)
 tests/FastenerStudio.Core.Tests/   xUnit; standards tables + recipe snapshots checked against the VBA
 web/                               Vite + React + TypeScript
 docs/                              porting notes, decisions (docs/adr/)
@@ -235,8 +238,18 @@ reference/vba/                     original macros = the spec (read-only)
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
   Dassault's artwork: never copy them into the repo or the program.
+- **Stage 6, Inventor: built and API-verified 2026-12-17** (owner asked for it, with an Inventor look), not
+  yet checked by the owner. `FastenerStudio.Cad.Inventor`: fasteners, misc hardware and bearings as `.ipt`,
+  geometry self-check passing for every family, iProperties, materials, iMates, save and batch. Cosmetic
+  threads only (the API has no modelled thread, so the page doesn't offer it); no weldment profiles (tab
+  hidden); one material per part (nyloc insert). Details: `docs/inventor-porting-notes.md`.
+  - The page takes Inventor's dark look when Inventor is chosen (`web/src/inventor.css`, after the owner's
+    screenshot), with Inventor's icons read from the install (`InventorIcons`; asked for by the SOLIDWORKS
+    names, so add new icons to its table). Choosing the other CAD system starts the pages afresh.
+  - Anything CAD-specific in the page comes from `useCad()` (name, capabilities), never a fixed string.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
 - `docs/vba-porting-notes.md` - what each macro does, hard-won SOLIDWORKS API lessons, naming rules.
+- `docs/inventor-porting-notes.md` - Inventor API lessons and how it differs.
 - `reference/vba/` - the macros (import-ready .bas modules + UserForm code). Treat as the spec.

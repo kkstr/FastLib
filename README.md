@@ -1,8 +1,8 @@
 # FastenerStudio
 
 Standard-part generator for CAD. A small Windows desktop program opens a page in your browser with a
-menu and a 2D technical drawing of the part, and builds native parts in your CAD system. SOLIDWORKS comes first, other CAD
-systems later.
+menu and a 2D technical drawing of the part, and builds native parts in your CAD system: SOLIDWORKS or Autodesk
+Inventor, chosen on the start screen. Siemens NX is to come.
 
 It replaces three working SOLIDWORKS VBA macros:
 
@@ -23,6 +23,9 @@ It replaces three working SOLIDWORKS VBA macros:
 - **Bearings (framework):** SKF and NSK pages for the four bearing types as simplified envelopes, with mate
   references, batch, and your own catalogue figures written as part properties. Balls, rollers and seals are
   not modelled yet.
+- **Inventor:** fasteners, misc hardware and bearings build as `.ipt` parts, in an Inventor-styled page.
+  Threads are cosmetic there and weldment profiles are SOLIDWORKS only
+  ([notes](docs/inventor-porting-notes.md)).
 - **Next:** see the build stages in [CLAUDE.md](CLAUDE.md).
 
 ## Running it
@@ -52,15 +55,15 @@ These files stay on your computer: they are not part of the program or this repo
 ```
 Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  FastenerStudio.exe (C# .NET 10)
                                                                               |
-                                 Core (CAD-neutral) --> recipe --> CAD adapter --> SOLIDWORKS (COM)
+                                 Core (CAD-neutral) --> recipe --> CAD adapter --> SOLIDWORKS / Inventor (COM)
 ```
 
 - **Core** holds the standards data and the rules, and produces a CAD-neutral *recipe* (in mm) plus
   the 2D drawing of the part, so both work without any CAD system connected.
 - **Adapters** turn a recipe into a native part for one CAD system.
-- **Web UI** shows a SOLIDWORKS-like ribbon, validation messages and the drawing sheet, with icons read from
-  the SOLIDWORKS installed on your PC (none are shipped here). All standards data comes from the
-  core.
+- **Web UI** shows a ribbon like the chosen CAD system's, validation messages and the drawing sheet, with
+  icons read from that system's install on your PC (none are shipped here). All standards data comes from
+  the core.
 
 ## Repository layout
 
@@ -69,6 +72,7 @@ Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  Fastene
 | `src/FastenerStudio.App` | Launcher and local web server (the exe) |
 | `src/FastenerStudio.Core` | CAD-neutral standards data, rules, recipes, drawings |
 | `src/FastenerStudio.Cad.SolidWorks` | SOLIDWORKS adapter |
+| `src/FastenerStudio.Cad.Inventor` | Inventor adapter |
 | `tests/` | Unit tests for the core |
 | `web/` | Browser UI (Vite + React + TypeScript) |
 | `docs/` | Porting notes and design decisions |
@@ -76,7 +80,7 @@ Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  Fastene
 
 ## Prerequisites (development)
 
-- Windows 10/11 with SOLIDWORKS installed (developed against SOLIDWORKS 2026)
+- Windows 10/11 with SOLIDWORKS and Inventor installed (developed against SOLIDWORKS 2026 and Inventor 2027)
 - .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`)
 - Node.js LTS (`winget install OpenJS.NodeJS.LTS`)
 
@@ -87,10 +91,10 @@ cd web && npm ci && npm run build
 ```
 
 If SOLIDWORKS is installed somewhere other than the default folder, pass
-`-p:SolidWorksApiDir="<install>\api\redist"` to `dotnet build`.
+`-p:SolidWorksApiDir="<install>\api\redist"` to `dotnet build`; for Inventor,
+`-p:InventorApiDir="<install>\Bin\Public Assemblies"`.
 
-The SOLIDWORKS interop DLLs are referenced from the local SOLIDWORKS install and are never committed
-to this repository.
+The CAD interop DLLs are referenced from the local installs and are never committed to this repository.
 
 ## Using the original macros
 

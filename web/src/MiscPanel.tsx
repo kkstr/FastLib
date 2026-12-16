@@ -6,6 +6,7 @@ import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { useLiveCheck } from './liveCheck'
+import { useCad } from './cad'
 import { MiscBatchPanel } from './MiscBatchPanel'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
@@ -32,6 +33,7 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<MiscRequest>(defaults)
   const panelRef = useRef<HTMLElement>(null)
+  const cad = useCad()
   const [result, setResult] = useState<BearingBuildResult | null>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
 
@@ -87,7 +89,7 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
 
   const panel = (
     <>
-      <PropertyHeader icon={icon} title={type.shortName} okTitle="Build in SOLIDWORKS" okDisabled={!canBuild} onOk={() => void build()} onReset={reset} />
+      <PropertyHeader icon={icon} title={type.shortName} okTitle={`Build in ${cad.name}`} okDisabled={!canBuild} onOk={() => void build()} onReset={reset} />
 
       {evaluation && (
         <DesignChecker
@@ -116,7 +118,9 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
           </select>
         </Field>
         {evaluation && evaluation.cadMaterial && (
-          <p className="hint">Built with the SOLIDWORKS material "{evaluation.cadMaterial}".</p>
+          <p className="hint">
+            {cad.id === 'solidworks' ? `Built with the SOLIDWORKS material "${evaluation.cadMaterial}".` : `Built with the nearest ${cad.name} material.`}
+          </p>
         )}
       </Group>
 
@@ -196,7 +200,7 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
   return (
     <Workspace panel={panel} panelRef={panelRef}>
       <Ribbon active={props.active}>
-        <RibbonGroup>
+        <RibbonGroup label="Hardware">
           {page.types.map((t) => (
             <RibbonButton
               key={t.id}

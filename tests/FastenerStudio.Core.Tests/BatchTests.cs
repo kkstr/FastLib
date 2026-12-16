@@ -57,6 +57,16 @@ public sealed class BatchTests : IDisposable
     }
 
     [Fact]
+    public void A_part_takes_the_other_cad_systems_extension_and_keeps_its_dotted_name()
+    {
+        var item = BatchItem.For(FastenerCatalog.Evaluate(new FastenerRequest("iso4017", "M10", ThreadMode: ThreadMode.Cosmetic)));
+
+        Assert.Equal("ISO4017_M10x1.5x40_8.8.ipt", item.WithExtension(".ipt").FileName);
+        Assert.Equal("ISO4017_M10x1.5x40_8.8.SLDPRT", item.FileName);
+        Assert.Equal("", (item with { FileName = "" }).WithExtension(".ipt").FileName);
+    }
+
+    [Fact]
     public void Plan_is_every_size_and_standard_length_with_the_given_settings()
     {
         var items = BatchPlanner.Plan(Request("iso4017", "M5", "M6"));

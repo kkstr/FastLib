@@ -8,6 +8,9 @@ export type CadStatus = {
   message: string
 }
 
+/** A CAD system the program has an adapter for. */
+export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean }
+
 export type CheckResult = { name: string; expected: string; actual: string; pass: boolean }
 
 export type BuildResult = { document: string; checks: CheckResult[]; warnings: string[] }
@@ -253,10 +256,16 @@ export type Checked<E> = { evaluation: E; sheet: DrawingSheet | null }
 
 export class ApiError extends Error {}
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+// Which CAD system requests are about: set when one is chosen on the start screen.
+let cad = 'solidworks'
+export const setApiCad = (id: string) => {
+  cad = id
+}
+
+async function call<T>(path: string, init?: RequestInit, system = cad): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, init)
+    response = await fetch(path, { ...init, headers: { ...init?.headers, 'X-Cad': system } })
   } catch {
     throw new ApiError('The FastenerStudio program is not running. Start it and reload this page.')
   }
@@ -274,7 +283,9 @@ const post = (body?: unknown): RequestInit => ({
 })
 
 export const api = {
+  systems: () => call<CadSystem[]>('/api/cad/systems'),
   status: () => call<CadStatus>('/api/cad/status'),
+  statusOf: (system: string) => call<CadStatus>('/api/cad/status', undefined, system),
   connect: () => call<CadStatus>('/api/cad/connect', post()),
   testCylinder: (diameterMm: number, lengthMm: number) =>
     call<BuildResult>('/api/cad/test-cylinder', post({ diameterMm, lengthMm })),

@@ -15,6 +15,7 @@ import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { useLiveCheck } from './liveCheck'
+import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
@@ -43,6 +44,7 @@ export function BearingPanel(props: {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<BearingRequest>(() => defaults(supplier))
   const panelRef = useRef<HTMLElement>(null)
+  const cad = useCad()
   const [result, setResult] = useState<BearingBuildResult | null>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
   const [dataError, setDataError] = useState<string | null>(null)
@@ -123,7 +125,7 @@ export function BearingPanel(props: {
       <PropertyHeader
         icon="CW_BEARING_CONNECTION"
         title={`${page.name} Bearing`}
-        okTitle="Build in SOLIDWORKS"
+        okTitle={`Build in ${cad.name}`}
         okDisabled={!canBuild}
         onOk={() => void build()}
         onReset={reset}
@@ -240,13 +242,13 @@ export function BearingPanel(props: {
   return (
     <Workspace panel={panel} panelRef={panelRef}>
       <Ribbon active={props.active}>
-        <RibbonGroup>
+        <RibbonGroup label="Bearing">
           {page.types.map((t) => (
             <RibbonButton key={t.id} icon="CW_BEARING_CONNECTION" label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => choose(t.id)} />
           ))}
         </RibbonGroup>
         {type.closures.length > 1 && (
-          <RibbonGroup>
+          <RibbonGroup label="Seals">
             <RibbonStack
               commands={type.closures.map((c) => ({
                 key: c.id, icon: 'ASSEMBLY_MATE_CONCENTRIC', label: c.label, pressed: c.id === request.closure, onClick: () => update({ closure: c.id }),

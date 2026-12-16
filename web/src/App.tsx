@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { api, type BuildResult, type CadStatus } from './api'
+import { Fragment, useEffect, useState, type FormEvent } from 'react'
+import { api, setApiCad, type BuildResult, type CadStatus, type CadSystem } from './api'
 import { BearingPanel } from './BearingPanel'
 import { useBatch } from './batch'
+import { CadContext, SOLIDWORKS, useCad } from './cad'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
@@ -44,6 +45,8 @@ export default function App() {
   const [opened, setOpened] = useState<Tab[]>([tab])
   const [diagnostics, setDiagnostics] = useState(false)
   const [splash, setSplash] = useState(true)
+  const [cad, setCad] = useState<CadSystem>(SOLIDWORKS)
+  const [systems, setSystems] = useState<CadSystem[]>([SOLIDWORKS])
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   const show = (next: Tab) => {
@@ -51,6 +54,23 @@ export default function App() {
     setOpened((tabs) => (tabs.includes(next) ? tabs : [...tabs, next]))
     location.hash = next
   }
+
+  useEffect(() => {
+    api.systems().then(setSystems, () => {}) // the status bar says when the program isn't running
+  }, [])
+
+  // Each CAD system builds its own documents, so choosing another one starts the pages afresh.
+  const choose = (system: CadSystem) => {
+    setSplash(false)
+    if (system.id === cad.id) return
+    setApiCad(system.id)
+    setCad(system)
+    setStatus(null)
+    const next = tab === 'profiles' && !system.profiles ? 'bolts' : tab
+    setTab(next)
+    setOpened([next])
+  }
+  const tabs = TABS.filter((t) => t.id !== 'profiles' || cad.profiles)
 
   // Poll the CAD status (SOLIDWORKS can be started or closed outside this app): one question at a time,
   // and none while the page is hidden.
@@ -81,7 +101,7 @@ export default function App() {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', poll)
     }
-  }, [])
+  }, [cad.id])
 
   const connect = async () => {
     setBusy('connect')
@@ -100,20 +120,30 @@ export default function App() {
 
   // The splash screen lies over the app, so going back to it loses nothing that was set up.
   return (
-    <>
-      {splash && <Splash status={statusError ?? status?.message ?? 'Checking…'} connected={connected && !statusError} onChoose={() => setSplash(false)} />}
-      <div className="app" inert={splash}>
+    <CadContext value={cad}>
+      {splash && <Splash systems={systems} current={cad.id} onChoose={choose} />}
+      <div className="app" data-cad={cad.id} inert={splash}>
         <header className="title-bar">
-          <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
+          {cad.id === 'solidworks'
+            ? <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
+            : <img className="icon" src={`/api/cad/logo/${cad.id}`} width={22} height={22} alt="" />}
+          {/* Inventor's quick access buttons, beside the application button */}
+          {cad.id === 'inventor' && (
+            <span className="quick-access">
+              <button type="button" title="Start screen" onClick={() => setSplash(true)}><Icon name="TASKPANE_HOME_TAB" size={16} /></button>
+              <button type="button" title="Print the drawing" onClick={() => window.print()}><Icon name="STANDARD_PRINT" size={16} /></button>
+            </span>
+          )}
           <h1>FastenerStudio</h1>
+          {cad.id === 'inventor' && <span>for Autodesk Inventor {status?.version}</span>}
           <span>{TABS.find((t) => t.id === tab)!.label}</span>
         </header>
 
         <div className="command-manager">
           <div className="ribbon" role="toolbar" aria-label="Commands">
             <div className="ribbon-page" ref={setSlot} />
-            <RibbonGroup>
-              <RibbonButton icon="STANDARD_REBUILD" label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : 'Connect SOLIDWORKS'} disabled={busy !== null || connected} onClick={() => void connect()} />
+            <RibbonGroup label="Manage">
+              <RibbonButton icon="STANDARD_REBUILD" label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : `Connect ${cad.name}`} disabled={busy !== null || connected} onClick={() => void connect()} />
               <RibbonStack commands={[
                 { key: 'splash', icon: 'TASKPANE_HOME_TAB', label: 'Start Screen', title: 'Back to the start screen', onClick: () => setSplash(true) },
                 { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) },
@@ -121,7 +151,9 @@ export default function App() {
             </RibbonGroup>
           </div>
           <nav className="tabs" aria-label="Part families">
-            {TABS.map((t) => (
+            {/* Inventor's File tab leads back to the start screen */}
+            {cad.id === 'inventor' && <button type="button" className="file-tab" onClick={() => setSplash(true)}>File</button>}
+            {tabs.map((t) => (
               <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
                 {t.label}
               </button>
@@ -131,6 +163,7 @@ export default function App() {
 
         <main>
           <RibbonSlot value={slot}>
+            <Fragment key={cad.id}>
             {FASTENER_TABS.map(
               (f) =>
                 opened.includes(f.id) && (
@@ -157,6 +190,7 @@ export default function App() {
                   </div>
                 ),
             )}
+            </Fragment>
           </RibbonSlot>
           {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}
         </main>
@@ -165,14 +199,14 @@ export default function App() {
           <span className={`lamp ${statusError ? 'bad' : connected ? 'ok' : ''}`} />
           <span role="status">
             {statusError ?? status?.message ?? 'Checking…'}
-            {busy === 'connect' && ' Starting SOLIDWORKS can take a minute.'}
+            {busy === 'connect' && ` Starting ${cad.name} can take a minute.`}
           </span>
           <span className="spacer" />
           <span>{busy === 'build' ? 'Building…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
-          <span>MMGS</span>
+          <span>{cad.id === 'inventor' ? 'mm' : 'MMGS'}</span>
         </footer>
       </div>
-    </>
+    </CadContext>
   )
 }
 
@@ -181,6 +215,7 @@ function TestCylinder(props: {
   busy: Busy
   setBusy: (b: Busy) => void
 }) {
+  const cad = useCad()
   const [diameter, setDiameter] = useState('20')
   const [length, setLength] = useState('50')
   const [result, setResult] = useState<BuildResult | null>(null)
@@ -216,7 +251,7 @@ function TestCylinder(props: {
           <input type="number" step="any" value={length} onChange={(e) => setLength(e.target.value)} required />
         </label>
         <button type="submit" className="primary" disabled={!props.connected || props.busy !== null}>
-          {props.busy === 'build' ? 'Building…' : 'Build in SOLIDWORKS'}
+          {props.busy === 'build' ? 'Building…' : `Build in ${cad.name}`}
         </button>
       </form>
 

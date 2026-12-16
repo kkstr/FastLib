@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { useCad } from './cad'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
 /** Scrolls the PropertyManager to the Save or Batch box, opens it and, for Save, presses its button. */
@@ -23,12 +24,13 @@ export function CommandButtons(props: {
   onBuild: () => void
   onReset: () => void
 }) {
+  const cad = useCad()
   return (
-    <RibbonGroup>
+    <RibbonGroup label="Create">
       <RibbonButton
         icon="FEATURES_EXTRUDE_BOSS"
         label={props.building ? 'Building…' : 'Build Part'}
-        title="Build a new, unsaved part in SOLIDWORKS"
+        title={`Build a new, unsaved part in ${cad.name}`}
         disabled={!props.canBuild}
         onClick={props.onBuild}
       />

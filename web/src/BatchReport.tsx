@@ -30,13 +30,13 @@ export function BatchReport({ batch }: { batch: Batch }) {
       </p>
       <progress max={progress.total} value={progress.done} />
       <p>
-        Created {c.created} · Replaced {c.replaced} · Skipped (already there) {c.skipped} · Read-only {c.readOnly} · Open in SOLIDWORKS {c.inUse} · Not valid{' '}
+        Created {c.created} · Replaced {c.replaced} · Skipped (already there) {c.skipped} · Read-only {c.readOnly} · Open in CAD {c.inUse} · Not valid{' '}
         {c.invalid} · Failed {c.failed}
       </p>
       {running && (
         <>
           <button type="button" onClick={cancel}>Cancel after this part</button>
-          <span className="hint"> Leave SOLIDWORKS alone while it runs.</span>
+          <span className="hint"> Leave the CAD system alone while it runs.</span>
         </>
       )}
       {batch.error && <p className="status bad" role="alert">{batch.error}</p>}
