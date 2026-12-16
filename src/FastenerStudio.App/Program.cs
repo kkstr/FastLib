@@ -63,7 +63,7 @@ api.MapPost("/cad/test-cylinder", async (CylinderRequest request, CadWorker cad)
     }
     catch (CadException ex)
     {
-        return CadProblem(ex);
+        return ApiSupport.CadProblem(ex);
     }
 });
 
@@ -79,7 +79,7 @@ api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, UserSettings
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["fileName"] = ["Not a valid part file name."] });
     }
 
-    var folder = CleanFolder(request.Folder);
+    var folder = ApiSupport.CleanFolder(request.Folder);
     if (folder is null)
     {
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["Enter the full path of an existing folder, e.g. C:\\Fasteners"] });
@@ -155,7 +155,7 @@ api.MapPost("/fasteners/build", async (FastenerRequest request, CadWorker cad) =
     }
     catch (CadException ex)
     {
-        return CadProblem(ex);
+        return ApiSupport.CadProblem(ex);
     }
 });
 
@@ -164,45 +164,28 @@ api.MapPost("/fasteners/build", async (FastenerRequest request, CadWorker cad) =
 api.MapPost("/batch/plan", (BatchPlanRequest request) =>
 {
     var items = BatchPlanner.Plan(request.Batch);
-    var folder = CleanFolder(request.Folder);
+    var folder = ApiSupport.CleanFolder(request.Folder);
     var state = folder is not null && Directory.Exists(folder) ? BatchPlanner.Inspect(items, folder) : null;
     return Results.Ok(new
     {
         total = items.Count,
-        valid = items.Count(i => i.Evaluation.IsValid),
-        invalid = items.Where(i => !i.Evaluation.IsValid)
-            .Select(i => new { i.Label, message = string.Join(" ", i.Evaluation.Problems) }),
+        valid = items.Count(i => i.IsValid),
+        invalid = items.Where(i => !i.IsValid)
+            .Select(i => new { i.Label, message = string.Join(" ", i.Problems) }),
         folder = state,
     });
 });
 
 api.MapPost("/batch/start", async (BatchStartRequest request, CadWorker cad, BatchService batch, UserSettingsStore store) =>
 {
-    var folder = CleanFolder(request.Folder);
-    if (folder is null || !Directory.Exists(folder))
+    var folder = ApiSupport.CleanFolder(request.Folder);
+    var (started, problem) = await ApiSupport.StartBatch(cad, batch, BatchPlanner.Plan(request.Batch), folder, request.ReplaceExisting);
+    if (started)
     {
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["Enter the full path of an existing folder, e.g. C:\\Fasteners"] });
+        store.Save(store.Load() with { BatchFolder = folder });
     }
 
-    var items = BatchPlanner.Plan(request.Batch);
-    if (items.Count == 0)
-    {
-        return Results.ValidationProblem(new Dictionary<string, string[]> { ["batch"] = ["There is nothing to build."] });
-    }
-
-    var status = await cad.Invoke(a => a.GetStatus());
-    if (!status.IsConnected)
-    {
-        return Results.Problem(title: "Not connected", detail: status.Message, statusCode: StatusCodes.Status409Conflict);
-    }
-
-    if (!batch.TryStart(new BatchJob(items, folder, request.ReplaceExisting)))
-    {
-        return Results.Problem(title: "A batch is already running", statusCode: StatusCodes.Status409Conflict);
-    }
-
-    store.Save(store.Load() with { BatchFolder = folder });
-    return Results.Ok(new { progress = batch.Progress });
+    return problem ?? Results.Ok(new { progress = batch.Progress });
 });
 
 api.MapGet("/batch", (BatchService batch) => new { progress = batch.Progress });
@@ -212,6 +195,8 @@ api.MapPost("/batch/cancel", (BatchService batch) =>
     batch.Cancel();
     return new { progress = batch.Progress };
 });
+
+api.MapProfiles();
 
 api.MapFallback(() => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles });
@@ -236,20 +221,8 @@ static async Task<IResult> CadCall<T>(CadWorker cad, Func<ICadAdapter, T> call)
     }
     catch (CadException ex)
     {
-        return CadProblem(ex);
+        return ApiSupport.CadProblem(ex);
     }
-}
-
-static IResult CadProblem(CadException ex) => Results.Problem(
-    title: string.IsNullOrEmpty(ex.Step) ? "CAD operation failed" : $"CAD operation failed at: {ex.Step}",
-    detail: ex.Message,
-    statusCode: StatusCodes.Status502BadGateway);
-
-// A full folder path as typed or pasted (quotes and all), or null.
-static string? CleanFolder(string? text)
-{
-    var folder = text?.Trim().Trim('"') ?? "";
-    return folder.Length > 0 && Path.IsPathFullyQualified(folder) ? folder : null;
 }
 
 static object Summary(FastenerEvaluation e) => new

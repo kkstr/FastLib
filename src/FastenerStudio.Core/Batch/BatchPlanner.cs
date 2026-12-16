@@ -10,10 +10,6 @@ namespace FastenerStudio.Core.Batch;
 /// <param name="ToSize">Last size, or null for the largest.</param>
 public sealed record BatchRequest(FastenerRequest Template, bool IncludeFine = false, string? FromSize = null, string? ToSize = null);
 
-/// <summary>One part of a batch.</summary>
-/// <param name="Label">The file name, or size and length when there is no name.</param>
-public sealed record BatchItem(string Label, FastenerEvaluation Evaluation);
-
 /// <summary>What a batch would do in the output folder.</summary>
 /// <param name="New">Valid parts with no file yet.</param>
 /// <param name="Replaceable">Valid parts whose file exists and can be replaced.</param>
@@ -55,9 +51,9 @@ public static class BatchPlanner
                     var evaluation = FastenerCatalog.Evaluate(
                         request.Template with { Size = size.Label, Pitch = pitch, Length = length, Dimensions = null });
                     var label = evaluation.FileStem.Length > 0
-                        ? evaluation.FileStem + ".SLDPRT"
+                        ? null // the file name
                         : length is { } l ? $"{size.Label} x {HexFasteners.FmtLen(l)}" : size.Label;
-                    items.Add(new BatchItem(label, evaluation));
+                    items.Add(BatchItem.For(evaluation, label));
                 }
             }
         }
@@ -73,10 +69,10 @@ public static class BatchPlanner
         var added = 0;
         var replaceable = 0;
         var readOnly = 0;
-        foreach (var item in items.Where(i => i.Evaluation.FileStem.Length > 0))
+        foreach (var item in items.Where(i => i.FileName.Length > 0))
         {
             var file = new FileInfo(BatchRunner.PathFor(folder, item));
-            var valid = item.Evaluation.IsValid;
+            var valid = item.IsValid;
             if (!file.Exists)
             {
                 added += valid ? 1 : 0;

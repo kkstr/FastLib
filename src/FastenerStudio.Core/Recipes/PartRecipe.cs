@@ -21,6 +21,9 @@ public sealed record PartRecipe(
     /// (it is still unsaved). Null = leave the CAD system's own name.</summary>
     public string? FileStem { get; init; }
 
+    /// <summary>For a sketch-only part (a weldment profile): what the sketch should measure.</summary>
+    public ExpectedSketch? ExpectedSketch { get; init; }
+
     /// <summary>Structural problems that would make any CAD build fail. Empty when valid.</summary>
     public IReadOnlyList<string> Validate()
     {
