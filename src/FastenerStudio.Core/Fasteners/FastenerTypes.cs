@@ -31,6 +31,9 @@ public enum FastenerFamily
 
     /// <summary>Nylon insert lock nut (ISO 7040, fine 10512).</summary>
     NylocNut,
+
+    /// <summary>Parallel dowel pins (ISO 2338, hardened ISO 8734).</summary>
+    DowelPin,
 }
 
 /// <summary>The end of a set screw.</summary>
@@ -90,21 +93,26 @@ public sealed record FastenerType(
 
     public bool IsSetScrew => Family == FastenerFamily.SetScrew;
 
+    public bool IsPin => Family == FastenerFamily.DowelPin;
+
+    /// <summary>Largest size made (ISO 8734 stops at 20).</summary>
+    public double MaxDiameter { get; init; } = double.PositiveInfinity;
+
     /// <summary>Set screws only.</summary>
     public SetPoint Point { get; init; }
 
     /// <summary>Screws with a hex socket in the head.</summary>
     public bool IsSocketScrew => Family is FastenerFamily.SocketHead or FastenerFamily.Countersunk or FastenerFamily.ButtonHead;
 
-    /// <summary>Washers have no thread, pitch or hand.</summary>
-    public bool HasThread => !IsWasher;
+    /// <summary>Washers and pins have no thread, pitch or hand.</summary>
+    public bool HasThread => !IsWasher && !IsPin;
 
-    /// <summary>Screws and bolts have a length; nuts don't.</summary>
+    /// <summary>Screws, bolts and pins have a length; nuts and washers don't.</summary>
     public bool NeedsLength => !IsNut && !IsWasher;
 
     /// <summary>Which options the UI offers: tip, head (chamfers), headFinish (socket head), nutChamfer,
     /// countersink, washerFace.</summary>
-    public IReadOnlyList<string> OptionFlags => IsWasher || IsSetScrew ? []
+    public IReadOnlyList<string> OptionFlags => IsWasher || IsSetScrew || IsPin ? []
         : IsNut ? (WasherFaceOffered ? ["nutChamfer", "countersink", "washerFace"] : ["nutChamfer", "countersink"])
         : Family == FastenerFamily.SocketHead ? ["tip", "headFinish"]
         : IsSocketScrew ? ["tip"]
@@ -129,6 +137,8 @@ public static class FastenerTypes
     private static readonly string[] SocketGrades = ["8.8", "10.9", "12.9", "A2-70", "A4-70"];
     private static readonly string[] SetGrades = ["45H", "A1-12H", "A2-21H", "A4-21H"];
     private static readonly string[] NylocGrades = ["5", "8", "10", "A2-70", "A4-70"];
+    private static readonly string[] PinGrades = ["St", "A1"];
+    private static readonly string[] HardPinGrades = ["A-St", "B-St", "C1"];
 
     // ISO 4162 (FLB_S / FLB_K / FLB_DC / FLB_C in the macro): s, k, dc, c
     private static readonly Dictionary<string, HeadData> FlangeBolt = new(StringComparer.OrdinalIgnoreCase)
@@ -194,13 +204,19 @@ public static class FastenerTypes
             FastenerFamily.SetScrew, SetGrades, "45H", PartiallyThreaded: false) { Point = SetPoint.Cup },
         new("iso7040", "Nylon insert lock nut", "NYLON INSERT LOCK NUT", "ISO 7040", "ISO 10512",
             FastenerFamily.NylocNut, NylocGrades, "8", PartiallyThreaded: false),
+        new("iso2338", "Dowel pin", "DOWEL PIN", "ISO 2338", null,
+            FastenerFamily.DowelPin, PinGrades, "St", PartiallyThreaded: false),
+        new("iso8734", "Dowel pin, hardened", "DOWEL PIN HARDENED", "ISO 8734", null,
+            FastenerFamily.DowelPin, HardPinGrades, "A-St", PartiallyThreaded: false) { MaxDiameter = 20 },
     ];
 
     public static FastenerType? Find(string id) =>
         All.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
 
     public static IReadOnlyList<MetricSize> SizesFor(FastenerType type) =>
-        [.. MetricData.Sizes.Where(s => s.D >= type.MinDiameter && Covers(type, s))];
+        type.IsPin
+            ? [.. MetricData.PinSizes.Where(s => s.D <= type.MaxDiameter)]
+            : [.. MetricData.Sizes.Where(s => s.D >= type.MinDiameter && Covers(type, s))];
 
     private static bool Covers(FastenerType type, MetricSize size) =>
         type.IsNut ? Nut(type, size) is not null

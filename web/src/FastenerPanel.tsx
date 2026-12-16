@@ -114,7 +114,9 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
 
   const changeType = (typeId: string) => {
     const next = types.find((t) => t.id === typeId)
-    const size = next && !next.sizes.includes(request.size) ? next.sizes[0] : request.size
+    // Pins are sized "10", screws "M10": keep the same diameter when switching between them.
+    const other = request.size.startsWith('M') ? request.size.slice(1) : `M${request.size}`
+    const size = !next || next.sizes.includes(request.size) ? request.size : next.sizes.includes(other) ? other : next.sizes[0]
     update({ typeId, size, grade: undefined, length: undefined, pitch: undefined, dimensions: undefined })
   }
 
@@ -157,7 +159,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
 
   return (
     <section aria-labelledby="fastener-heading">
-      <h2 id="fastener-heading">Screws, bolts, nuts and washers</h2>
+      <h2 id="fastener-heading">Screws, bolts, nuts, washers and pins</h2>
       <div className="split">
       <div>
 

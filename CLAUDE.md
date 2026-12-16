@@ -134,8 +134,11 @@ reference/vba/                     original macros = the spec (read-only)
     `SetScrewRecipe`. As in the macro: point at z = 0, socket end at z = -L. Owner-checked, merged (PR #12).
   - **Nyloc nut ISO 7040 (fine 10512)**: built and API-verified 2026-12-16 (two bodies; exact volume with
     chamfers off). The insert is a separate blue body; **its Nylon 6/10 material does not apply over the
-    API** (see porting notes), the build warns. Core: in `HexNuts` / `NutRecipe`. Waiting for the owner's check.
-  - Next family: dowel pins (ISO 2338 / 8734), the last of the fasteners.
+    API** (see porting notes), the build warns. Core: in `HexNuts` / `NutRecipe`. Merged (PR #13).
+  - **Dowel pins ISO 2338 / 8734** (hardened stops at 20): built and API-verified 2026-12-16 (exact volume;
+    2 to 30). Sizes are plain diameters ("6"), no thread; the mate reference is the cylinder only.
+    Core: `Pins`, `PinRecipe`. Waiting for the owner's check. **This is the last fastener family.**
+- Next: stage 4 (batch).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
