@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FastenerStudio.Core;
@@ -24,29 +25,86 @@ public sealed class SolidWorksAdapter : ICadAdapter
     private const double PointMatchMetres = 1e-9;
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(3);
 
-    private ISldWorks? _app;
-
-    // Documents built in this session, by title: only these can be saved or meshed.
-    private readonly Dictionary<string, ModelDoc2> _built = new(StringComparer.OrdinalIgnoreCase);
+    // Documents this adapter built, so only these can be saved or meshed. Keyed by SOLIDWORKS process
+    // and title (titles like "Part1" repeat in a new session). Deliberately no COM references are held
+    // between calls: an outside reference stops SOLIDWORKS from closing cleanly.
+    private readonly HashSet<(int ProcessId, string Title)> _built = [];
 
     public string Name => "SOLIDWORKS";
 
     public CadConnectionInfo GetStatus()
     {
-        var app = Attach(startIfNotRunning: false);
-        return app is null
-            ? new CadConnectionInfo(false, Name, null, "SOLIDWORKS is not running.")
-            : Connected(app);
+        try
+        {
+            return Session("status", () =>
+            {
+                var app = Attach(startIfNotRunning: false);
+                return app is null ? NotRunning(NotRunningMessage()) : Connected(app);
+            });
+        }
+        catch (CadException ex)
+        {
+            return NotRunning(ex.Message); // e.g. SOLIDWORKS closing while we asked
+        }
     }
 
-    public CadConnectionInfo Connect()
+    public CadConnectionInfo Connect() => Session("connect", () =>
     {
         var app = Attach(startIfNotRunning: true)
             ?? throw new CadException("connect", "SOLIDWORKS did not start.");
         return Connected(app);
+    });
+
+    public CadBuildResult Build(PartRecipe recipe) => Session("build", () => BuildInSession(recipe));
+
+    public CadSaveResult Save(string documentTitle, string path, bool overwrite) =>
+        Session("save", () => SaveInSession(documentTitle, path, overwrite));
+
+    public PreviewMesh GetMesh(string documentTitle) => Session("mesh", () => MeshInSession(documentTitle));
+
+    private CadConnectionInfo NotRunning(string message) => new(false, Name, null, message);
+
+    /// <summary>
+    /// Runs one operation and then drops every COM reference it created. The work must return plain data
+    /// only. COM failures (including SOLIDWORKS being closed part way) become <see cref="CadException"/>.
+    /// </summary>
+    private static T Session<T>(string step, Func<T> work)
+    {
+        try
+        {
+            return work();
+        }
+        catch (COMException ex)
+        {
+            throw new CadException(step, Explain(ex), ex);
+        }
+        catch (InvalidComObjectException ex)
+        {
+            throw new CadException(step, ClosedMessage, ex);
+        }
+        finally
+        {
+            ReleaseComReferences();
+        }
     }
 
-    public CadBuildResult Build(PartRecipe recipe)
+    private const string ClosedMessage = "SOLIDWORKS was closed or stopped responding.";
+
+    private static string Explain(COMException ex) => unchecked((uint)ex.HResult) switch
+    {
+        0x80010108 or 0x80010007 or 0x80010012 or 0x800706BA or 0x800706BE => ClosedMessage,
+        _ => $"SOLIDWORKS reported an error: {ex.Message}",
+    };
+
+    /// <summary>Runtime callable wrappers are only released when collected.</summary>
+    private static void ReleaseComReferences()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+    }
+
+    private CadBuildResult BuildInSession(PartRecipe recipe)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         var problems = recipe.Validate();
@@ -120,16 +178,16 @@ public sealed class SolidWorksAdapter : ICadAdapter
             }
 
             var title = model.GetTitle();
-            _built[title] = model;
+            _built.Add((app.GetProcessID(), title));
             return new CadBuildResult(title, measured, warnings, FeatureTree(model));
         }
         catch (COMException ex)
         {
-            throw new CadException(step, $"SOLIDWORKS reported an error: {ex.Message}", ex);
+            throw new CadException(step, Explain(ex), ex);
         }
     }
 
-    public CadSaveResult Save(string documentTitle, string path, bool overwrite)
+    private CadSaveResult SaveInSession(string documentTitle, string path, bool overwrite)
     {
         var app = Attach(startIfNotRunning: false);
         if (app is null)
@@ -137,7 +195,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
             return new(CadSaveStatus.Failed, "SOLIDWORKS is not running.");
         }
 
-        if (!TryGetBuilt(documentTitle, out var model))
+        if (FindBuilt(app, documentTitle) is not { } model)
         {
             return new(CadSaveStatus.NotFound, $"'{documentTitle}' is no longer open in SOLIDWORKS.");
         }
@@ -185,9 +243,10 @@ public sealed class SolidWorksAdapter : ICadAdapter
                 $"\"SW-Material@{fileName}\"", (int)swCustomPropertyAddOption_e.swCustomPropertyReplaceValue);
             model.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref errors, ref saveWarnings);
 
-            _built.Remove(documentTitle);
+            var processId = app.GetProcessID();
+            _built.Remove((processId, documentTitle));
             var title = model.GetTitle();
-            _built[title] = model;
+            _built.Add((processId, title));
             return new(CadSaveStatus.Saved, $"Saved {fullPath}", fullPath, title);
         }
         catch (COMException ex)
@@ -196,15 +255,16 @@ public sealed class SolidWorksAdapter : ICadAdapter
         }
     }
 
-    public PreviewMesh GetMesh(string documentTitle)
+    private PreviewMesh MeshInSession(string documentTitle)
     {
-        if (!TryGetBuilt(documentTitle, out var model) || model is not PartDoc part)
+        var app = Attach(startIfNotRunning: false);
+        if (app is null || FindBuilt(app, documentTitle) is not { } model || model is not PartDoc)
         {
             throw new CadException("mesh", $"'{documentTitle}' is no longer open in SOLIDWORKS.");
         }
 
         var positions = new List<float>();
-        foreach (var face in SolidFaces(part as ModelDoc2 ?? model))
+        foreach (var face in SolidFaces(model))
         {
             if (face.GetTessTriangles(true) is float[] triangles)
             {
@@ -218,63 +278,87 @@ public sealed class SolidWorksAdapter : ICadAdapter
         return new PreviewMesh([.. positions], [.. Enumerable.Range(0, positions.Count / 3)], Approximate: false);
     }
 
-    private bool TryGetBuilt(string title, out ModelDoc2 model)
-    {
-        if (_built.TryGetValue(title, out model!))
-        {
-            try
-            {
-                _ = model.GetTitle(); // throws if the document was closed
-                return true;
-            }
-            catch (COMException)
-            {
-            }
-            catch (InvalidComObjectException)
-            {
-            }
+    /// <summary>The open document this adapter built with that title, or null if it has been closed.</summary>
+    private ModelDoc2? FindBuilt(ISldWorks app, string title) =>
+        _built.Contains((app.GetProcessID(), title)) && app.GetDocuments() is object[] documents
+            ? documents.OfType<ModelDoc2>().FirstOrDefault(d => d.GetTitle() == title)
+            : null;
 
-            _built.Remove(title);
+    private static ISldWorks? Attach(bool startIfNotRunning)
+    {
+        var app = FindOpenInstance();
+        if (!startIfNotRunning)
+        {
+            return app;
         }
 
-        return false;
-    }
-
-    private ISldWorks? Attach(bool startIfNotRunning)
-    {
-        if (_app is not null && IsAlive(_app))
-        {
-            return _app;
-        }
-
-        _app = null;
-        var instance = ComInterop.GetActiveObject(ProgId);
-        if (instance is null && startIfNotRunning)
+        if (app is null)
         {
             var type = Type.GetTypeFromProgID(ProgId)
                 ?? throw new CadException("connect", "SOLIDWORKS is not installed (SldWorks.Application is not registered).");
-            instance = Activator.CreateInstance(type);
-            if (instance is ISldWorks starting)
+            app = Activator.CreateInstance(type) as ISldWorks;
+            if (app is null)
             {
-                starting.Visible = true;
-                WaitForStartup(starting);
+                return null;
+            }
+
+            app.Visible = true;
+            WaitForStartup(app);
+            if (!HasWindow(app.GetProcessID()))
+            {
+                throw new CadException("connect", HiddenProcessMessage);
             }
         }
 
-        if (instance is not ISldWorks app)
-        {
-            return null;
-        }
-
-        if (startIfNotRunning)
-        {
-            app.Visible = true;
-            app.UserControl = true; // keep SOLIDWORKS open when this app exits
-        }
-
-        _app = app;
+        app.Visible = true;
+        app.UserControl = true; // keep SOLIDWORKS open when this app exits
         return app;
     }
+
+    /// <summary>
+    /// A SOLIDWORKS the user can see. A crashed or half-closed one can stay running without a window and
+    /// still answer COM calls, so parts would be built where nobody can see them: never attach to those.
+    /// </summary>
+    private static ISldWorks? FindOpenInstance()
+    {
+        foreach (var (id, hasWindow) in SolidWorksProcesses())
+        {
+            if (hasWindow && ComInterop.GetRunningObject($"SolidWorks_PID_{id}") is ISldWorks app && IsAlive(app))
+            {
+                return app;
+            }
+        }
+
+        return ComInterop.GetActiveObject(ProgId) is ISldWorks active && IsAlive(active) && HasWindow(active.GetProcessID())
+            ? active
+            : null;
+    }
+
+    private static bool HasWindow(int processId) => SolidWorksProcesses().Any(p => p.Id == processId && p.HasWindow);
+
+    private static List<(int Id, bool HasWindow)> SolidWorksProcesses()
+    {
+        var processes = Process.GetProcessesByName("SLDWORKS");
+        try
+        {
+            var shown = ComInterop.ProcessesWithTitledWindows();
+            return [.. processes.Select(p => (p.Id, shown.Contains(p.Id)))];
+        }
+        finally
+        {
+            foreach (var process in processes)
+            {
+                process.Dispose();
+            }
+        }
+    }
+
+    private static string NotRunningMessage() =>
+        SolidWorksProcesses().Any(p => !p.HasWindow) ? HiddenProcessMessage : "SOLIDWORKS is not running.";
+
+    private const string HiddenProcessMessage =
+        "SOLIDWORKS is not open, but a hidden SLDWORKS process is still running (often after a crash). " +
+        "If you have closed SOLIDWORKS, end it in Task Manager.";
 
     /// <summary>
     /// A freshly started SOLIDWORKS answers calls before it has finished loading, and until then it is not

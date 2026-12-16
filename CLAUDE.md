@@ -76,6 +76,8 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
 - 2026-12-16: Fastener geometry convention (same as the macro): axis = model Z, seating face under the
   head at z = 0, head to +Z, shank to -Z. Hex corner on +X.
 - 2026-12-16: Each build returns its feature tree, so the build order can be checked without SOLIDWORKS.
+- 2026-12-16: The SOLIDWORKS adapter holds **no COM references between calls** and attaches only to a
+  SOLIDWORKS with a visible titled window (a crashed hidden instance was receiving builds).
 - 2026-12-16: All CAD calls go through `CadWorker`: one dedicated STA thread, one call at a time.
 - 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
@@ -111,7 +113,7 @@ reference/vba/                     original macros = the spec (read-only)
   - **Hex head screws/bolts (ISO 4017/4014/4018/4016, fine 8676/8765): done, owner-verified 2026-12-16.**
   - **Hex flange bolt ISO 4162 (M5-M16)**: done, merged (PR #7).
   - **Nuts ISO 4032/4035/4033/4034 (fine 8673/8675/8674), flange nut 4161**: built and API-verified
-    2026-12-16 (exact volume plain M10; modelled, cosmetic, washer face, flange, fine), awaiting owner check.
+    2026-12-16 (exact volume plain M10; modelled, cosmetic, washer face, flange, fine). Owner-verified, merged (PR #8).
     Core: `HexNuts`, `NutRecipe`, `FastenerCatalog` (the one entry point for all families).
   - **Save**: explicit "Save as <FileStem>.SLDPRT"; refuses read-only (PDM) and files open in SOLIDWORKS,
     asks before overwriting, then writes the "Material" link property like the macro. Output folder
