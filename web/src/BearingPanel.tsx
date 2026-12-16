@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   api,
   type BearingBuildResult,
@@ -6,16 +6,17 @@ import {
   type BearingEvaluation,
   type BearingPage,
   type BearingRequest,
-  type PreviewMesh,
+  type DrawingSheet,
   type SupplierId,
 } from './api'
 import type { Batch } from './batch'
 import { BearingBatchPanel } from './BearingBatchPanel'
-import { BearingDrawing } from './BearingDrawing'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
+import { CommandButtons } from './CommandButtons'
+import { DrawingView } from './DrawingView'
+import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { Viewer } from './Viewer'
 import { FeatureTree, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -31,6 +32,7 @@ const defaults = (supplier: SupplierId): BearingRequest => ({
 /** One supplier's bearings. Sizes, designations and catalogue figures all come from the program. */
 export function BearingPanel(props: {
   supplier: SupplierId
+  active: boolean
   connected: boolean
   busy: Busy
   setBusy: (b: Busy) => void
@@ -41,11 +43,10 @@ export function BearingPanel(props: {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<BearingRequest>(() => defaults(supplier))
   const [evaluation, setEvaluation] = useState<BearingEvaluation | null>(null)
-  const [preview, setPreview] = useState<PreviewMesh | null>(null)
+  const [sheet, setSheet] = useState<DrawingSheet | null>(null)
+  const panelRef = useRef<HTMLElement>(null)
   const [result, setResult] = useState<BearingBuildResult | null>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
-  const [exact, setExact] = useState<PreviewMesh | null>(null)
-  const [exactError, setExactError] = useState<string | null>(null)
   const [dataError, setDataError] = useState<string | null>(null)
   // Bumped to read the catalogue file again after it has been edited.
   const [reload, setReload] = useState(0)
@@ -61,13 +62,13 @@ export function BearingPanel(props: {
         (e) => {
           if (!active) return
           setEvaluation(e)
-          if (e.valid)
-            api.previewBearing(request).then(
-              (m) => {
-                if (active) setPreview(m)
-              },
-              () => {},
-            )
+          if (!e.valid) return setSheet(null)
+          api.bearingDrawing(request).then(
+            (d) => {
+              if (active) setSheet(d)
+            },
+            () => {},
+          )
         },
         (e: unknown) => {
           if (active) setLoadError(message(e))
@@ -83,8 +84,6 @@ export function BearingPanel(props: {
   const update = (patch: Partial<BearingRequest>) => {
     setResult(null)
     setBuildError(null)
-    setExact(null)
-    setExactError(null)
     setRequest((r) => ({ ...r, ...patch }))
   }
 
@@ -119,23 +118,12 @@ export function BearingPanel(props: {
     props.setBusy('build')
     setResult(null)
     setBuildError(null)
-    setExact(null)
-    setExactError(null)
     try {
       setResult(await api.buildBearing(request))
     } catch (e) {
       setBuildError(message(e))
     } finally {
       props.setBusy(null)
-    }
-  }
-
-  const showExact = async (documentTitle: string) => {
-    setExactError(null)
-    try {
-      setExact(await api.exactMesh(documentTitle))
-    } catch (e) {
-      setExactError(message(e))
     }
   }
 
@@ -152,6 +140,8 @@ export function BearingPanel(props: {
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
   const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
 
+  const reset = () => update({ ...defaults(supplier), dimensions: undefined, material: undefined })
+
   const panel = (
     <>
       <PropertyHeader
@@ -159,7 +149,7 @@ export function BearingPanel(props: {
         okTitle="Build in SOLIDWORKS"
         okDisabled={!canBuild}
         onOk={() => void build()}
-        onReset={() => update({ ...defaults(supplier), dimensions: undefined, material: undefined })}
+        onReset={reset}
       />
 
       {evaluation && (
@@ -181,12 +171,6 @@ export function BearingPanel(props: {
 
       <Group title="Bearing">
         <label className="field">
-          Type
-          <select value={request.typeId} onChange={(e) => choose(e.target.value)}>
-            {page.types.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-          </select>
-        </label>
-        <label className="field">
           Series
           <select value={request.series} onChange={(e) => choose(request.typeId, e.target.value)}>
             {type.series.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -198,14 +182,6 @@ export function BearingPanel(props: {
             {series.sizes.map((s) => <option key={s.boreCode} value={s.boreCode}>{s.label}</option>)}
           </select>
         </label>
-        {type.closures.length > 1 && (
-          <label className="field">
-            Seals
-            <select value={request.closure} onChange={(e) => update({ closure: e.target.value })}>
-              {type.closures.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
-            </select>
-          </label>
-        )}
         <label className="field">
           Material
           <input
@@ -263,10 +239,6 @@ export function BearingPanel(props: {
         </table>
       </Group>
 
-      <button type="button" className="primary build" onClick={() => void build()} disabled={!canBuild}>
-        {props.busy === 'build' ? 'Building…' : 'Build in SOLIDWORKS'}
-      </button>
-      <p className="hint">Builds the simplified envelope as a new part and leaves it open, unsaved.</p>
       {buildError && <p className="status bad" role="alert">{buildError}</p>}
 
       {result && (
@@ -293,25 +265,26 @@ export function BearingPanel(props: {
   )
 
   return (
-    <Workspace panel={panel}>
-      <Viewer mesh={exact ?? (evaluation?.valid ? preview : null)} />
-      {result && <FeatureTree name={result.document} features={result.featureTree} />}
-      {evaluation?.valid && (
-        <BearingDrawing
-          bore={evaluation.bore}
-          outside={evaluation.outside}
-          width={evaluation.width}
-          cornerRadius={evaluation.cornerRadius}
-          thrust={request.typeId === 'thrust'}
-        />
-      )}
-      <div className="graphics-note">
-        {exact ? `Exact shape from SOLIDWORKS (${result?.document ?? ''})` : 'Simplified envelope: balls, rollers and seals are not modelled yet'}
-        {result && !exact && (
-          <button type="button" onClick={() => void showExact(result.document)}>Show exact shape</button>
+    <Workspace panel={panel} panelRef={panelRef}>
+      <Ribbon active={props.active}>
+        <RibbonGroup>
+          {page.types.map((t) => (
+            <RibbonButton key={t.id} icon="CW_BEARING_CONNECTION" label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => choose(t.id)} />
+          ))}
+        </RibbonGroup>
+        {type.closures.length > 1 && (
+          <RibbonGroup>
+            <RibbonStack
+              commands={type.closures.map((c) => ({
+                key: c.id, icon: 'ASSEMBLY_MATE_CONCENTRIC', label: c.label, pressed: c.id === request.closure, onClick: () => update({ closure: c.id }),
+              }))}
+            />
+          </RibbonGroup>
         )}
-        {exactError && <span className="bad-text"> {exactError}</span>}
-      </div>
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} onBuild={() => void build()} onReset={reset} />
+      </Ribbon>
+      <DrawingView sheet={evaluation?.valid ? sheet : null} />
+      {result && <FeatureTree name={result.document} features={result.featureTree} />}
     </Workspace>
   )
 }

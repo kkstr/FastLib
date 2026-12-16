@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   api,
+  type DrawingSheet,
   type Evaluation,
   type FastenerBuildResult,
   type FastenerRequest,
   type FastenerType,
-  type PreviewMesh,
   type SizeOptions,
   type ThreadMode,
 } from './api'
@@ -13,12 +13,27 @@ import { BatchPanel } from './BatchPanel'
 import type { Batch } from './batch'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
+import { CommandButtons } from './CommandButtons'
+import { DrawingView } from './DrawingView'
+import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { Viewer } from './Viewer'
 import { FeatureTree, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
+/** The ribbon's picture for a type, by its group. */
+const GROUP_ICONS: Record<string, string> = {
+  'Hex head': 'TBSTC_BOLT_COMPONENT',
+  'Socket head': 'ASSEMBLY_MATE_SCREW',
+  'Set screws': 'ASSEMBLIES_FASTENER_STACK',
+  Nuts: 'TBSTC_NUT_COMPONENT',
+  Washers: 'TBSTC_WASHER_COMPONENT',
+  Pins: 'ANNOTATIONS_DOWEL_PIN',
+}
+
+/** The common types get a large button; the rest of their group sit beside them as small ones. */
+const LARGE = ['iso4017', 'iso4014', 'iso4162', 'iso4762', 'iso10642', 'iso4029', 'iso4032', 'iso4161', 'iso7040',
+  'iso7089', 'iso7090', 'iso2338', 'iso8734']
 
 const OPTIONS = [
   ['tip', 'tipChamfer', 'Tip chamfer'],
@@ -35,7 +50,6 @@ const optionsFor = (type: FastenerType) => [
   ...(type.hasThread ? [['leftHand', 'Left-hand thread'] as const] : []),
 ]
 
-/** Screws, bolts, nuts and washers. Every list and value comes from the server (core). */
 const DEFAULTS: FastenerRequest = {
   typeId: 'iso4017',
   size: 'M10',
@@ -48,17 +62,28 @@ const DEFAULTS: FastenerRequest = {
   washerFace: false,
 }
 
-export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: (b: Busy) => void; batch: Batch }) {
+/** One tab's screws, nuts, washers or pins. Every list and value comes from the server (core). */
+export function FastenerPanel(props: {
+  active: boolean
+  /** Which of the core's type groups this tab offers, and the type it starts on. */
+  groups: string[]
+  startType: string
+  startSize: string
+  connected: boolean
+  busy: Busy
+  setBusy: (b: Busy) => void
+  batch: Batch
+}) {
+  const start: FastenerRequest = { ...DEFAULTS, typeId: props.startType, size: props.startSize }
   const [types, setTypes] = useState<FastenerType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [request, setRequest] = useState<FastenerRequest>(DEFAULTS)
+  const [request, setRequest] = useState<FastenerRequest>(start)
   const [options, setOptions] = useState<SizeOptions | null>(null)
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   const [result, setResult] = useState<FastenerBuildResult | null>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
-  const [preview, setPreview] = useState<PreviewMesh | null>(null)
-  const [exact, setExact] = useState<PreviewMesh | null>(null)
-  const [exactError, setExactError] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<DrawingSheet | null>(null)
+  const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.id === request.typeId)
 
@@ -82,7 +107,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
     }
   }, [request.typeId, request.size])
 
-  // Live check: standard, file name, problems
+  // Live check: standard, file name, problems, drawing
   useEffect(() => {
     let active = true
     const timer = setTimeout(() => {
@@ -90,13 +115,13 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
         (e) => {
           if (!active) return
           setEvaluation(e)
-          if (e.valid)
-            api.preview(request).then(
-              (m) => {
-                if (active) setPreview(m)
-              },
-              () => {},
-            )
+          if (!e.valid) return setSheet(null)
+          api.fastenerDrawing(request).then(
+            (d) => {
+              if (active) setSheet(d)
+            },
+            () => {},
+          )
         },
         (e: unknown) => {
           if (active) setLoadError(message(e))
@@ -112,8 +137,6 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
   const update = (patch: Partial<FastenerRequest>) => {
     setResult(null)
     setBuildError(null)
-    setExact(null)
-    setExactError(null)
     setRequest((r) => ({ ...r, ...patch }))
   }
 
@@ -137,8 +160,6 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
     props.setBusy('build')
     setResult(null)
     setBuildError(null)
-    setExact(null)
-    setExactError(null)
     try {
       setResult(await api.buildFastener(request))
     } catch (e) {
@@ -154,14 +175,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
   const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
 
-  const showExact = async (documentTitle: string) => {
-    setExactError(null)
-    try {
-      setExact(await api.exactMesh(documentTitle))
-    } catch (e) {
-      setExactError(message(e))
-    }
-  }
+  const reset = () => update({ ...start, grade: undefined, length: undefined, pitch: undefined, material: undefined, dimensions: undefined })
 
   const panel = (
     <>
@@ -170,7 +184,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
         okTitle="Build in SOLIDWORKS"
         okDisabled={!canBuild}
         onOk={() => void build()}
-        onReset={() => update({ ...DEFAULTS, grade: undefined, length: undefined, pitch: undefined, material: undefined, dimensions: undefined })}
+        onReset={reset}
       />
 
       {evaluation && (
@@ -196,14 +210,6 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
       )}
 
       <Group title="Fastener">
-        <label className="field">
-          Type
-          <select value={request.typeId} onChange={(e) => changeType(e.target.value)}>
-            {types.map((t) => (
-              <option key={t.id} value={t.id}>{t.label}</option>
-            ))}
-          </select>
-        </label>
         <label className="field">
           Size
           <select value={request.size} onChange={(e) => update({ size: e.target.value, pitch: undefined, length: undefined, dimensions: undefined })}>
@@ -259,7 +265,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
         </label>
       </Group>
 
-      <Group title="Options">
+      {(type.hasThread || optionsFor(type).length > 0) && <Group title="Options">
         {type.hasThread && (
           <label className="field">
             Thread
@@ -276,7 +282,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
             {label}
           </label>
         ))}
-      </Group>
+      </Group>}
 
       <Group title="Dimensions" closed>
         <p className="hint">Any change marks the part CUSTOM.</p>
@@ -305,10 +311,6 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
         </table>
       </Group>
 
-      <button type="button" className="primary build" onClick={() => void build()} disabled={!canBuild}>
-        {props.busy === 'build' ? 'Building…' : 'Build in SOLIDWORKS'}
-      </button>
-      <p className="hint">Builds a new part and leaves it open, unsaved.</p>
       {buildError && <p className="status bad" role="alert">{buildError}</p>}
 
       {result && (
@@ -335,20 +337,27 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
   )
 
   return (
-    <Workspace panel={panel}>
-      <Viewer mesh={exact ?? (evaluation?.valid ? preview : null)} />
+    <Workspace panel={panel} panelRef={panelRef}>
+      <Ribbon active={props.active}>
+        {props.groups.map((group) => {
+          const offered = types.filter((t) => t.group === group)
+          return (
+            <RibbonGroup key={group}>
+              {offered.filter((t) => LARGE.includes(t.id)).map((t) => (
+                <RibbonButton key={t.id} icon={GROUP_ICONS[group]} label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => changeType(t.id)} />
+              ))}
+              <RibbonStack
+                commands={offered.filter((t) => !LARGE.includes(t.id)).map((t) => ({
+                  key: t.id, icon: GROUP_ICONS[group], label: t.shortName, title: t.label, pressed: t.id === request.typeId, onClick: () => changeType(t.id),
+                }))}
+              />
+            </RibbonGroup>
+          )
+        })}
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} onBuild={() => void build()} onReset={reset} />
+      </Ribbon>
+      <DrawingView sheet={evaluation?.valid ? sheet : null} />
       {result && <FeatureTree name={result.document} features={result.featureTree} />}
-      <div className="graphics-note">
-        {exact
-          ? `Exact shape from SOLIDWORKS (${result?.document ?? ''})`
-          : preview?.approximate
-            ? 'Instant preview: cuts (chamfers, sockets) and thread not shown'
-            : 'Instant preview'}
-        {result && !exact && (
-          <button type="button" onClick={() => void showExact(result.document)}>Show exact shape</button>
-        )}
-        {exactError && <span className="bad-text"> {exactError}</span>}
-      </div>
     </Workspace>
   )
 }

@@ -1,0 +1,125 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using FastenerStudio.Core.Bearings;
+using FastenerStudio.Core.Drawing;
+using FastenerStudio.Core.Fasteners;
+using FastenerStudio.Core.Profiles;
+
+namespace FastenerStudio.Core.Tests;
+
+public class DrawingTests
+{
+    private static readonly Regex Points = new(@"[ML](-?[\d.]+) (-?[\d.]+)", RegexOptions.Compiled);
+
+    /// <summary>Everything drawn must be on the sheet.</summary>
+    private static void AssertOnSheet(DrawingSheet sheet, string what)
+    {
+        foreach (var path in sheet.Paths)
+        {
+            Assert.DoesNotContain("NaN", path.Data, StringComparison.Ordinal);
+            foreach (Match m in Points.Matches(path.Data))
+            {
+                var x = double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+                var y = double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+                Assert.True(x >= 4 && x <= sheet.Width - 4 && y >= 4 && y <= sheet.Height - 4, $"{what}: {path.Style} at {x}, {y}");
+            }
+        }
+
+        foreach (var text in sheet.Texts)
+        {
+            Assert.True(text.X >= 4 && text.X <= sheet.Width - 4 && text.Y >= 4 && text.Y <= sheet.Height - 2,
+                $"{what}: \"{text.Text}\" at {text.X}, {text.Y}");
+        }
+    }
+
+    [Fact]
+    public void EveryFastenerTypeAndSizeHasADrawingOnTheSheet()
+    {
+        var drawn = 0;
+        foreach (var type in FastenerTypes.All)
+        {
+            foreach (var size in FastenerTypes.SizesFor(type))
+            {
+                var e = FastenerCatalog.Evaluate(new FastenerRequest(type.Id, size.Label));
+                if (!e.IsValid)
+                {
+                    continue; // e.g. the default length doesn't suit a bolt
+                }
+
+                var sheet = FastenerDrawing.Build(e);
+                AssertOnSheet(sheet, e.FileStem);
+                Assert.Contains(sheet.Texts, t => t.Text == e.FileStem);
+                drawn++;
+            }
+        }
+
+        Assert.True(drawn > 290, $"only {drawn} drawn");
+    }
+
+    [Theory]
+    [InlineData("iso4014", "M12", 80, "80")]
+    [InlineData("iso4762", "M8", 25, "s 6")]
+    [InlineData("iso10642", "M8", 25, "25")]
+    [InlineData("iso4032", "M10", null, "s 16")]
+    [InlineData("iso7089", "M10", null, "d2 20")]
+    [InlineData("iso2338", "8", 30, "l 30")]
+    public void DimensionsComeFromTheSpec(string type, string size, int? length, string expected)
+    {
+        var e = FastenerCatalog.Evaluate(new FastenerRequest(type, size) { Length = length });
+
+        var sheet = FastenerDrawing.Build(e);
+
+        Assert.Contains(sheet.Texts, t => t.Text == expected);
+        Assert.Contains(sheet.Paths, p => p.Style == LineStyle.Arrow);
+    }
+
+    [Fact]
+    public void TheScaleIsAStandardOneThatFits()
+    {
+        DrawingSheet Sheet(string size, double length) =>
+            FastenerDrawing.Build(FastenerCatalog.Evaluate(new FastenerRequest("iso4017", size) { Length = length }));
+
+        var small = Sheet("M3", 8);
+        var big = Sheet("M24", 200);
+
+        Assert.Equal("10:1", small.Scale);
+        Assert.Equal("1:2", big.Scale);
+        AssertOnSheet(big, "M24 x 200");
+    }
+
+    [Fact]
+    public void EveryBearingHasADrawingOnTheSheet()
+    {
+        foreach (var type in BearingData.Types)
+        {
+            foreach (var series in type.Series)
+            {
+                foreach (var size in series.Sizes)
+                {
+                    var e = BearingEvaluator.Evaluate(new("skf", type.Id, series.Key, size.BoreCode));
+
+                    var sheet = BearingDrawingSheet.Build(e);
+
+                    AssertOnSheet(sheet, e.FileStem);
+                    Assert.Contains(sheet.Paths, p => p.Style == LineStyle.Section);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void EveryProfileHasADrawingOnTheSheet()
+    {
+        foreach (var type in ProfileCatalogue.Types)
+        {
+            foreach (var size in type.Sizes)
+            {
+                var e = ProfileEvaluator.Evaluate(new ProfileRequest(type.Key, size.Label));
+
+                var sheet = ProfileDrawingSheet.Build(e);
+
+                AssertOnSheet(sheet, e.FileStem + " " + type.Key);
+            }
+        }
+    }
+}

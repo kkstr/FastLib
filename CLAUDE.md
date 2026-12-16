@@ -1,7 +1,7 @@
 # FastenerStudio
 
 Standard-part generator for CAD: you start a desktop program, it opens a page in the browser with a
-robust menu and a 3D viewer, and it builds native parts in the CAD system (SOLIDWORKS first).
+robust menu and a 2D technical drawing of the part, and it builds native parts in the CAD system (SOLIDWORKS first).
 It replaces three working SOLIDWORKS VBA macros (in `reference/vba/`) that generate ISO fasteners,
 rolling bearings and weldment profiles.
 
@@ -18,7 +18,7 @@ rolling bearings and weldment profiles.
 
 ## Architecture (decided)
 ```
-Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerStudio.exe (C# .NET 10)
+Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastenerStudio.exe (C# .NET 10)
                                                                               |
                                                      Core (CAD-neutral)  --> recipe --> CAD adapter --> SOLIDWORKS (COM)
 ```
@@ -31,17 +31,16 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
     (revolve profile, extrude polygon, hex prism, cut, modelled thread, cosmetic thread, chamfer,
     fillet, circular pattern, mate reference / connection points, custom properties, material,
     appearance) in millimetres, with named reference points/faces instead of CAD selections.
-  - also produces a **preview mesh** from the recipe (for the viewer), so the preview works with no
-    CAD connected and looks the same for every CAD system.
+  - also produces the **2D drawing** of each part (`Drawing/`: lines, hatching, dimensions, title block
+    in sheet millimetres), so it works with no CAD connected and looks the same for every CAD system.
 - **Adapters** (`FastenerStudio.Cad.SolidWorks`, later `.Inventor`, `.NX` ...) implement an
   `ICadAdapter` interface: connect, capabilities, build(recipe) -> document, save, close,
   optional `GetMesh(document)` for an "exact preview" of the real CAD part.
   Each adapter declares its capabilities; the core falls back when one is missing
   (e.g. no modelled thread -> cosmetic; no mate references -> skip).
   Adapters own all unit / plane / template / material / property-name differences.
-- **Web UI** (`web/`, Vite + React + TypeScript + three.js): menus, dependent dropdowns, validation
-  messages from the core, presets, batch progress, viewer (instant preview from the core mesh;
-  "exact preview" button = build in CAD and show its mesh).
+- **Web UI** (`web/`, Vite + React + TypeScript): SOLIDWORKS-like ribbon and tabs, dependent dropdowns,
+  validation messages from the core, batch progress, and the drawing sheet (SVG, pan / zoom / print).
 
 ## Build stages (do them in order, owner tests each in SOLIDWORKS before the next)
 1. **Skeleton**: exe starts, opens the browser, page shows "connected to SOLIDWORKS <version>";
@@ -101,10 +100,10 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
 ```
 FastenerStudio.sln
 src/FastenerStudio.App/            launcher + ASP.NET Core minimal API, embeds web/dist as wwwroot
-src/FastenerStudio.Core/           CAD-neutral: standards data, validation, recipes, preview mesh
+src/FastenerStudio.Core/           CAD-neutral: standards data, validation, recipes, drawings
 src/FastenerStudio.Cad.SolidWorks/ ICadAdapter for SOLIDWORKS (COM interop)
 tests/FastenerStudio.Core.Tests/   xUnit; standards tables + recipe snapshots checked against the VBA
-web/                               Vite + React + TypeScript + three.js
+web/                               Vite + React + TypeScript
 docs/                              porting notes, decisions (docs/adr/)
 reference/vba/                     original macros = the spec (read-only)
 ```
@@ -121,8 +120,6 @@ reference/vba/                     original macros = the spec (read-only)
     asks before overwriting, then writes the "Material" link property like the macro. Output folder
     remembered in `%APPDATA%\FastenerStudio\settings.json` (`FASTENERSTUDIO_SETTINGS_DIR` overrides it;
     tests must set it).
-  - **3D viewer** (three.js): instant preview from `RecipeMesher` (bosses only, marked approximate) and
-    "Show exact shape" = tessellation of the built SOLIDWORKS part.
   - **Plain washers ISO 7089/7090/7092/7093-1/7094**: built and API-verified 2026-12-16 (exact volume
     for all five, M2 included; 7090 chamfer checked on the part mesh). Core: `Washers`, `WasherRecipe`.
     No thread or pitch, so the UI hides those. Owner-checked, merged (PR #10).
@@ -157,8 +154,8 @@ reference/vba/                     original macros = the spec (read-only)
   **Not ported** (ask the owner if wanted): CSV import/export of own sizes, and the experimental
   "one file per type with configurations" option.
 - **Web page styled like SOLIDWORKS** (2026-12-16, owner's request): command ribbon, PropertyManager on the
-  left (green tick = build, red cross = reset, collapsible group boxes), graphics area with view buttons,
-  triad and feature tree, status bar. `web/src/Workspace.tsx` holds the shared pieces; new families use them.
+  left (green tick = build, red cross = reset, collapsible group boxes), graphics area, status bar.
+  `web/src/Workspace.tsx` holds the shared pieces; new families use them.
 - **Bearing framework: built and API-verified 2026-12-16** (owner asked for it, two sections for the two main
   suppliers, SKF and NSK), not yet checked by the owner. All four types and nine series of the macro,
   bore codes 00-20, as the macro's **simplified envelope** (rounded ring, mate references "Shaft" and
@@ -173,6 +170,17 @@ reference/vba/                     original macros = the spec (read-only)
   - **Not done** (needs the owner): internal geometry (balls, rollers, cages, seals), any series beyond
     the macro's, supplier-specific design variants. Ball / roller ring groundwork is on the local branch
     `stage-5-bearings`.
+- **2D drawing instead of the 3D view** (2026-12-16, owner's request; three.js removed): A4 sheet with
+  dimensions and title block for every fastener, bearing and profile, printable (or save as PDF from the
+  print dialog). `Core/Drawing`: `FastenerDrawing`, `PartDrawings`, `SheetLayout`, `SheetBuilder`; the web
+  `DrawingView` only draws what it is given. `Preview/RecipeMesher` and `ICadAdapter.GetMesh` are no longer
+  used by the server; kept in case a 3D view comes back.
+- **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
+  (Bolts & Screws, Nuts & Washers, Pins, Weldments, SKF, NSK); each page puts its buttons there with
+  `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
+- **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
+  local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
+  Dassault's artwork: never copy them into the repo or the program.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

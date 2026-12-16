@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 using FastenerStudio.Core.Batch;
 using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Fasteners;
-using FastenerStudio.Core.Preview;
+using FastenerStudio.Core.Drawing;
 using FastenerStudio.Core.Recipes;
 using Microsoft.Extensions.FileProviders;
 
@@ -20,6 +20,7 @@ builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
 
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<CadWorker>();
+builder.Services.AddSingleton<SolidWorksIcons>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
 builder.Services.AddSingleton<BearingLibrary>();
@@ -68,6 +69,18 @@ api.MapPost("/cad/test-cylinder", async (CylinderRequest request, CadWorker cad)
     }
 });
 
+// SOLIDWORKS's own icons, read from the install on this computer (never shipped with the program).
+api.MapGet("/icons/{name}", (string name, SolidWorksIcons icons, HttpContext context) =>
+{
+    if (icons.Png(name) is not { } png)
+    {
+        return Results.NotFound();
+    }
+
+    context.Response.Headers.CacheControl = "max-age=3600";
+    return Results.Bytes(png, "image/png");
+});
+
 api.MapGet("/settings", (UserSettingsStore store) => store.Load());
 
 // Never saves on its own: only this explicit call saves, and it asks before overwriting.
@@ -96,8 +109,6 @@ api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, UserSettings
     return Results.Ok(result);
 });
 
-api.MapGet("/cad/documents/{title}/mesh", (string title, CadWorker cad) => CadCall(cad, a => a.GetMesh(title)));
-
 // ---- Fasteners: every value the UI shows comes from the core.
 
 api.MapGet("/fasteners/types", () => FastenerTypes.All.Select(t => new
@@ -105,6 +116,8 @@ api.MapGet("/fasteners/types", () => FastenerTypes.All.Select(t => new
     t.Id,
     t.Label,
     t.Name,
+    t.ShortName,
+    t.Group,
     t.CoarseStandard,
     t.FineStandard,
     t.Grades,
@@ -121,12 +134,12 @@ api.MapGet("/fasteners/{typeId}/{size}/options", (string typeId, string size) =>
 
 api.MapPost("/fasteners/evaluate", (FastenerRequest request) => Results.Ok(Summary(FastenerCatalog.Evaluate(request))));
 
-// Instant preview from the recipe: no CAD system needed.
-api.MapPost("/fasteners/preview", (FastenerRequest request) =>
+// The 2D drawing of the choice: no CAD system needed.
+api.MapPost("/fasteners/drawing", (FastenerRequest request) =>
 {
     var evaluation = FastenerCatalog.Evaluate(request);
     return evaluation.IsValid
-        ? Results.Ok(RecipeMesher.FromRecipe(FastenerCatalog.BuildRecipe(evaluation)))
+        ? Results.Ok(FastenerDrawing.Build(evaluation))
         : Results.ValidationProblem(new Dictionary<string, string[]> { ["fastener"] = [.. evaluation.Problems] });
 });
 

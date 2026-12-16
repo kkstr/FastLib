@@ -16,6 +16,8 @@ export type FastenerType = {
   id: string
   label: string
   name: string
+  shortName: string
+  group: string
   coarseStandard: string
   fineStandard: string | null
   grades: string[]
@@ -66,7 +68,14 @@ export type Evaluation = {
   pitch: number | null
 }
 
-export type PreviewMesh = { positions: number[]; indices: number[]; approximate: boolean }
+/** A finished 2D drawing from the program: paths and text in sheet millimetres, y down. */
+export type DrawingSheet = {
+  width: number
+  height: number
+  scale: string
+  paths: { style: 'Visible' | 'Hidden' | 'Centre' | 'Thin' | 'Dimension' | 'Arrow' | 'Section' | 'Frame'; data: string }[]
+  texts: { x: number; y: number; text: string; size: number; anchor: 'start' | 'middle' | 'end'; rotate: number; bold: boolean }[]
+}
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
@@ -81,9 +90,6 @@ export type ProfileRequest = {
   dimensions?: Record<string, number>
   fileName?: string
 }
-
-export type PlanePoint = { x: number; y: number }
-export type ProfilePreviewLoop = { points: PlanePoint[]; construction: boolean }
 
 export type ProfileEvaluation = {
   isValid: boolean
@@ -104,8 +110,6 @@ export type ProfileEvaluation = {
   areaMm2: number
   massPerMetreKg: number | null
   properties: { name: string; value: string }[]
-  previewLoops: ProfilePreviewLoop[]
-  piercePoints: PlanePoint[]
 }
 
 export type ProfileBuildResult = BuildResult & { fileName: string; subFolder: string; featureTree: string[] }
@@ -156,6 +160,7 @@ export type SupplierId = 'skf' | 'nsk'
 export type BearingType = {
   id: string
   label: string
+  shortName: string
   standard: string
   closures: { id: string; label: string }[]
   series: { key: string; label: string; sizes: { boreCode: number; label: string }[] }[]
@@ -241,8 +246,7 @@ export const api = {
     call<SizeOptions>(`/api/fasteners/${encodeURIComponent(typeId)}/${encodeURIComponent(size)}/options`),
   evaluate: (request: FastenerRequest) => call<Evaluation>('/api/fasteners/evaluate', post(request)),
   buildFastener: (request: FastenerRequest) => call<FastenerBuildResult>('/api/fasteners/build', post(request)),
-  preview: (request: FastenerRequest) => call<PreviewMesh>('/api/fasteners/preview', post(request)),
-  exactMesh: (documentTitle: string) => call<PreviewMesh>(`/api/cad/documents/${encodeURIComponent(documentTitle)}/mesh`),
+  fastenerDrawing: (request: FastenerRequest) => call<DrawingSheet>('/api/fasteners/drawing', post(request)),
   settings: () => call<UserSettings>('/api/settings'),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
   batchStart: (batch: BatchRequest, folder: string, replaceExisting: boolean) =>
@@ -251,6 +255,7 @@ export const api = {
   batchCancel: () => call<{ progress: BatchProgress | null }>('/api/batch/cancel', post()),
   profileTypes: () => call<ProfileType[]>('/api/profiles/types'),
   evaluateProfile: (request: ProfileRequest) => call<ProfileEvaluation>('/api/profiles/evaluate', post(request)),
+  profileDrawing: (request: ProfileRequest) => call<DrawingSheet>('/api/profiles/drawing', post(request)),
   buildProfile: (request: ProfileRequest) => call<ProfileBuildResult>('/api/profiles/build', post(request)),
   saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean) =>
     call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test })),
@@ -263,7 +268,7 @@ export const api = {
   bearingPage: (supplier: SupplierId) => call<BearingPage>(`/api/bearings/${supplier}`),
   createBearingDataFile: (supplier: SupplierId) => call<BearingDataState>(`/api/bearings/${supplier}/data-file`, post()),
   evaluateBearing: (request: BearingRequest) => call<BearingEvaluation>('/api/bearings/evaluate', post(request)),
-  previewBearing: (request: BearingRequest) => call<PreviewMesh>('/api/bearings/preview', post(request)),
+  bearingDrawing: (request: BearingRequest) => call<DrawingSheet>('/api/bearings/drawing', post(request)),
   buildBearing: (request: BearingRequest) => call<BearingBuildResult>('/api/bearings/build', post(request)),
   bearingBatchPlan: (batch: BearingBatchRequest, folder: string) =>
     call<BatchPlan>('/api/bearings/batch/plan', post({ batch, folder })),

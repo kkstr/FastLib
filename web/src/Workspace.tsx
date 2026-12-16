@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 /** The SOLIDWORKS-like working area: a PropertyManager on the left, the graphics area on the right. */
-export function Workspace({ panel, children }: { panel: ReactNode; children: ReactNode }) {
+export function Workspace(props: { panel: ReactNode; panelRef?: Ref<HTMLElement>; children: ReactNode }) {
+  const { panel, panelRef, children } = props
   return (
     <div className="workspace">
-      <aside className="property-manager">{panel}</aside>
+      <aside className="property-manager" ref={panelRef}>{panel}</aside>
       <div className="graphics">{children}</div>
     </div>
   )

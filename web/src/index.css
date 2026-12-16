@@ -1,20 +1,22 @@
-/* Laid out like SOLIDWORKS: title bar, CommandManager, PropertyManager on the left, graphics area,
-   status bar. Light theme only, as SOLIDWORKS is by default. */
+/* Laid out and coloured like SOLIDWORKS in its dark theme: title bar, CommandManager with its tabs
+   underneath, PropertyManager on the left, graphics area, status bar. The drawing sheet stays white. */
 :root {
   font-family: 'Segoe UI', system-ui, Roboto, sans-serif;
   font-size: 13px;
-  color-scheme: light;
-  color: #1e1e1e;
-  --chrome: #f0f0f0;
-  --ribbon: #f7f8f9;
-  --line: #c6c9cd;
-  --field-line: #adb2b8;
-  --accent: #0f6cbd;
-  --hover: #dbeaf9;
-  --pressed: #c3dcf5;
-  --ok: #1a7f37;
-  --bad: #c42b1c;
-  --muted: #62676e;
+  color-scheme: dark;
+  color: #e4e4e4;
+  --chrome: #3a3d40;
+  --ribbon: #45484b;
+  --strip: #2b2d30;
+  --line: #55595e;
+  --field: #2b2d30;
+  --field-line: #666b71;
+  --accent: #3b9be8;
+  --hover: #54595f;
+  --pressed: #5d6c7c;
+  --ok: #4cc264;
+  --bad: #ff6b5e;
+  --muted: #a8adb3;
 }
 
 html,
@@ -31,15 +33,14 @@ body,
   background: var(--chrome);
 }
 
-/* ---- title bar and CommandManager */
+/* ---- title bar, CommandManager and its tabs */
 
 .title-bar {
   display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 0.3rem 0.75rem;
-  background: #2f343b;
-  color: #fff;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  background: #1f2123;
 }
 .title-bar h1 {
   margin: 0;
@@ -47,53 +48,112 @@ body,
   font-weight: 600;
 }
 .title-bar span {
-  color: #c9ced6;
+  color: var(--muted);
+}
+.icon {
+  flex: none;
+  object-fit: contain;
+}
+.icon.padded {
+  transform: scale(1.5);
+}
+.icon.missing {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
 }
 
-.command-manager {
+.ribbon {
   display: flex;
   align-items: stretch;
-  gap: 0.15rem;
-  padding: 0.25rem 0.5rem;
+  height: 84px;
+  padding: 2px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
   background: var(--ribbon);
-  border-bottom: 1px solid var(--line);
 }
-.command {
+.ribbon-page {
+  display: flex;
+}
+.rb-group {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  padding: 0 4px;
+  border-right: 1px solid var(--line);
+}
+.ribbon button {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: inherit;
+  line-height: 1.15;
+}
+.ribbon button:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: #80878f;
+}
+.ribbon button[aria-pressed='true'] {
+  background: var(--pressed);
+  border-color: #7ea6cc;
+}
+.ribbon button:disabled {
+  color: #83888e;
+}
+.ribbon button:disabled .icon {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.rb-big {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
-  min-width: 5.5rem;
-  padding: 0.3rem 0.6rem;
-  border: 1px solid transparent;
+  justify-content: flex-start;
+  gap: 3px;
+  width: 66px;
+  padding: 4px 2px 2px;
+  font-size: 0.88rem;
+}
+.rb-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.rb-small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 7px 0 4px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.tabs {
+  display: flex;
+  overflow-x: auto;
+  padding: 0 4px;
+  background: var(--strip);
+  border-bottom: 1px solid #191a1c;
+}
+.tabs button {
+  flex: none;
+  padding: 0.2rem 0.9rem 0.3rem;
   background: none;
-  font-size: 0.85rem;
+  border: none;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--muted);
 }
-.command svg {
-  width: 30px;
-  height: 30px;
-  fill: none;
-  stroke: #2d5f91;
-  stroke-width: 2;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.command:hover:not(:disabled) {
+.tabs button:hover:not(:disabled) {
   background: var(--hover);
-  border-color: #9cc3ea;
+  color: #fff;
 }
-.command[aria-current],
-.command[aria-pressed='true'] {
-  background: var(--pressed);
-  border-color: #7fb0e0;
-}
-.command:disabled svg {
-  stroke: #9aa0a6;
-}
-.command-manager .separator {
-  width: 1px;
-  margin: 0.25rem 0.5rem;
-  background: var(--line);
+.tabs button[aria-current] {
+  background: var(--ribbon);
+  color: #fff;
+  font-weight: 600;
 }
 
 main {
@@ -114,7 +174,7 @@ main {
 
 .workspace {
   display: grid;
-  grid-template-columns: 28rem minmax(0, 1fr);
+  grid-template-columns: 24rem minmax(0, 1fr);
 }
 
 /* ---- PropertyManager */
@@ -134,13 +194,13 @@ main {
   align-items: center;
   gap: 0.5rem;
   padding: 0.4rem 0.6rem;
-  background: linear-gradient(#ffffff, #e9ecef);
+  background: #404346;
   border-bottom: 1px solid var(--line);
 }
 .pm-header h2 {
   margin: 0;
   font-size: 1rem;
-  color: #17457a;
+  color: #8fc6f5;
   text-transform: capitalize;
 }
 .pm-actions {
@@ -157,16 +217,16 @@ main {
 }
 .pm-actions button:hover:not(:disabled) {
   background: var(--hover);
-  border-color: #9cc3ea;
+  border-color: #80878f;
 }
 .pm-ok {
-  color: #1d9a3c;
+  color: #4cc264;
 }
 .pm-cancel {
-  color: #d23b2a;
+  color: #ff6b5e;
 }
 .pm-actions button:disabled {
-  color: #a5aaaf;
+  color: #777c82;
 }
 
 .summary,
@@ -180,7 +240,7 @@ main {
 
 .group {
   margin: 0.5rem 0.4rem;
-  background: #fff;
+  background: #404346;
   border: 1px solid var(--line);
   border-radius: 3px;
 }
@@ -188,7 +248,7 @@ main {
   cursor: pointer;
   padding: 0.3rem 0.5rem;
   font-weight: 600;
-  background: linear-gradient(#f4f7fa, #dfe6ee);
+  background: #4c5054;
   border-radius: 3px;
   user-select: none;
 }
@@ -231,7 +291,7 @@ select {
   box-sizing: border-box;
   height: 1.85rem;
   padding: 0.15rem 0.35rem;
-  background: #fff;
+  background: var(--field);
   border: 1px solid var(--field-line);
   border-radius: 2px;
 }
@@ -255,7 +315,7 @@ summary:focus-visible {
 
 button {
   padding: 0.3rem 0.8rem;
-  background: linear-gradient(#ffffff, #e8eaed);
+  background: #50545a;
   border: 1px solid var(--field-line);
   border-radius: 3px;
   cursor: pointer;
@@ -266,24 +326,16 @@ button:hover:not(:disabled) {
 }
 button:disabled {
   cursor: default;
-  color: #8b9096;
+  color: #83888e;
 }
 button.primary:not(:disabled) {
-  background: var(--accent);
-  border-color: #0a548f;
+  background: #1d6fb8;
+  border-color: #3b9be8;
   color: #fff;
 }
 button.primary:hover:not(:disabled) {
-  background: #0d5ea6;
+  background: #2580d0;
 }
-button.build {
-  display: block;
-  width: calc(100% - 0.8rem);
-  margin: 0.6rem 0.4rem 0;
-  padding: 0.5rem;
-  font-weight: 600;
-}
-
 .status {
   padding-left: 0.5rem;
   border-left: 4px solid var(--muted);
@@ -316,7 +368,7 @@ th,
 td {
   text-align: left;
   padding: 0.2rem 0.5rem 0.2rem 0;
-  border-bottom: 1px solid #e3e5e8;
+  border-bottom: 1px solid #53575b;
   overflow-wrap: anywhere;
 }
 th {
@@ -345,25 +397,79 @@ progress {
   overflow-wrap: anywhere;
 }
 
-/* ---- graphics area */
+/* ---- graphics area: the drawing sheet */
 
 .graphics {
   position: relative;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: linear-gradient(#b9c9dc 0%, #e4ebf3 55%, #ffffff 100%);
+  background: linear-gradient(#5a6069, #33363a);
 }
-.viewport,
-.viewer,
-.graphics > .section-view {
+.sheet-area {
   position: absolute;
   inset: 0;
+  display: flex;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
-.viewer canvas {
-  display: block;
+.sheet-area:active {
+  cursor: grabbing;
+}
+.sheet {
   width: 100%;
   height: 100%;
+  padding: 2.8rem 0.75rem 0.75rem;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.sheet-empty {
+  margin: auto;
+  color: var(--muted);
+}
+.sheet .paper {
+  fill: #fff;
+}
+.sheet path {
+  fill: none;
+  stroke: #111;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.sheet .visible {
+  stroke-width: 0.45;
+}
+.sheet .frame {
+  stroke-width: 0.35;
+}
+.sheet .thin,
+.sheet .dimension {
+  stroke-width: 0.18;
+}
+.sheet .hidden {
+  stroke-width: 0.25;
+  stroke-dasharray: 2 1;
+}
+.sheet .centre {
+  stroke-width: 0.18;
+  stroke-dasharray: 7 1.2 1.2 1.2;
+}
+.sheet .arrow {
+  fill: #111;
+  stroke: none;
+}
+.sheet .section {
+  fill-rule: evenodd;
+  stroke-width: 0.45;
+}
+.sheet pattern line {
+  stroke: #333;
+  stroke-width: 0.18;
+}
+.sheet text {
+  fill: #111;
+  font-family: 'Segoe UI', Arial, sans-serif;
 }
 
 /* heads-up view toolbar */
@@ -375,30 +481,20 @@ progress {
   display: flex;
   gap: 0.15rem;
   padding: 0.15rem;
-  background: rgb(255 255 255 / 75%);
+  background: rgb(35 37 40 / 85%);
   border: 1px solid var(--line);
   border-radius: 4px;
-  white-space: nowrap;
 }
 .view-tools button {
-  background: none;
-  border-color: transparent;
-  padding: 0.15rem 0.55rem;
-  font-size: 0.9em;
-}
-
-.graphics-note {
-  position: absolute;
-  right: 0.5rem;
-  bottom: 0.5rem;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  max-width: calc(100% - 7.5rem);
-  padding: 0.25rem 0.5rem;
-  background: rgb(255 255 255 / 75%);
-  border-radius: 3px;
-  color: var(--muted);
+  justify-content: center;
+  width: 2rem;
+  height: 1.8rem;
+  padding: 0;
+  font-size: 1.15rem;
+  background: none;
+  border-color: transparent;
 }
 
 /* flyout FeatureManager tree */
@@ -410,7 +506,7 @@ progress {
   max-width: 18rem;
   overflow: auto;
   padding: 0.25rem 0.5rem;
-  background: rgb(255 255 255 / 80%);
+  background: rgb(43 45 48 / 92%);
   border: 1px solid var(--line);
   border-radius: 3px;
 }
@@ -424,30 +520,6 @@ progress {
   list-style: none;
 }
 
-.section-view {
-  width: 100%;
-  height: 100%;
-  padding: 3rem;
-  box-sizing: border-box;
-}
-.section-view path,
-.section-view circle {
-  vector-effect: non-scaling-stroke;
-}
-.section-view .material {
-  fill: #aab4c2;
-  stroke: #1c2330;
-  stroke-width: 1.2;
-}
-.section-view .construction {
-  fill: none;
-  stroke: var(--muted);
-  stroke-dasharray: 5 4;
-}
-.section-view .pierce {
-  fill: #1f4fbf;
-}
-
 /* ---- floating dialog (diagnostics) and status bar */
 
 .dialog {
@@ -459,7 +531,7 @@ progress {
   max-height: calc(100% - 1rem);
   overflow: auto;
   padding: 0.75rem;
-  background: #fff;
+  background: var(--chrome);
   border: 1px solid var(--field-line);
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
@@ -473,7 +545,7 @@ progress {
   align-items: center;
   gap: 0.5rem 1rem;
   padding: 0.2rem 0.75rem;
-  background: #e3e5e8;
+  background: var(--strip);
   border-top: 1px solid var(--line);
   font-size: 0.92em;
 }
@@ -506,54 +578,44 @@ progress {
     min-height: 24rem;
     order: -1;
   }
-  .command-manager {
-    flex-wrap: wrap;
-  }
-}
-
-/* The dimension drawing over the graphics area of the bearing pages */
-.drawing {
-  position: absolute;
-  top: 4rem;
-  right: 0.75rem;
-  width: min(19rem, 38%);
-  padding: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: rgb(255 255 255 / 92%);
-}
-
-.drawing svg {
-  display: block;
-  width: 100%;
-}
-
-.drawing .section {
-  fill: url('#bearing-hatch');
-  stroke: #1b1f24;
-  stroke-width: 1.5px;
-}
-
-.drawing .section,
-.drawing .axis,
-.drawing .dimension line {
-  vector-effect: non-scaling-stroke;
-}
-
-.drawing .axis {
-  stroke: var(--muted);
-  stroke-dasharray: 10 3 2 3;
-}
-
-.drawing .dimension {
-  stroke: var(--accent);
-}
-
-.drawing text {
-  fill: #1b1f24;
-  text-anchor: middle;
 }
 
 .data-path {
   overflow-wrap: anywhere;
+}
+
+/* Printing gives just the sheet, filling an A4 landscape page. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 0;
+  }
+  .title-bar,
+  .command-manager,
+  .status-bar,
+  .property-manager,
+  .view-tools,
+  .feature-tree,
+  .dialog {
+    display: none !important;
+  }
+  .app,
+  main,
+  .workspace,
+  .graphics {
+    display: block;
+    height: auto;
+    overflow: visible;
+    background: none;
+  }
+  .sheet-area {
+    position: static;
+    display: block;
+  }
+  .sheet {
+    width: 297mm;
+    height: 209mm;
+    padding: 0;
+    transform: none !important;
+  }
 }

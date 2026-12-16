@@ -87,6 +87,50 @@ public sealed record FastenerType(
     double MinDiameter = 0,
     string? FullyThreadedAlternativeId = null)
 {
+    /// <summary>For the ribbon button.</summary>
+    public string ShortName => ShortNames.GetValueOrDefault(Id, Name);
+
+    /// <summary>The ribbon group it belongs to.</summary>
+    public string Group => Family switch
+    {
+        FastenerFamily.HexHead or FastenerFamily.HexFlange => "Hex head",
+        FastenerFamily.SocketHead or FastenerFamily.Countersunk or FastenerFamily.ButtonHead => "Socket head",
+        FastenerFamily.SetScrew => "Set screws",
+        FastenerFamily.HexNut or FastenerFamily.HexFlangeNut or FastenerFamily.NylocNut => "Nuts",
+        FastenerFamily.Washer => "Washers",
+        _ => "Pins",
+    };
+
+    private static readonly Dictionary<string, string> ShortNames = new()
+    {
+        ["iso4017"] = "Hex Screw",
+        ["iso4014"] = "Hex Bolt",
+        ["iso4018"] = "Hex Screw C",
+        ["iso4016"] = "Hex Bolt C",
+        ["iso4162"] = "Flange Bolt",
+        ["iso4032"] = "Hex Nut",
+        ["iso4035"] = "Thin Nut",
+        ["iso4033"] = "High Nut",
+        ["iso4034"] = "Grade C Nut",
+        ["iso4161"] = "Flange Nut",
+        ["iso7089"] = "Washer",
+        ["iso7090"] = "Chamfered",
+        ["iso7092"] = "Small Series",
+        ["iso7093"] = "Large Series",
+        ["iso7094"] = "Extra Large",
+        ["iso4762"] = "Cap Screw",
+        ["iso10642"] = "Countersunk",
+        ["iso7380-1"] = "Button Head",
+        ["iso7380-2"] = "Button, Collar",
+        ["iso4026"] = "Flat Point",
+        ["iso4027"] = "Cone Point",
+        ["iso4028"] = "Dog Point",
+        ["iso4029"] = "Cup Point",
+        ["iso7040"] = "Nyloc Nut",
+        ["iso2338"] = "Dowel Pin",
+        ["iso8734"] = "Hardened Pin",
+    };
+
     public bool IsNut => Family is FastenerFamily.HexNut or FastenerFamily.HexFlangeNut or FastenerFamily.NylocNut;
 
     public bool IsWasher => Family == FastenerFamily.Washer;

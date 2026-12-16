@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using FastenerStudio.Core.Batch;
 using FastenerStudio.Core.Cad;
+using FastenerStudio.Core.Drawing;
 using FastenerStudio.Core.Profiles;
 using FastenerStudio.Core.Recipes;
 
@@ -24,6 +25,14 @@ internal static class ProfileApi
             t.Unit,
             Sizes = t.Sizes.Select(s => s.Label),
         }));
+
+        api.MapPost("/profiles/drawing", (ProfileRequest request) =>
+        {
+            var evaluation = ProfileEvaluator.Evaluate(request);
+            return evaluation.IsValid
+                ? Results.Ok(ProfileDrawingSheet.Build(evaluation))
+                : Results.ValidationProblem(new Dictionary<string, string[]> { ["profile"] = [.. evaluation.Problems] });
+        });
 
         api.MapPost("/profiles/evaluate", (ProfileRequest request) => Results.Ok(ProfileEvaluator.Evaluate(request)));
 

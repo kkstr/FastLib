@@ -22,6 +22,15 @@ public sealed record BearingSeries(string Key, string Label, IReadOnlyList<Beari
 public sealed record BearingType(string Id, BearingKind Kind, string Label, string DescriptionName, string Standard,
     string Tolerance, IReadOnlyList<BearingSeries> Series)
 {
+    /// <summary>For the ribbon button.</summary>
+    public string ShortName => Kind switch
+    {
+        BearingKind.DeepGroove => "Deep Groove",
+        BearingKind.AngularContact => "Angular Contact",
+        BearingKind.CylindricalRoller => "Cylindrical Roller",
+        _ => "Thrust Ball",
+    };
+
     public BearingSeries? FindSeries(string? key) => Series.FirstOrDefault(s => s.Key == key);
 }
 

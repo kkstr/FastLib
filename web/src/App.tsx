@@ -1,49 +1,46 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api, type BuildResult, type CadStatus } from './api'
 import { BearingPanel } from './BearingPanel'
 import { useBatch } from './batch'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
+import { Icon } from './Icon'
 import { ProfilePanel } from './ProfilePanel'
+import { RibbonSlot } from './ribbonSlot'
+import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Tab = 'fasteners' | 'profiles' | 'skf' | 'nsk'
+type Tab = 'bolts' | 'nuts' | 'pins' | 'profiles' | 'skf' | 'nsk'
 
-const BEARING_ICON = (
-  <path d="M16 3a13 13 0 1 0 0 26 13 13 0 0 0 0-26zM16 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 5.5v2M16 24.5v2M5.5 16h2M24.5 16h2M8.6 8.6l1.4 1.4M22 22l1.4 1.4M23.4 8.6L22 10M10 22l-1.4 1.4" />
-)
-
-// The CommandManager buttons: our own simple line icons
-const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
-  {
-    id: 'fasteners',
-    label: 'Fasteners',
-    icon: <path d="M8 4h16l3 6H5zM12 10v18l4 2 4-2V10M12 15h8M12 19h8M12 23h8" />,
-  },
-  {
-    id: 'profiles',
-    label: 'Weldment Profiles',
-    icon: <path d="M6 5h20v5h-7v12h7v5H6v-5h7V10H6z" />,
-  },
-  { id: 'skf', label: 'SKF Bearings', icon: BEARING_ICON },
-  { id: 'nsk', label: 'NSK Bearings', icon: BEARING_ICON },
+// The tab strip under the CommandManager
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'bolts', label: 'Bolts & Screws' },
+  { id: 'nuts', label: 'Nuts & Washers' },
+  { id: 'pins', label: 'Pins' },
+  { id: 'profiles', label: 'Weldments' },
+  { id: 'skf', label: 'SKF Bearings' },
+  { id: 'nsk', label: 'NSK Bearings' },
 ]
 
-const Icon = ({ children }: { children: ReactNode }) => (
-  <svg viewBox="0 0 32 32" aria-hidden="true">{children}</svg>
-)
+// Which of the fastener groups each fastener tab offers, and where it starts
+const FASTENER_TABS = [
+  { id: 'bolts', groups: ['Hex head', 'Socket head', 'Set screws'], startType: 'iso4017', startSize: 'M10' },
+  { id: 'nuts', groups: ['Nuts', 'Washers'], startType: 'iso4032', startSize: 'M10' },
+  { id: 'pins', groups: ['Pins'], startType: 'iso2338', startSize: '6' },
+] as const
 
 export default function App() {
   const [status, setStatus] = useState<CadStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const batch = useBatch(busy, setBusy)
-  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => location.hash === `#${t.id}`)?.id ?? 'fasteners')
+  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => location.hash === `#${t.id}`)?.id ?? 'bolts')
   // A tab is loaded when first opened and then kept, so switching doesn't lose what was chosen.
   const [opened, setOpened] = useState<Tab[]>([tab])
   const [diagnostics, setDiagnostics] = useState(false)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   const show = (next: Tab) => {
     setTab(next)
@@ -91,47 +88,52 @@ export default function App() {
   return (
     <div className="app">
       <header className="title-bar">
+        <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
         <h1>FastenerStudio</h1>
         <span>{TABS.find((t) => t.id === tab)!.label}</span>
       </header>
 
-      <nav className="command-manager" aria-label="Commands">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" className="command" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
-            <Icon>{t.icon}</Icon>
-            {t.label}
-          </button>
-        ))}
-        <span className="separator" />
-        <button type="button" className="command" disabled={busy !== null || connected} onClick={() => void connect()}>
-          <Icon><path d="M11 4v8M21 4v8M7 12h18v4a9 9 0 0 1-18 0zM16 25v4" /></Icon>
-          {busy === 'connect' ? 'Starting…' : connected ? 'Connected' : 'Connect SOLIDWORKS'}
-        </button>
-        <button type="button" className="command" aria-pressed={diagnostics} onClick={() => setDiagnostics((d) => !d)}>
-          <Icon><path d="M16 4v6M16 22v6M4 16h6M22 16h6M16 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12z" /></Icon>
-          Diagnostics
-        </button>
-      </nav>
+      <div className="command-manager">
+        <div className="ribbon" role="toolbar" aria-label="Commands">
+          <div className="ribbon-page" ref={setSlot} />
+          <RibbonGroup>
+            <RibbonButton icon="STANDARD_REBUILD" label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : 'Connect SOLIDWORKS'} disabled={busy !== null || connected} onClick={() => void connect()} />
+            <RibbonStack commands={[{ key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) }]} />
+          </RibbonGroup>
+        </div>
+        <nav className="tabs" aria-label="Part families">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </div>
 
       <main>
-        {opened.includes('fasteners') && (
-          <div className="page" hidden={tab !== 'fasteners'}>
-            <FastenerPanel {...panel} />
-          </div>
-        )}
-        {opened.includes('profiles') && (
-          <div className="page" hidden={tab !== 'profiles'}>
-            <ProfilePanel {...panel} />
-          </div>
-        )}
-        {(['skf', 'nsk'] as const).map(
-          (supplier) =>
-            opened.includes(supplier) && (
-              <div key={supplier} className="page" hidden={tab !== supplier}>
-                <BearingPanel supplier={supplier} {...panel} />
-              </div>
-            ),
-        )}
+        <RibbonSlot value={slot}>
+          {FASTENER_TABS.map(
+            (f) =>
+              opened.includes(f.id) && (
+                <div key={f.id} className="page" hidden={tab !== f.id}>
+                  <FastenerPanel active={tab === f.id} groups={[...f.groups]} startType={f.startType} startSize={f.startSize} {...panel} />
+                </div>
+              ),
+          )}
+          {opened.includes('profiles') && (
+            <div className="page" hidden={tab !== 'profiles'}>
+              <ProfilePanel active={tab === 'profiles'} {...panel} />
+            </div>
+          )}
+          {(['skf', 'nsk'] as const).map(
+            (supplier) =>
+              opened.includes(supplier) && (
+                <div key={supplier} className="page" hidden={tab !== supplier}>
+                  <BearingPanel supplier={supplier} active={tab === supplier} {...panel} />
+                </div>
+              ),
+          )}
+        </RibbonSlot>
         {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}
       </main>
 
