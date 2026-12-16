@@ -124,12 +124,18 @@ public sealed class SolidWorksAdapter : ICadAdapter
             var model = app.NewDocument(template, 0, 0, 0) as ModelDoc2
                 ?? throw new CadException(step, $"SOLIDWORKS could not create a part from the template '{template}'.");
 
+            var separateBodies = new List<(Feature Feature, SeparateBody Style)>();
             foreach (var op in recipe.Operations)
             {
                 switch (op)
                 {
                     case RevolveProfile revolve:
-                        Revolve(app, model, revolve, s => step = s);
+                        var made = Revolve(app, model, revolve, s => step = s);
+                        if (revolve.Body is { } style)
+                        {
+                            separateBodies.Add((made, style));
+                        }
+
                         break;
                     case ExtrudeProfile extrude:
                         Extrude(app, model, extrude, s => step = s);
@@ -162,6 +168,13 @@ public sealed class SolidWorksAdapter : ICadAdapter
             {
                 step = "material";
                 ApplyMaterial(model, material, warnings);
+            }
+
+            // After the part material, so a body's own material and colour are not covered by it.
+            foreach (var (feature, style) in separateBodies)
+            {
+                step = $"{style.Material} body";
+                StyleBody(model, feature, style, warnings);
             }
 
             step = "rebuild";
@@ -432,7 +445,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
     /// and revolves it 360°. Which way sketch X runs along model Z is read from the sketch transform,
     /// so the solid always lands on +Z as the recipe says.
     /// </summary>
-    private static void Revolve(ISldWorks app, ModelDoc2 model, RevolveProfile op, Action<string> setStep)
+    private static Feature Revolve(ISldWorks app, ModelDoc2 model, RevolveProfile op, Action<string> setStep)
     {
         setStep($"{op.Name}: sketch on Right Plane");
         var plane = GetBasePlane(model, RightPlaneIndex)
@@ -488,12 +501,49 @@ public sealed class SolidWorksAdapter : ICadAdapter
             Dir1Type: (int)swEndConditions_e.swEndCondBlind, Dir2Type: 0, Dir1Angle: 2 * Math.PI, Dir2Angle: 0,
             OffsetReverse1: false, OffsetReverse2: false, OffsetDistance1: 0, OffsetDistance2: 0,
             ThinType: 0, ThinThickness1: 0, ThinThickness2: 0,
-            Merge: true, UseFeatScope: true, UseAutoSelect: true)
+            Merge: op.Body is null, UseFeatScope: true, UseAutoSelect: true)
             ?? throw new CadException($"{op.Name}: revolve", "SOLIDWORKS could not revolve the profile.");
 
         TryRename(feature, op.Name);
         TryRename(sketchFeature, $"{op.Name} Sketch");
         model.ClearSelection2(true);
+        return feature;
+    }
+
+    /// <summary>Material and colour for a feature that made its own body. The colour goes on the faces too:
+    /// face and feature appearances sit above part and body ones. Never stops the build (port of StyleInsert).</summary>
+    private static void StyleBody(ModelDoc2 model, Feature feature, SeparateBody style, List<string> warnings)
+    {
+        try
+        {
+            if (feature.GetFaces() is not object[] { Length: > 0 } faces || ((Face2)faces[0]).GetBody() is not Body2 body)
+            {
+                warnings.Add($"Material \"{style.Material}\" was not applied: the body was not found.");
+                return;
+            }
+
+            var configuration = model.ConfigurationManager.ActiveConfiguration.Name;
+            body.SetMaterialProperty(configuration, MaterialLibrary, style.Material);
+            var applied = body.GetMaterialPropertyName(configuration, out _);
+            if (!string.Equals(applied, style.Material, StringComparison.OrdinalIgnoreCase))
+            {
+                // Seen on SOLIDWORKS 2026 SP2.1: the call reports success but nothing is applied.
+                warnings.Add($"SOLIDWORKS didn't apply \"{style.Material}\" to the {feature.Name} body, so it has the part's material "
+                    + $"(mass reads slightly high). To fix it: Solid Bodies > {feature.Name} > Material.");
+            }
+
+            // red, green, blue, ambient, diffuse, specular, shininess, transparency, emission
+            double[] values = [style.Red, style.Green, style.Blue, 1, 1, 0.4, 0.3, 0, 0];
+            feature.SetMaterialPropertyValues2(values, (int)swInConfigurationOpts_e.swAllConfiguration, null);
+            foreach (var face in faces.Cast<Face2>())
+            {
+                face.MaterialPropertyValues = values;
+            }
+        }
+        catch (COMException ex)
+        {
+            warnings.Add($"Material \"{style.Material}\" or its colour could not be applied: {ex.Message}");
+        }
     }
 
     /// <summary>+1 if sketch X points along model +Z, -1 if along -Z.</summary>

@@ -103,6 +103,9 @@ iterations. They are the spec. This file records what they do and the lessons th
   the right part (the countersunk socket was), so the check also counts face shells (`CountShells`).
 - Set screws: the modelled thread runs one pitch past the point end (`ThreadFeature.OverrunMm`,
   `EndConditionOffsetReverse = false`), so it doesn't stop short of the point.
+- Body materials: `IBody2.SetMaterialProperty` (and `SetMaterialIdName2`) report success on SOLIDWORKS 2026
+  SP2.1 Student but apply nothing - name reads blank and the mass is unchanged. The colour (feature and
+  face appearance) does apply. The adapter warns.
 - `InsertMateReference2` returned nothing once in about eight identical M30 builds (cause unknown);
   the adapter rebuilds and tries once more before warning.
 - A SOLIDWORKS started over COM answers calls before it has finished loading and is not yet findable by

@@ -28,6 +28,9 @@ public enum FastenerFamily
 
     /// <summary>Socket set screws (ISO 4026 - 4029).</summary>
     SetScrew,
+
+    /// <summary>Nylon insert lock nut (ISO 7040, fine 10512).</summary>
+    NylocNut,
 }
 
 /// <summary>The end of a set screw.</summary>
@@ -51,8 +54,9 @@ public sealed record SocketHeadData(double HeadDiameter, double HeadHeight, doub
 public sealed record WasherData(double InsideDiameter, double OutsideDiameter, double Thickness);
 
 /// <summary>Nut dimensions for one type and size (mm). dw = washer face diameter (0 = none offered);
-/// flange values 0 when there is no flange.</summary>
-public sealed record NutData(double AcrossFlats, double Height, double WasherFaceDiameter, double FlangeDiameter = 0, double FlangeThickness = 0);
+/// flange values 0 when there is no flange. A lock nut has Height for the hex and OverallHeight with the collar.</summary>
+public sealed record NutData(double AcrossFlats, double Height, double WasherFaceDiameter, double FlangeDiameter = 0, double FlangeThickness = 0,
+    double OverallHeight = 0);
 
 /// <summary>Head dimensions for one type and size (mm). Flange values are 0 when there is no flange.</summary>
 public sealed record HeadData(double AcrossFlats, double HeadHeight, double FlangeDiameter = 0, double FlangeThickness = 0);
@@ -80,7 +84,7 @@ public sealed record FastenerType(
     double MinDiameter = 0,
     string? FullyThreadedAlternativeId = null)
 {
-    public bool IsNut => Family is FastenerFamily.HexNut or FastenerFamily.HexFlangeNut;
+    public bool IsNut => Family is FastenerFamily.HexNut or FastenerFamily.HexFlangeNut or FastenerFamily.NylocNut;
 
     public bool IsWasher => Family == FastenerFamily.Washer;
 
@@ -124,6 +128,7 @@ public static class FastenerTypes
     private static readonly string[] SocketHeadGrades = ["8.8", "10.9", "12.9", "A2-70", "A4-70", "A4-80"];
     private static readonly string[] SocketGrades = ["8.8", "10.9", "12.9", "A2-70", "A4-70"];
     private static readonly string[] SetGrades = ["45H", "A1-12H", "A2-21H", "A4-21H"];
+    private static readonly string[] NylocGrades = ["5", "8", "10", "A2-70", "A4-70"];
 
     // ISO 4162 (FLB_S / FLB_K / FLB_DC / FLB_C in the macro): s, k, dc, c
     private static readonly Dictionary<string, HeadData> FlangeBolt = new(StringComparer.OrdinalIgnoreCase)
@@ -187,6 +192,8 @@ public static class FastenerTypes
             FastenerFamily.SetScrew, SetGrades, "45H", PartiallyThreaded: false) { Point = SetPoint.Dog },
         new("iso4029", "Set screw, cup point", "SET SCREW CUP POINT", "ISO 4029", null,
             FastenerFamily.SetScrew, SetGrades, "45H", PartiallyThreaded: false) { Point = SetPoint.Cup },
+        new("iso7040", "Nylon insert lock nut", "NYLON INSERT LOCK NUT", "ISO 7040", "ISO 10512",
+            FastenerFamily.NylocNut, NylocGrades, "8", PartiallyThreaded: false),
     ];
 
     public static FastenerType? Find(string id) =>
@@ -279,6 +286,9 @@ public static class FastenerTypes
             "iso4034" => MetricData.GradeCM[i] is { } m ? new NutData(size.HexS, m, MetricData.NutDw[i]!.Value) : null,
             "iso4161" => MetricData.FlangeNutS[i] is { } s
                 ? new NutData(s, MetricData.FlangeNutM[i]!.Value, 0, MetricData.FlangeNutDc[i]!.Value, MetricData.FlangeNutC[i]!.Value)
+                : null,
+            "iso7040" => MetricData.NylocH[i] is { } h
+                ? new NutData(size.HexS, MetricData.NutM[i]!.Value, 0, OverallHeight: h)
                 : null,
             _ => null,
         };

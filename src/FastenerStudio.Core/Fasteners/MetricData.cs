@@ -69,6 +69,9 @@ public static class MetricData
     internal static readonly double?[] CollarButtonDc = [null, null, 6.9, 9.4, 11.8, 13.6, 17.8, 21.9, 26, null, 34, null, null, null];
     internal static readonly double?[] CollarButtonC = [null, null, 0.7, 0.8, 1, 1.2, 1.5, 2, 2.4, null, 2.8, null, null, null];
 
+    // NYL_H (ISO 7040 overall height).
+    internal static readonly double?[] NylocH = [null, null, 4.5, 6, 6.8, 8, 9.5, 11.5, 14, 16, 18, 22, 27, 32];
+
     // SET_* (ISO 4026 - 4029): socket s and depth t, point diameter dp, dog length z, cup diameter dz.
     internal static readonly double?[] SetS = [0.9, 1.3, 1.5, 2, 2.5, 3, 4, 5, 6, null, 8, 10, 12, null];
     internal static readonly double?[] SetT = [0.8, 1.2, 1.2, 1.5, 2, 2, 3, 4, 4.8, null, 6.4, 8, 10, null];

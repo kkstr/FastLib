@@ -167,9 +167,19 @@ public sealed record NutSpec(
     bool LeftHand,
     bool ChamferOn,
     bool CountersinkOn,
-    bool WasherFaceOn) : IFastenerSpec
+    bool WasherFaceOn,
+    double OverallHeight = 0) : IFastenerSpec
 {
     public double D => Size.D;
+
+    /// <summary>Lock nut: a collar above the hex holding a nylon ring (ISO 7040).</summary>
+    public bool HasInsert => OverallHeight > 0;
+
+    /// <summary>Outside radius of the lock nut collar (macro: 0.42 s).</summary>
+    public double CollarRadius => 0.42 * AcrossFlats;
+
+    /// <summary>Radius of the counterbore the nylon sits in (macro: 0.55 d).</summary>
+    public double CounterboreRadius => 0.55 * D;
 
     public bool HasFlange => FlangeDiameter > 0;
 

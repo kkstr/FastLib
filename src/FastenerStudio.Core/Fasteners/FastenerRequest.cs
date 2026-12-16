@@ -51,6 +51,7 @@ public static class DimensionKeys
     public const string PointDiameter = "dp";
     public const string DogLength = "zDog";
     public const string CupDiameter = "dz";
+    public const string OverallHeight = "hN";
     public const string ThreadLength = "thr";
     public const string TipChamfer = "tip";
     public const string HexChamferFaceFactor = "hexf";
