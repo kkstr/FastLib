@@ -191,7 +191,7 @@ reference/vba/                     original macros = the spec (read-only)
   - Fastener weight = volume of the recipe (`Recipes/RecipeVolume`, threads at pitch diameter, checked in
     tests against every exact recipe) x the SOLIDWORKS material density; unknown material = N/A.
   - Profiles show g/m. Timber and T-slot are estimates from typical densities, marked EST.
-  - Bearings show the supplier file's mass, else the solid envelope as an upper bound ("≤152 EST.").
+  - Bearings show the supplier file's mass, else the solid envelope as an upper bound ("≤152 g EST."); the unit follows the number.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
   (Bolts & Screws, Nuts & Washers, Pins, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.

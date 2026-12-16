@@ -16,7 +16,7 @@ public class TitleBlockTests
 
     private static string Surface(DrawingSheet sheet) => At(sheet, 207.3, 283.4);
 
-    private static string Weight(DrawingSheet sheet) => At(sheet, 279.5, 284.4);
+    private static string Weight(DrawingSheet sheet) => At(sheet, 274, 284.4);
 
     private static string At(DrawingSheet sheet, double x, double y) =>
         Assert.Single(sheet.Texts, t => t.X == x && t.Y == y).Text;
@@ -93,7 +93,10 @@ public class TitleBlockTests
     {
         var sheet = Fastener(new FastenerRequest(type, size) { Length = length });
 
-        Assert.InRange(double.Parse(Weight(sheet), CultureInfo.InvariantCulture), low, high);
+        var weight = Weight(sheet);
+
+        Assert.EndsWith(" g", weight, StringComparison.Ordinal); // the unit follows the number
+        Assert.InRange(double.Parse(weight[..^2], CultureInfo.InvariantCulture), low, high);
     }
 
     [Fact]
@@ -170,9 +173,9 @@ public class TitleBlockTests
     [Fact]
     public void ProfileWeightIsPerMetreAndSaysWhenItIsAnEstimate()
     {
-        Assert.Matches(@"^[\d.]+/m$", Weight(Profile("AU_SHS")));
-        Assert.Matches(@"^[\d.]+/m EST\.$", Weight(Profile("AU_MGP")));
-        Assert.Matches(@"^[\d.]+/m EST\.$", Weight(Profile("AL_TSLOT")));
+        Assert.Matches(@"^[\d.]+ g/m$", Weight(Profile("AU_SHS")));
+        Assert.Matches(@"^[\d.]+ g/m EST\.$", Weight(Profile("AU_MGP")));
+        Assert.Matches(@"^[\d.]+ g/m EST\.$", Weight(Profile("AL_TSLOT")));
     }
 
     [Fact]
@@ -180,7 +183,7 @@ public class TitleBlockTests
     {
         var sheet = BearingDrawingSheet.Build(BearingEvaluator.Evaluate(new("skf", "deep-groove", "62", 4)));
 
-        Assert.Matches(@"^≤1\d\d EST\.$", Weight(sheet));
+        Assert.Matches(@"^≤1\d\d g EST\.$", Weight(sheet));
         Assert.Equal("ALLOY STEEL", Material(sheet));
         Assert.Equal("N/A", Heat(sheet));
         Assert.Equal("N/A", Surface(sheet));
