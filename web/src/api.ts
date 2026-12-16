@@ -55,6 +55,7 @@ export type DimensionValue = { key: string; label: string; value: number; standa
 export type Evaluation = {
   valid: boolean
   problems: string[]
+  deviations: string[]
   suggestion: { typeId: string; message: string } | null
   standard: string
   fileName: string
@@ -95,6 +96,7 @@ export type ProfileRequest = {
 export type ProfileEvaluation = {
   isValid: boolean
   problems: string[]
+  deviations: string[]
   typeKey: string
   size: string
   unit: string
@@ -194,6 +196,7 @@ export type BearingRating = {
 export type BearingEvaluation = {
   valid: boolean
   problems: string[]
+  deviations: string[]
   designation: string
   standard: string
   fileName: string

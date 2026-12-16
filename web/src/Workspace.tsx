@@ -64,6 +64,40 @@ export function Group({ title, closed, children }: { title: string; closed?: boo
 }
 
 /** The part's feature tree, shown over the graphics area like the flyout FeatureManager. */
+/** The box at the top of a PropertyManager: can the part be made, and is it the standard one? */
+export function DesignChecker(props: {
+  problems: string[]
+  deviations: string[]
+  /** What the part is measured against, e.g. "ISO 4017". */
+  standard: string
+  /** File name and the like, shown when the part can be built. */
+  details: ReactNode
+  /** A way out offered with a problem. */
+  action?: ReactNode
+}) {
+  const { problems, deviations } = props
+  const impossible = problems.length > 0
+  const level = impossible ? 'bad' : deviations.length > 0 ? 'warn' : 'ok'
+  const count = `${deviations.length} deviation${deviations.length === 1 ? '' : 's'}`
+  return (
+    <Group title="Design checker">
+      <div className={`status ${level}`} role={impossible ? 'alert' : 'status'}>
+        <strong>
+          {impossible ? '✖ Not possible' : deviations.length > 0 ? `⚠ ${count} from ${props.standard}` : `✔ Matches ${props.standard}`}
+        </strong>
+        {(impossible || deviations.length > 0) && (
+          <ul>
+            {problems.map((p) => <li key={p} className="problem">{p}</li>)}
+            {deviations.map((d) => <li key={d}>{d}</li>)}
+          </ul>
+        )}
+        {props.action}
+        {!impossible && <span className="hint">{props.details}</span>}
+      </div>
+    </Group>
+  )
+}
+
 export function FeatureTree({ name, features }: { name: string; features: string[] }) {
   return (
     <details className="feature-tree" open>

@@ -254,6 +254,17 @@ public static class HexFasteners
             problems.Add("Tip chamfer is too big for the diameter.");
         }
 
+        // Not in the macro: the shank has to hold the tip chamfer and at least one turn of thread.
+        var chamfer = spec.TipChamferOn ? spec.TipChamfer : 0;
+        // (A countersunk screw shorter than its head has its own message.)
+        var headOnly = spec is SocketScrewSpec { IsCountersunk: true } csk && csk.Length <= csk.HeadHeight + (2 * csk.Pitch);
+        if (problems.Count == 0 && !headOnly && spec.ShankLength < chamfer + spec.Pitch - 1e-9)
+        {
+            var minimum = spec.Length - spec.ShankLength + chamfer + spec.Pitch;
+            var parts = chamfer > 0 ? $"the {Fmt(chamfer)} mm tip chamfer and one pitch of thread" : "one pitch of thread";
+            problems.Add($"Too short: {FmtLen(spec.Length)} mm can't take {parts}. At least {FmtLen(Math.Ceiling((minimum * 100) - 1e-6) / 100)} mm is needed.");
+        }
+
         return problems;
     }
 

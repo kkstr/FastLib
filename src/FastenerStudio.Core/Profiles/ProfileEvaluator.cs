@@ -73,6 +73,9 @@ public sealed record ProfileEvaluation
     public ProfileOutline? Outline { get; init; }
 
     public bool IsValid => Problems.Count == 0;
+
+    /// <summary>Where the profile departs from the catalogue; never blocks a build.</summary>
+    public IReadOnlyList<string> Deviations { get; init; } = [];
 }
 
 /// <summary>Checks, naming and custom properties for profiles (port of the macro's ValidateSpec,
@@ -121,9 +124,23 @@ public static partial class ProfileEvaluator
         var typed = request.FileName?.Trim() ?? "";
         var stem = typed.Length > 0 && typed != size.FileName ? SafeName(typed) : defaultStem;
 
+        // Insulation is something added around a standard section, not a change to it.
+        List<string> deviations =
+        [
+            .. keys.Select((k, i) => (Key: k, Index: i))
+                .Where(x => x.Key != "ins" && Math.Abs(values[x.Index] - standard[x.Index]) * factor > 0.0005)
+                .Select(x => $"{ProfileShapes.KeyLabel(type.Shape, x.Key)}: {Fmt(values[x.Index])}, catalogue is {Fmt(standard[x.Index])}" +
+                    (x.Key == "slope" ? " %." : $" {type.Unit}.")),
+        ];
+        if (!ProfileCatalogue.Grades(type).Contains(grade))
+        {
+            deviations.Add($"Grade {grade} is not one listed for this profile.");
+        }
+
         var evaluation = new ProfileEvaluation
         {
             Problems = [],
+            Deviations = deviations,
             TypeKey = type.Key,
             Size = size.Label,
             Unit = type.Unit,
