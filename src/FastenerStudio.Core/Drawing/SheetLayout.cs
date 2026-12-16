@@ -4,8 +4,10 @@ namespace FastenerStudio.Core.Drawing;
 
 /// <summary>What goes in the title block.</summary>
 /// <param name="Number">Drawing / part number; also the CAD file number.</param>
-/// <param name="MassKg">Finished weight, when a real figure is known. Never an estimate.</param>
-public sealed record TitleBlock(string Title, string Number, string Material, double? MassKg = null);
+/// <param name="Material">Drawn in capitals.</param>
+/// <param name="Weight">Finished weight in kg, as shown: an estimate says so, N/A when nothing is known.</param>
+public sealed record TitleBlock(string Title, string Number, string Material, string HeatTreatment, string SurfaceTreatment,
+    string Weight);
 
 /// <summary>A view before it is placed: how big it is in the part's millimetres and how to draw it.</summary>
 internal sealed record ViewPlan(double MinU, double MaxU, double MinV, double MaxV, Action<View> Draw)
@@ -180,13 +182,15 @@ internal static class SheetLayout
             row += 4.75;
         }
 
-        // Material and treatments (treatments are left for the drafter)
+        // Material and treatments
         Across(264.8, 152.9, 225.6);
         Across(279.3, 152.9, 292.3);
         Words(153.7, 260.6, "MATERIAL:", 3);
-        sheet.Fit(172, 263.2, title.Material, 3.6, 52, bold: true);
+        sheet.Fit(172, 263.2, title.Material.ToUpperInvariant(), 3.6, 52, bold: true);
         Words(153.7, 268.8, "HEAT TREATMENT", 3.2);
+        sheet.Fit(189.3, 275.8, title.HeatTreatment, 3.6, 68, bold: true, anchor: "middle");
         Words(153.7, 283.4, "SURFACE TREATMENT", 3.2);
+        sheet.Fit(207.3, 283.4, title.SurfaceTreatment, 3.2, 34, bold: true, anchor: "middle");
 
         // Sign off and weight
         Across(264.8, 225.6, 292.3);
@@ -197,10 +201,7 @@ internal static class SheetLayout
         Words(226.6, 277.2, "APPROVED BY", 3.2);
         Words(226.6, 284.4, "FINISHED WEIGHT", 3.2);
         Words(262.5, 284.4, "Kg", 3.2);
-        if (title.MassKg is { } mass)
-        {
-            sheet.Text(280, 284.4, mass.ToString("0.###", CultureInfo.InvariantCulture), 3.6, bold: true);
-        }
+        sheet.Fit(279.5, 284.4, title.Weight, 3.6, 24, bold: true, anchor: "middle");
 
         // Title, scale and number
         Across(270.7, 292.3, 410);
