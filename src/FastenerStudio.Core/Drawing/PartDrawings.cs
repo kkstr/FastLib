@@ -17,7 +17,7 @@ public static class BearingDrawingSheet
         var thrust = evaluation.Type!.Kind == BearingKind.Thrust;
         static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
-        var section = new ViewPlan(-h, h, -ro, ro, view =>
+        var section = new ViewPlan(view =>
         {
             (double U, double V)[] upper = [.. envelope.Outline(10).Select(p => (p.Z, p.R))];
             (double U, double V)[] lower = [.. upper.Select(p => (p.U, -p.V))];
@@ -30,8 +30,8 @@ public static class BearingDrawingSheet
             view.Line(LineStyle.Visible, h - r, -ri, h - r, ri);
             view.CentreLine(-h, 0, h, 0);
             view.Horizontal(-h, -ro + r, h, -ro + r, 9 + (r * view.Scale), (thrust ? "H " : "B ") + F(evaluation.Width));
-            view.Vertical(-ri, h - r, ri, h - r, 8 + (r * view.Scale), "d " + F(evaluation.Bore));
-            view.Vertical(-ro, h - r, ro, h - r, 19 + (r * view.Scale), "D " + F(evaluation.Outside));
+            view.Vertical(-ri, -h + r, ri, -h + r, -(8 + (r * view.Scale)), "d " + F(evaluation.Bore));
+            view.Vertical(-ro, h - r, ro, h - r, 9 + (r * view.Scale), "D " + F(evaluation.Outside));
             if (r > 0)
             {
                 var at = r * (1 - Math.Sqrt(0.5));
@@ -39,7 +39,7 @@ public static class BearingDrawingSheet
             }
         });
 
-        var end = new ViewPlan(-ro, ro, -ro, ro, view =>
+        var end = new ViewPlan(view =>
         {
             view.Circle(LineStyle.Visible, 0, 0, ro);
             view.Circle(LineStyle.Visible, 0, 0, ri);
@@ -81,7 +81,7 @@ public static class ProfileDrawingSheet
         static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
 
         // Drawn about its own middle so it sits level with the axis of the sheet.
-        var section = new ViewPlan(minX, maxX, minY - midY, maxY - midY, view =>
+        var section = new ViewPlan(view =>
         {
             (double U, double V)[] Loop(ProfilePreviewLoop loop) => [.. loop.Points.Select(p => (p.X, p.Y - midY))];
             view.Section([.. solid.Select(Loop)]);
