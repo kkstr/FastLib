@@ -103,7 +103,7 @@ reference/vba/                     original macros = the spec (read-only)
 ```
 
 ## Current status
-- Stage: **1 built and API-verified (2026-12-16)**, awaiting the owner's visual check in SOLIDWORKS.
+- Stage: **1 done - owner-verified in SOLIDWORKS (2026-12-16)**.
   Exe opens the browser; page shows "Connected to SOLIDWORKS 2026 SP2.1" (attach, or Start button);
   "Build in SOLIDWORKS" makes a test cylinder from a `RevolveProfile` recipe. First build of D20 x 50:
   1 body, volume 15707.9633 mm³ = expected, Z 0..50, X/Y ±10, all properties written.
