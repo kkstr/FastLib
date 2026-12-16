@@ -70,15 +70,16 @@ export function ProfileBatchPanel(props: {
   }
 
   return (
-    <details className="batch" open={open || running} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="group batch" open={open || running} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Batch: build a profile library</summary>
+      <div className="group-body">
       <p className="hint">
         Catalogue sizes only (changed dimensions are not used), in folders by standard and type. The chosen grade applies to
         this type; other types get their usual grade.
       </p>
 
-      <div className="row">
-        <label>
+      <div>
+        <label className="field">
           What
           <select value={scope} disabled={running} onChange={(e) => setScope(e.target.value as ProfileBatchRequest['scope'])}>
             <option value="Type">Every size of {type.label}</option>
@@ -86,7 +87,7 @@ export function ProfileBatchPanel(props: {
             <option value="All">The whole catalogue</option>
           </select>
         </label>
-        <label className="grow">
+        <label className="field">
           Weldment profiles folder
           <input
             type="text"
@@ -98,12 +99,12 @@ export function ProfileBatchPanel(props: {
         </label>
       </div>
 
-      <div className="checks">
-        <label className="inline">
+      <div>
+        <label className="check">
           <input type="checkbox" checked={replace} disabled={running} onChange={(e) => setReplace(e.target.checked)} />
           Replace existing files
         </label>
-        <label className="inline">
+        <label className="check">
           <input type="checkbox" checked={test} disabled={running} onChange={(e) => setTest(e.target.checked)} />
           Test each file as a structural member (about twice as long)
         </label>
@@ -121,13 +122,14 @@ export function ProfileBatchPanel(props: {
       )}
 
       {!running && (
-        <button type="button" onClick={() => void start()} disabled={!props.connected || busy !== null || count === 0}>
+        <button type="button" className="primary" onClick={() => void start()} disabled={!props.connected || busy !== null || count === 0}>
           Build and save {count} profile{count === 1 ? '' : 's'}
         </button>
       )}
       {error && <p className="status bad" role="alert">{error}</p>}
 
       <BatchReport batch={props.batch} />
+      </div>
     </details>
   )
 }

@@ -15,6 +15,7 @@ import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { SavePanel } from './SavePanel'
 import { Viewer } from './Viewer'
+import { FeatureTree, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -35,20 +36,22 @@ const optionsFor = (type: FastenerType) => [
 ]
 
 /** Screws, bolts, nuts and washers. Every list and value comes from the server (core). */
+const DEFAULTS: FastenerRequest = {
+  typeId: 'iso4017',
+  size: 'M10',
+  threadMode: 'Modelled',
+  leftHand: false,
+  tipChamfer: true,
+  headChamfer: true,
+  nutChamfer: true,
+  nutCountersink: true,
+  washerFace: false,
+}
+
 export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: (b: Busy) => void; batch: Batch }) {
   const [types, setTypes] = useState<FastenerType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [request, setRequest] = useState<FastenerRequest>({
-    typeId: 'iso4017',
-    size: 'M10',
-    threadMode: 'Modelled',
-    leftHand: false,
-    tipChamfer: true,
-    headChamfer: true,
-    nutChamfer: true,
-    nutCountersink: true,
-    washerFace: false,
-  })
+  const [request, setRequest] = useState<FastenerRequest>(DEFAULTS)
   const [options, setOptions] = useState<SizeOptions | null>(null)
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   const [result, setResult] = useState<FastenerBuildResult | null>(null)
@@ -145,10 +148,11 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
     }
   }
 
-  if (loadError && types.length === 0) return <section><p className="status bad">{loadError}</p></section>
-  if (!type) return <section><p className="status idle">Loading…</p></section>
+  if (loadError && types.length === 0) return <p className="status bad page-message">{loadError}</p>
+  if (!type) return <p className="status idle page-message">Loading…</p>
 
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
+  const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
 
   const showExact = async (documentTitle: string) => {
     setExactError(null)
@@ -159,121 +163,15 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
     }
   }
 
-  return (
-    <section aria-labelledby="fastener-heading">
-      <h2 id="fastener-heading">Screws, bolts, nuts, washers and pins</h2>
-      <div className="split">
-      <div>
-
-      <div className="grid">
-        <label className="wide">
-          Type
-          <select value={request.typeId} onChange={(e) => changeType(e.target.value)}>
-            {types.map((t) => (
-              <option key={t.id} value={t.id}>{t.label}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Size
-          <select value={request.size} onChange={(e) => update({ size: e.target.value, pitch: undefined, length: undefined, dimensions: undefined })}>
-            {type.sizes.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        {type.hasThread && (
-          <label>
-            Pitch (mm)
-            <select
-              value={String(request.pitch ?? options?.pitches.find((p) => p.kind === 'Coarse')?.value ?? '')}
-              onChange={(e) => update({ pitch: Number(e.target.value) })}
-            >
-              {options?.pitches.map((p) => (
-                <option key={p.value} value={p.value}>{p.label}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        {type.needsLength && (
-          <label>
-            Length (mm)
-            <input
-              type="number"
-              step="any"
-              list="lengths"
-              value={request.length ?? options?.defaultLength ?? ''}
-              onChange={(e) => update({ length: e.target.value === '' ? undefined : Number(e.target.value) })}
-            />
-            <datalist id="lengths">
-              {options?.lengths.map((l) => <option key={l} value={l} />)}
-            </datalist>
-          </label>
-        )}
-        <label>
-          Grade
-          <select value={request.grade ?? type.defaultGrade} onChange={(e) => update({ grade: e.target.value })}>
-            {type.grades.map((g) => (
-              <option key={g} value={g}>{g}{g === type.defaultGrade ? ' (usual)' : ''}</option>
-            ))}
-          </select>
-        </label>
-        {type.hasThread && (
-          <label>
-            Thread
-            <select value={request.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
-              <option value="Modelled">Modelled (real geometry)</option>
-              <option value="Cosmetic">Cosmetic (light)</option>
-              <option value="None">None</option>
-            </select>
-          </label>
-        )}
-        <label className="wide">
-          Material
-          <input
-            type="text"
-            placeholder={evaluation?.material ?? ''}
-            value={request.material ?? ''}
-            onChange={(e) => update({ material: e.target.value || undefined })}
-          />
-        </label>
-      </div>
-
-      <div className="checks">
-        {optionsFor(type).map(([key, label]) => (
-          <label key={key} className="inline">
-            <input type="checkbox" checked={request[key]} onChange={(e) => update({ [key]: e.target.checked })} />
-            {label}
-          </label>
-        ))}
-      </div>
-
-      <details>
-        <summary>Dimensions (any change marks the part CUSTOM)</summary>
-        <table>
-          <thead>
-            <tr><th>Dimension</th><th>Value</th><th>Standard</th></tr>
-          </thead>
-          <tbody>
-            {evaluation?.dimensions.map((d) => (
-              <tr key={d.key} className={d.applies ? '' : 'muted'}>
-                <td>{d.label}</td>
-                <td>
-                  <input
-                    type="number"
-                    step="any"
-                    disabled={!d.applies}
-                    placeholder={String(d.standardValue)}
-                    value={request.dimensions?.[d.key] ?? ''}
-                    onChange={(e) => setDimension(d.key, e.target.value)}
-                  />
-                </td>
-                <td>{d.standardValue}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+  const panel = (
+    <>
+      <PropertyHeader
+        title={type.name}
+        okTitle="Build in SOLIDWORKS"
+        okDisabled={!canBuild}
+        onOk={() => void build()}
+        onReset={() => update({ ...DEFAULTS, grade: undefined, length: undefined, pitch: undefined, material: undefined, dimensions: undefined })}
+      />
 
       {evaluation && (
         <div className="summary">
@@ -297,41 +195,124 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => void build()}
-        disabled={!props.connected || props.busy !== null || !evaluation?.valid}
-      >
+      <Group title="Fastener">
+        <label className="field">
+          Type
+          <select value={request.typeId} onChange={(e) => changeType(e.target.value)}>
+            {types.map((t) => (
+              <option key={t.id} value={t.id}>{t.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Size
+          <select value={request.size} onChange={(e) => update({ size: e.target.value, pitch: undefined, length: undefined, dimensions: undefined })}>
+            {type.sizes.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        {type.hasThread && (
+          <label className="field">
+            Pitch (mm)
+            <select
+              value={String(request.pitch ?? options?.pitches.find((p) => p.kind === 'Coarse')?.value ?? '')}
+              onChange={(e) => update({ pitch: Number(e.target.value) })}
+            >
+              {options?.pitches.map((p) => (
+                <option key={p.value} value={p.value}>{p.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {type.needsLength && (
+          <label className="field">
+            Length (mm)
+            <input
+              type="number"
+              step="any"
+              list="lengths"
+              value={request.length ?? options?.defaultLength ?? ''}
+              onChange={(e) => update({ length: e.target.value === '' ? undefined : Number(e.target.value) })}
+            />
+            <datalist id="lengths">
+              {options?.lengths.map((l) => <option key={l} value={l} />)}
+            </datalist>
+          </label>
+        )}
+        <label className="field">
+          Grade
+          <select value={request.grade ?? type.defaultGrade} onChange={(e) => update({ grade: e.target.value })}>
+            {type.grades.map((g) => (
+              <option key={g} value={g}>{g}{g === type.defaultGrade ? ' (usual)' : ''}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Material
+          <input
+            type="text"
+            placeholder={evaluation?.material ?? ''}
+            value={request.material ?? ''}
+            onChange={(e) => update({ material: e.target.value || undefined })}
+          />
+        </label>
+      </Group>
+
+      <Group title="Options">
+        {type.hasThread && (
+          <label className="field">
+            Thread
+            <select value={request.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
+              <option value="Modelled">Modelled (real geometry)</option>
+              <option value="Cosmetic">Cosmetic (light)</option>
+              <option value="None">None</option>
+            </select>
+          </label>
+        )}
+        {optionsFor(type).map(([key, label]) => (
+          <label key={key} className="check">
+            <input type="checkbox" checked={request[key]} onChange={(e) => update({ [key]: e.target.checked })} />
+            {label}
+          </label>
+        ))}
+      </Group>
+
+      <Group title="Dimensions" closed>
+        <p className="hint">Any change marks the part CUSTOM.</p>
+        <table>
+          <thead>
+            <tr><th>Dimension</th><th>Value</th><th>Standard</th></tr>
+          </thead>
+          <tbody>
+            {evaluation?.dimensions.map((d) => (
+              <tr key={d.key} className={d.applies ? '' : 'muted'}>
+                <td>{d.label}</td>
+                <td>
+                  <input
+                    type="number"
+                    step="any"
+                    disabled={!d.applies}
+                    placeholder={String(d.standardValue)}
+                    value={request.dimensions?.[d.key] ?? ''}
+                    onChange={(e) => setDimension(d.key, e.target.value)}
+                  />
+                </td>
+                <td>{d.standardValue}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Group>
+
+      <button type="button" className="primary build" onClick={() => void build()} disabled={!canBuild}>
         {props.busy === 'build' ? 'Building…' : 'Build in SOLIDWORKS'}
       </button>
-      <span className="hint"> Builds a new part and leaves it open, unsaved.</span>
-
-      </div>
-      <figure className="view">
-        <Viewer mesh={exact ?? (evaluation?.valid ? preview : null)} />
-        <figcaption className="hint">
-          {exact
-            ? `Exact shape from SOLIDWORKS (${result?.document ?? ''})`
-            : preview?.approximate
-              ? 'Instant preview: cuts (chamfers, sockets) and thread not shown'
-              : 'Instant preview'}
-          {result && !exact && (
-            <>
-              {' · '}
-              <button type="button" className="link" onClick={() => void showExact(result.document)}>
-                Show exact shape
-              </button>
-            </>
-          )}
-          {exactError && <span className="bad-text"> {exactError}</span>}
-        </figcaption>
-      </figure>
-      </div>
-
+      <p className="hint">Builds a new part and leaves it open, unsaved.</p>
       {buildError && <p className="status bad" role="alert">{buildError}</p>}
 
       {result && (
-        <div className="result">
+        <Group title="Result">
           <p className={`status ${allPass ? 'ok' : 'bad'}`}>
             Built <strong>{result.document}</strong> ({result.fileName}):{' '}
             {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
@@ -346,14 +327,28 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
             save={(folder, overwrite) => api.save(result.document, folder, result.fileName, overwrite)}
           />
           <CheckTable checks={result.checks} />
-          <details>
-            <summary>Feature tree</summary>
-            <ol className="tree">{result.featureTree.map((f) => <li key={f}>{f}</li>)}</ol>
-          </details>
-        </div>
+        </Group>
       )}
 
       <BatchPanel type={type} request={request} connected={props.connected} busy={props.busy} batch={props.batch} />
-    </section>
+    </>
+  )
+
+  return (
+    <Workspace panel={panel}>
+      <Viewer mesh={exact ?? (evaluation?.valid ? preview : null)} />
+      {result && <FeatureTree name={result.document} features={result.featureTree} />}
+      <div className="graphics-note">
+        {exact
+          ? `Exact shape from SOLIDWORKS (${result?.document ?? ''})`
+          : preview?.approximate
+            ? 'Instant preview: cuts (chamfers, sockets) and thread not shown'
+            : 'Instant preview'}
+        {result && !exact && (
+          <button type="button" onClick={() => void showExact(result.document)}>Show exact shape</button>
+        )}
+        {exactError && <span className="bad-text"> {exactError}</span>}
+      </div>
+    </Workspace>
   )
 }

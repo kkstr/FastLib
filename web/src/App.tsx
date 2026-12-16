@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api, type BuildResult, type CadStatus } from './api'
 import { useBatch } from './batch'
 import type { Busy } from './busy'
@@ -9,19 +9,34 @@ import { ProfilePanel } from './ProfilePanel'
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 type Tab = 'fasteners' | 'profiles'
-const TABS: [Tab, string][] = [
-  ['fasteners', 'Fasteners'],
-  ['profiles', 'Weldment profiles'],
+
+// The CommandManager buttons: our own simple line icons
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  {
+    id: 'fasteners',
+    label: 'Fasteners',
+    icon: <path d="M8 4h16l3 6H5zM12 10v18l4 2 4-2V10M12 15h8M12 19h8M12 23h8" />,
+  },
+  {
+    id: 'profiles',
+    label: 'Weldment Profiles',
+    icon: <path d="M6 5h20v5h-7v12h7v5H6v-5h7V10H6z" />,
+  },
 ]
+
+const Icon = ({ children }: { children: ReactNode }) => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">{children}</svg>
+)
 
 export default function App() {
   const [status, setStatus] = useState<CadStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const batch = useBatch(busy, setBusy)
-  const [tab, setTab] = useState<Tab>(() => (location.hash === '#profiles' ? 'profiles' : 'fasteners'))
+  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => location.hash === `#${t.id}`)?.id ?? 'fasteners')
   // A tab is loaded when first opened and then kept, so switching doesn't lose what was chosen.
   const [opened, setOpened] = useState<Tab[]>([tab])
+  const [diagnostics, setDiagnostics] = useState(false)
 
   const show = (next: Tab) => {
     setTab(next)
@@ -63,52 +78,59 @@ export default function App() {
     }
   }
 
+  const connected = status?.isConnected ?? false
+  const panel = { connected, busy, setBusy, batch }
+
   return (
-    <main>
-      <header>
+    <div className="app">
+      <header className="title-bar">
         <h1>FastenerStudio</h1>
+        <span>{TABS.find((t) => t.id === tab)!.label}</span>
       </header>
 
-      <section aria-labelledby="cad-heading">
-        <h2 id="cad-heading">CAD connection</h2>
-        {statusError ? (
-          <p className="status bad" role="alert">{statusError}</p>
-        ) : status ? (
-          <p className={`status ${status.isConnected ? 'ok' : 'idle'}`}>{status.message}</p>
-        ) : (
-          <p className="status idle">Checking…</p>
-        )}
-        {status && !status.isConnected && (
-          <button onClick={() => void connect()} disabled={busy !== null}>
-            {busy === 'connect' ? 'Starting SOLIDWORKS… (can take a minute)' : 'Start / connect SOLIDWORKS'}
-          </button>
-        )}
-      </section>
-
-      <nav className="tabs" aria-label="What to build">
-        {TABS.map(([id, label]) => (
-          <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => show(id)}>
-            {label}
+      <nav className="command-manager" aria-label="Commands">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" className="command" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
+            <Icon>{t.icon}</Icon>
+            {t.label}
           </button>
         ))}
+        <span className="separator" />
+        <button type="button" className="command" disabled={busy !== null || connected} onClick={() => void connect()}>
+          <Icon><path d="M11 4v8M21 4v8M7 12h18v4a9 9 0 0 1-18 0zM16 25v4" /></Icon>
+          {busy === 'connect' ? 'Starting…' : connected ? 'Connected' : 'Connect SOLIDWORKS'}
+        </button>
+        <button type="button" className="command" aria-pressed={diagnostics} onClick={() => setDiagnostics((d) => !d)}>
+          <Icon><path d="M16 4v6M16 22v6M4 16h6M22 16h6M16 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12z" /></Icon>
+          Diagnostics
+        </button>
       </nav>
 
-      {opened.includes('fasteners') && (
-        <div hidden={tab !== 'fasteners'}>
-          <FastenerPanel connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} batch={batch} />
-        </div>
-      )}
-      {opened.includes('profiles') && (
-        <div hidden={tab !== 'profiles'}>
-          <ProfilePanel connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} batch={batch} />
-        </div>
-      )}
+      <main>
+        {opened.includes('fasteners') && (
+          <div className="page" hidden={tab !== 'fasteners'}>
+            <FastenerPanel {...panel} />
+          </div>
+        )}
+        {opened.includes('profiles') && (
+          <div className="page" hidden={tab !== 'profiles'}>
+            <ProfilePanel {...panel} />
+          </div>
+        )}
+        {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}
+      </main>
 
-      <details className="diagnostics">
-        <summary>Diagnostics</summary>
-        <TestCylinder connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} />
-      </details>
-    </main>
+      <footer className="status-bar">
+        <span className={`lamp ${statusError ? 'bad' : connected ? 'ok' : ''}`} />
+        <span role="status">
+          {statusError ?? status?.message ?? 'Checking…'}
+          {busy === 'connect' && ' Starting SOLIDWORKS can take a minute.'}
+        </span>
+        <span className="spacer" />
+        <span>{busy === 'build' ? 'Building…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
+        <span>MMGS</span>
+      </footer>
+    </div>
   )
 }
 
@@ -139,19 +161,19 @@ function TestCylinder(props: {
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
 
   return (
-    <section aria-labelledby="test-heading">
+    <section className="dialog" aria-labelledby="test-heading">
       <h2 id="test-heading">Test part: cylinder</h2>
       <p className="hint">Builds a new, unsaved part along +Z from the origin. Nothing is saved.</p>
       <form onSubmit={(e) => void build(e)}>
-        <label>
+        <label className="field">
           Diameter (mm)
           <input type="number" step="any" value={diameter} onChange={(e) => setDiameter(e.target.value)} required />
         </label>
-        <label>
+        <label className="field">
           Length (mm)
           <input type="number" step="any" value={length} onChange={(e) => setLength(e.target.value)} required />
         </label>
-        <button type="submit" disabled={!props.connected || props.busy !== null}>
+        <button type="submit" className="primary" disabled={!props.connected || props.busy !== null}>
           {props.busy === 'build' ? 'Building…' : 'Build in SOLIDWORKS'}
         </button>
       </form>
