@@ -99,6 +99,12 @@ iterations. They are the spec. This file records what they do and the lessons th
   comes from the sketch normal, so template orientation doesn't matter.
 - A SOLIDWORKS started over COM answers calls before it has finished loading and is not yet findable by
   `GetActiveObject` from another process: wait for `StartupProcessCompleted` after starting it.
+- **Never hold COM references between calls** (`ISldWorks`, documents, features): an outside reference can
+  keep SOLIDWORKS running after the user closes it. The adapter collects them after every operation and
+  remembers built parts by process id + title.
+- A crashed or half-closed SOLIDWORKS can stay running and still answer COM. Only attach to a process with
+  a *titled* visible window (it can own a 0x0 "Internet Explorer_Hidden" window that counts as visible),
+  and find it by its ROT moniker `SolidWorks_PID_<pid>` - `GetActiveObject` may return the hidden one.
 - Cosmetic threads are sub-features of the feature that owns the edge, not top-level tree items.
 - Name every sketch the code creates (`<feature> Sketch`), including the runout's convert-entities sketch.
 
