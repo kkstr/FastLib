@@ -104,7 +104,7 @@ public static class HexFasteners
     {
         ArgumentNullException.ThrowIfNull(request);
         var type = FastenerTypes.Find(request.TypeId);
-        if (type is null || type.IsNut)
+        if (type is not { Family: FastenerFamily.HexHead or FastenerFamily.HexFlange })
         {
             return Invalid($"Unknown screw or bolt type '{request.TypeId}'.");
         }

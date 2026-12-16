@@ -53,6 +53,20 @@ public static class MetricData
     internal static readonly double?[] FlangeNutDc = [null, null, null, null, 11.8, 14.2, 17.9, 21.8, 26, 29.9, 34.5, 42.8, null, null];
     internal static readonly double?[] FlangeNutC = [null, null, null, null, 1, 1.1, 1.2, 1.5, 1.8, 2.1, 2.4, 3, null, null];
 
+    // Washer tables (mm), aligned with Sizes: inside dia d1, outside d2, thickness h. From the macro's
+    // W89_* (ISO 7089 / 7090), W92_* (7092, same d1), W93_* (7093-1), W94_* (7094).
+    internal static readonly double?[] W89D1 = [2.2, 2.7, 3.2, 4.3, 5.3, 6.4, 8.4, 10.5, 13, 15, 17, 21, 25, 31];
+    internal static readonly double?[] W89D2 = [5, 6, 7, 9, 10, 12, 16, 20, 24, 28, 30, 37, 44, 56];
+    internal static readonly double?[] W89H = [0.3, 0.5, 0.5, 0.8, 1, 1.6, 1.6, 2, 2.5, 2.5, 3, 3, 4, 4];
+    internal static readonly double?[] W92D2 = [4.5, 5, 6, 8, 9, 11, 15, 18, 20, 24, 28, 34, 39, 50];
+    internal static readonly double?[] W92H = [0.3, 0.5, 0.5, 0.5, 1, 1.6, 1.6, 1.6, 2, 2.5, 2.5, 3, 4, 4];
+    internal static readonly double?[] W93D1 = [null, null, 3.2, 4.3, 5.3, 6.4, 8.4, 10.5, 13, 15, 17, 22, 26, 33];
+    internal static readonly double?[] W93D2 = [null, null, 9, 12, 15, 18, 24, 30, 37, 44, 50, 60, 72, 92];
+    internal static readonly double?[] W93H = [null, null, 0.8, 1, 1.2, 1.6, 2, 2.5, 3, 3, 3, 4, 5, 6];
+    internal static readonly double?[] W94D1 = [null, null, null, null, 5.5, 6.6, 9, 11, 13.5, 15.5, 17.5, 22, 26, 33];
+    internal static readonly double?[] W94D2 = [null, null, null, null, 18, 22, 28, 34, 44, 50, 56, 72, 85, 105];
+    internal static readonly double?[] W94H = [null, null, null, null, 2, 2, 3, 3, 4, 4, 5, 6, 6, 6];
+
     public static int IndexOf(MetricSize size) => Sizes.ToList().IndexOf(size);
 
     public static MetricSize? Find(string label) =>

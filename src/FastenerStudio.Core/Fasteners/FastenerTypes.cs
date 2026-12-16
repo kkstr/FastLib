@@ -13,7 +13,13 @@ public enum FastenerFamily
 
     /// <summary>Hex flange nut (ISO 4161).</summary>
     HexFlangeNut,
+
+    /// <summary>Plain washers (ISO 7089 / 7090 / 7092 / 7093-1 / 7094).</summary>
+    Washer,
 }
+
+/// <summary>Washer dimensions for one type and size (mm).</summary>
+public sealed record WasherData(double InsideDiameter, double OutsideDiameter, double Thickness);
 
 /// <summary>Nut dimensions for one type and size (mm). dw = washer face diameter (0 = none offered);
 /// flange values 0 when there is no flange.</summary>
@@ -47,12 +53,17 @@ public sealed record FastenerType(
 {
     public bool IsNut => Family is FastenerFamily.HexNut or FastenerFamily.HexFlangeNut;
 
+    public bool IsWasher => Family == FastenerFamily.Washer;
+
+    /// <summary>Washers have no thread, pitch or hand.</summary>
+    public bool HasThread => !IsWasher;
+
     /// <summary>Screws and bolts have a length; nuts don't.</summary>
-    public bool NeedsLength => !IsNut;
+    public bool NeedsLength => !IsNut && !IsWasher;
 
     /// <summary>Which options the UI offers: tip, head (chamfers), nutChamfer, countersink, washerFace.</summary>
-    public IReadOnlyList<string> OptionFlags => IsNut
-        ? (WasherFaceOffered ? ["nutChamfer", "countersink", "washerFace"] : ["nutChamfer", "countersink"])
+    public IReadOnlyList<string> OptionFlags => IsWasher ? []
+        : IsNut ? (WasherFaceOffered ? ["nutChamfer", "countersink", "washerFace"] : ["nutChamfer", "countersink"])
         : ["tip", "head"];
 
     /// <summary>ISO 4032 / 4033 / 4034 nuts can have a washer face on the bearing side.</summary>
@@ -69,6 +80,7 @@ public static class FastenerTypes
     private static readonly string[] HexGrades = ["5.6", "8.8", "10.9", "A2-70", "A4-70", "A4-80"];
     private static readonly string[] GradeCGrades = ["4.6", "4.8"];
     private static readonly string[] FlangeGrades = ["8.8", "10.9", "A2-70"];
+    private static readonly string[] WasherGrades = ["200 HV", "300 HV", "A2", "A4"];
 
     // ISO 4162 (FLB_S / FLB_K / FLB_DC / FLB_C in the macro): s, k, dc, c
     private static readonly Dictionary<string, HeadData> FlangeBolt = new(StringComparer.OrdinalIgnoreCase)
@@ -106,13 +118,49 @@ public static class FastenerTypes
             FastenerFamily.HexNut, ["4", "5"], "5", PartiallyThreaded: false, MinDiameter: 5) { WasherFaceOffered = true },
         new("iso4161", "Hex flange nut", "HEX FLANGE NUT", "ISO 4161", null,
             FastenerFamily.HexFlangeNut, ["8", "10", "12", "A2-70"], "8", PartiallyThreaded: false),
+        new("iso7089", "Plain washer", "PLAIN WASHER", "ISO 7089", null,
+            FastenerFamily.Washer, WasherGrades, "200 HV", PartiallyThreaded: false),
+        new("iso7090", "Plain washer, chamfered", "PLAIN WASHER CHAMFERED", "ISO 7090", null,
+            FastenerFamily.Washer, WasherGrades, "200 HV", PartiallyThreaded: false, MinDiameter: 5),
+        new("iso7092", "Plain washer, small series", "PLAIN WASHER SMALL", "ISO 7092", null,
+            FastenerFamily.Washer, WasherGrades, "200 HV", PartiallyThreaded: false),
+        new("iso7093", "Plain washer, large series", "PLAIN WASHER LARGE", "ISO 7093-1", null,
+            FastenerFamily.Washer, WasherGrades, "200 HV", PartiallyThreaded: false),
+        new("iso7094", "Plain washer, extra large", "PLAIN WASHER EXTRA LARGE", "ISO 7094", null,
+            FastenerFamily.Washer, ["100 HV"], "100 HV", PartiallyThreaded: false),
     ];
 
     public static FastenerType? Find(string id) =>
         All.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
 
     public static IReadOnlyList<MetricSize> SizesFor(FastenerType type) =>
-        [.. MetricData.Sizes.Where(s => s.D >= type.MinDiameter && (type.IsNut ? Nut(type, s) is not null : Head(type, s) is not null))];
+        [.. MetricData.Sizes.Where(s => s.D >= type.MinDiameter && Covers(type, s))];
+
+    private static bool Covers(FastenerType type, MetricSize size) =>
+        type.IsNut ? Nut(type, size) is not null
+        : type.IsWasher ? Washer(type, size) is not null
+        : Head(type, size) is not null;
+
+    /// <summary>Standard washer dimensions, or null when the standard doesn't cover the size.</summary>
+    public static WasherData? Washer(FastenerType type, MetricSize size)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        var i = MetricData.IndexOf(size);
+        if (i < 0)
+        {
+            return null;
+        }
+
+        var (d1, d2, h) = type.Id switch
+        {
+            "iso7089" or "iso7090" => (MetricData.W89D1[i], MetricData.W89D2[i], MetricData.W89H[i]),
+            "iso7092" => (MetricData.W89D1[i], MetricData.W92D2[i], MetricData.W92H[i]),
+            "iso7093" => (MetricData.W93D1[i], MetricData.W93D2[i], MetricData.W93H[i]),
+            "iso7094" => (MetricData.W94D1[i], MetricData.W94D2[i], MetricData.W94H[i]),
+            _ => (null, null, null),
+        };
+        return d1 is { } inside && d2 is { } outside && h is { } thick ? new WasherData(inside, outside, thick) : null;
+    }
 
     /// <summary>Standard nut dimensions, or null when the standard doesn't cover the size.</summary>
     public static NutData? Nut(FastenerType type, MetricSize size)

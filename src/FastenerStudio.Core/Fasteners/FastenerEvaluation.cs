@@ -88,6 +88,26 @@ public sealed record NutSpec(
     public double BoreDiameter => MetricData.InternalMinorDiameter(D, Pitch);
 }
 
+/// <summary>Everything resolved for one washer (mm). Plain face at z = 0, washer to +Z.</summary>
+public sealed record WasherSpec(
+    FastenerType Type,
+    MetricSize Size,
+    double InsideDiameter,
+    double OutsideDiameter,
+    double Thickness,
+    string Grade,
+    string Material) : IFastenerSpec
+{
+    double IFastenerSpec.Pitch => Size.CoarsePitch; // no thread: never shown or saved
+
+    ThreadMode IFastenerSpec.ThreadMode => ThreadMode.None;
+
+    bool IFastenerSpec.LeftHand => false;
+
+    /// <summary>ISO 7090 only: 30 degree chamfer on the outer edge of the top face.</summary>
+    public bool Chamfered => Type.Id == "iso7090";
+}
+
 /// <summary>Result of checking a request: problems (empty = buildable), names, properties, resolved spec.</summary>
 public sealed record FastenerEvaluation(
     IReadOnlyList<string> Problems,
@@ -107,6 +127,9 @@ public sealed record FastenerEvaluation(
 
     /// <summary>The resolved nut, or null.</summary>
     public NutSpec? Nut => Spec as NutSpec;
+
+    /// <summary>The resolved washer, or null.</summary>
+    public WasherSpec? Washer => Spec as WasherSpec;
 }
 
 public enum PitchKind

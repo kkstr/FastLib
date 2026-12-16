@@ -28,10 +28,10 @@ const OPTIONS = [
 /** The checkboxes a type offers (the server says which), plus left-hand thread. */
 const optionsFor = (type: FastenerType) => [
   ...OPTIONS.filter(([flag]) => type.optionFlags.includes(flag)).map(([, key, label]) => [key, label] as const),
-  ['leftHand', 'Left-hand thread'] as const,
+  ...(type.hasThread ? [['leftHand', 'Left-hand thread'] as const] : []),
 ]
 
-/** Screws, bolts and nuts. Every list and value comes from the server (core). */
+/** Screws, bolts, nuts and washers. Every list and value comes from the server (core). */
 export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: (b: Busy) => void }) {
   const [types, setTypes] = useState<FastenerType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -156,7 +156,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
 
   return (
     <section aria-labelledby="fastener-heading">
-      <h2 id="fastener-heading">Screws, bolts and nuts</h2>
+      <h2 id="fastener-heading">Screws, bolts, nuts and washers</h2>
       <div className="split">
       <div>
 
@@ -177,17 +177,19 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
             ))}
           </select>
         </label>
-        <label>
-          Pitch (mm)
-          <select
-            value={String(request.pitch ?? options?.pitches.find((p) => p.kind === 'Coarse')?.value ?? '')}
-            onChange={(e) => update({ pitch: Number(e.target.value) })}
-          >
-            {options?.pitches.map((p) => (
-              <option key={p.value} value={p.value}>{p.label}</option>
-            ))}
-          </select>
-        </label>
+        {type.hasThread && (
+          <label>
+            Pitch (mm)
+            <select
+              value={String(request.pitch ?? options?.pitches.find((p) => p.kind === 'Coarse')?.value ?? '')}
+              onChange={(e) => update({ pitch: Number(e.target.value) })}
+            >
+              {options?.pitches.map((p) => (
+                <option key={p.value} value={p.value}>{p.label}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {type.needsLength && (
           <label>
             Length (mm)
@@ -211,14 +213,16 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
             ))}
           </select>
         </label>
-        <label>
-          Thread
-          <select value={request.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
-            <option value="Modelled">Modelled (real geometry)</option>
-            <option value="Cosmetic">Cosmetic (light)</option>
-            <option value="None">None</option>
-          </select>
-        </label>
+        {type.hasThread && (
+          <label>
+            Thread
+            <select value={request.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
+              <option value="Modelled">Modelled (real geometry)</option>
+              <option value="Cosmetic">Cosmetic (light)</option>
+              <option value="None">None</option>
+            </select>
+          </label>
+        )}
         <label className="wide">
           Material
           <input

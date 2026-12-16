@@ -8,9 +8,12 @@ public static class FastenerCatalog
     public static FastenerEvaluation Evaluate(FastenerRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return FastenerTypes.Find(request.TypeId) is { IsNut: true }
-            ? HexNuts.Evaluate(request)
-            : HexFasteners.Evaluate(request);
+        return FastenerTypes.Find(request.TypeId) switch
+        {
+            { IsNut: true } => HexNuts.Evaluate(request),
+            { IsWasher: true } => Washers.Evaluate(request),
+            _ => HexFasteners.Evaluate(request),
+        };
     }
 
     public static SizeOptions? Options(string typeId, string sizeLabel)
@@ -20,6 +23,11 @@ public static class FastenerCatalog
         if (type is null || size is null)
         {
             return null;
+        }
+
+        if (!type.HasThread)
+        {
+            return new SizeOptions([], [], 0);
         }
 
         return type.NeedsLength
@@ -33,6 +41,7 @@ public static class FastenerCatalog
         return evaluation.Spec switch
         {
             NutSpec => NutRecipe.Build(evaluation),
+            WasherSpec => WasherRecipe.Build(evaluation),
             HexFastenerSpec => HexHeadRecipe.Build(evaluation),
             _ => throw new ArgumentException("Not a valid fastener: " + string.Join(" ", evaluation.Problems), nameof(evaluation)),
         };
