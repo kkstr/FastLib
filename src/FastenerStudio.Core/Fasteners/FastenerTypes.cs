@@ -7,7 +7,17 @@ public enum FastenerFamily
 
     /// <summary>Hex flange bolt (ISO 4162): hex head on a round bearing flange.</summary>
     HexFlange,
+
+    /// <summary>Hex nuts (ISO 4032 / 4035 / 4033 / 4034).</summary>
+    HexNut,
+
+    /// <summary>Hex flange nut (ISO 4161).</summary>
+    HexFlangeNut,
 }
+
+/// <summary>Nut dimensions for one type and size (mm). dw = washer face diameter (0 = none offered);
+/// flange values 0 when there is no flange.</summary>
+public sealed record NutData(double AcrossFlats, double Height, double WasherFaceDiameter, double FlangeDiameter = 0, double FlangeThickness = 0);
 
 /// <summary>Head dimensions for one type and size (mm). Flange values are 0 when there is no flange.</summary>
 public sealed record HeadData(double AcrossFlats, double HeadHeight, double FlangeDiameter = 0, double FlangeThickness = 0);
@@ -35,6 +45,19 @@ public sealed record FastenerType(
     double MinDiameter = 0,
     string? FullyThreadedAlternativeId = null)
 {
+    public bool IsNut => Family is FastenerFamily.HexNut or FastenerFamily.HexFlangeNut;
+
+    /// <summary>Screws and bolts have a length; nuts don't.</summary>
+    public bool NeedsLength => !IsNut;
+
+    /// <summary>Which options the UI offers: tip, head (chamfers), nutChamfer, countersink, washerFace.</summary>
+    public IReadOnlyList<string> OptionFlags => IsNut
+        ? (WasherFaceOffered ? ["nutChamfer", "countersink", "washerFace"] : ["nutChamfer", "countersink"])
+        : ["tip", "head"];
+
+    /// <summary>ISO 4032 / 4033 / 4034 nuts can have a washer face on the bearing side.</summary>
+    public bool WasherFaceOffered { get; init; }
+
     public string Label => FineStandard is null
         ? $"{Name}  ({CoarseStandard})"
         : $"{Name}  ({CoarseStandard} / {FineStandard[4..]})";
@@ -73,13 +96,46 @@ public static class FastenerTypes
         // Short flange bolts are simply threaded further up (no switch to a screw), as in the macro.
         new("iso4162", "Hex flange bolt", "HEX FLANGE BOLT", "ISO 4162", null,
             FastenerFamily.HexFlange, FlangeGrades, "8.8", PartiallyThreaded: true),
+        new("iso4032", "Hex nut", "HEX NUT", "ISO 4032", "ISO 8673",
+            FastenerFamily.HexNut, ["6", "8", "10", "A2-70", "A4-70", "A4-80"], "8", PartiallyThreaded: false) { WasherFaceOffered = true },
+        new("iso4035", "Hex thin (jam) nut", "HEX THIN NUT", "ISO 4035", "ISO 8675",
+            FastenerFamily.HexNut, ["04", "05", "A2-035", "A4-035"], "04", PartiallyThreaded: false),
+        new("iso4033", "Hex nut, style 2 (high)", "HEX NUT STYLE 2", "ISO 4033", "ISO 8674",
+            FastenerFamily.HexNut, ["9", "10", "12"], "10", PartiallyThreaded: false) { WasherFaceOffered = true },
+        new("iso4034", "Hex nut, grade C", "HEX NUT GRADE C", "ISO 4034", null,
+            FastenerFamily.HexNut, ["4", "5"], "5", PartiallyThreaded: false, MinDiameter: 5) { WasherFaceOffered = true },
+        new("iso4161", "Hex flange nut", "HEX FLANGE NUT", "ISO 4161", null,
+            FastenerFamily.HexFlangeNut, ["8", "10", "12", "A2-70"], "8", PartiallyThreaded: false),
     ];
 
     public static FastenerType? Find(string id) =>
         All.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
 
     public static IReadOnlyList<MetricSize> SizesFor(FastenerType type) =>
-        [.. MetricData.Sizes.Where(s => s.D >= type.MinDiameter && Head(type, s) is not null)];
+        [.. MetricData.Sizes.Where(s => s.D >= type.MinDiameter && (type.IsNut ? Nut(type, s) is not null : Head(type, s) is not null))];
+
+    /// <summary>Standard nut dimensions, or null when the standard doesn't cover the size.</summary>
+    public static NutData? Nut(FastenerType type, MetricSize size)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+        var i = MetricData.IndexOf(size);
+        if (i < 0)
+        {
+            return null;
+        }
+
+        return type.Id switch
+        {
+            "iso4032" => new NutData(size.HexS, MetricData.NutM[i]!.Value, MetricData.NutDw[i]!.Value),
+            "iso4035" => new NutData(size.HexS, MetricData.ThinM[i]!.Value, 0),
+            "iso4033" => MetricData.HighM[i] is { } m ? new NutData(size.HexS, m, MetricData.NutDw[i]!.Value) : null,
+            "iso4034" => MetricData.GradeCM[i] is { } m ? new NutData(size.HexS, m, MetricData.NutDw[i]!.Value) : null,
+            "iso4161" => MetricData.FlangeNutS[i] is { } s
+                ? new NutData(s, MetricData.FlangeNutM[i]!.Value, 0, MetricData.FlangeNutDc[i]!.Value, MetricData.FlangeNutC[i]!.Value)
+                : null,
+            _ => null,
+        };
+    }
 
     /// <summary>Standard head dimensions, or null when the standard doesn't cover the size.</summary>
     public static HeadData? Head(FastenerType type, MetricSize size)
@@ -90,7 +146,7 @@ public static class FastenerTypes
         {
             FastenerFamily.HexHead => new HeadData(size.HexS, size.HexK),
             FastenerFamily.HexFlange => FlangeBolt.GetValueOrDefault(size.Label),
-            _ => null,
+            _ => null, // nuts: see Nut()
         };
     }
 

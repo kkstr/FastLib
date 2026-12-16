@@ -11,7 +11,7 @@ public enum ThreadMode
 /// <param name="TypeId">e.g. "iso4014".</param>
 /// <param name="Size">e.g. "M10".</param>
 /// <param name="Pitch">mm; null = coarse.</param>
-/// <param name="Length">mm under the head; null = the type's usual length for the size.</param>
+/// <param name="Length">mm under the head; null = the type's usual length for the size. Ignored for nuts.</param>
 /// <param name="Grade">Property class; null or not offered for the type = the usual one.</param>
 /// <param name="Material">SOLIDWORKS material name; null = follows the grade (stainless grades -> AISI 304/316).</param>
 /// <param name="Dimensions">Overrides by key (see <see cref="DimensionKeys"/>); any change marks the part CUSTOM.
@@ -27,7 +27,10 @@ public sealed record FastenerRequest(
     bool LeftHand = false,
     bool TipChamfer = true,
     bool HeadChamfer = true,
-    IReadOnlyDictionary<string, double>? Dimensions = null);
+    IReadOnlyDictionary<string, double>? Dimensions = null,
+    bool NutChamfer = true,
+    bool NutCountersink = true,
+    bool WasherFace = false);
 
 /// <summary>Keys of the editable dimensions (same keys as the VBA macro's DimKeys).</summary>
 public static class DimensionKeys
@@ -36,6 +39,8 @@ public static class DimensionKeys
     public const string HeadHeight = "k";
     public const string FlangeDiameter = "dc";
     public const string FlangeThickness = "c";
+    public const string NutHeight = "m";
+    public const string WasherFaceDiameter = "dw";
     public const string ThreadLength = "thr";
     public const string TipChamfer = "tip";
     public const string HexChamferFaceFactor = "hexf";

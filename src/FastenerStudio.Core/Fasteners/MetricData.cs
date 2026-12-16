@@ -41,6 +41,20 @@ public static class MetricData
         [3, 4, 5, 6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70,
          80, 90, 100, 110, 120, 130, 140, 150, 160, 180, 200, 220, 240, 260, 280, 300];
 
+    // Nut tables (mm), aligned with Sizes M2..M30; null = not in that standard. From the macro's
+    // NUT_M / NUT_DW (ISO 4032), THIN_M (4035), HIGH_M (4033), NUTC_M (4034), FLN_* (4161).
+    internal static readonly double?[] NutM = [1.6, 2, 2.4, 3.2, 4.7, 5.2, 6.8, 8.4, 10.8, 12.8, 14.8, 18, 21.5, 25.6];
+    internal static readonly double?[] NutDw = [3.1, 4.1, 4.6, 5.9, 6.9, 8.9, 11.6, 14.6, 16.6, 19.6, 22.5, 27.7, 33.2, 42.7];
+    internal static readonly double?[] ThinM = [1.2, 1.6, 1.8, 2.2, 2.7, 3.2, 4, 5, 6, 7, 8, 10, 12, 15];
+    internal static readonly double?[] HighM = [null, null, null, null, 5.1, 5.7, 7.5, 9.3, 12, 14.1, 16.4, 20.3, 23.9, 28.6];
+    internal static readonly double?[] GradeCM = [null, null, null, null, 5.6, 6.4, 7.9, 9.5, 12.2, 13.9, 15.9, 19, 22.3, 26.4];
+    internal static readonly double?[] FlangeNutS = [null, null, null, null, 8, 10, 13, 15, 18, 21, 24, 30, null, null];
+    internal static readonly double?[] FlangeNutM = [null, null, null, null, 5, 6, 8, 10, 12, 14, 16, 20, null, null];
+    internal static readonly double?[] FlangeNutDc = [null, null, null, null, 11.8, 14.2, 17.9, 21.8, 26, 29.9, 34.5, 42.8, null, null];
+    internal static readonly double?[] FlangeNutC = [null, null, null, null, 1, 1.1, 1.2, 1.5, 1.8, 2.1, 2.4, 3, null, null];
+
+    public static int IndexOf(MetricSize size) => Sizes.ToList().IndexOf(size);
+
     public static MetricSize? Find(string label) =>
         Sizes.FirstOrDefault(s => string.Equals(s.Label, label, StringComparison.OrdinalIgnoreCase));
 

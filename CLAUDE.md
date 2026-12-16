@@ -109,15 +109,17 @@ reference/vba/                     original macros = the spec (read-only)
 - Stage 1 **done - owner-verified in SOLIDWORKS (2026-12-16)**. Stage 2 skipped (direct path worked).
 - Stage 3 in progress.
   - **Hex head screws/bolts (ISO 4017/4014/4018/4016, fine 8676/8765): done, owner-verified 2026-12-16.**
-  - **Hex flange bolt ISO 4162 (M5-M16)**: built and API-verified 2026-12-16 (exact volume plain M10x50,
-    tree Shank > Thread > Thread Runout > Tip Chamfer > Head > Flange > Head Chamfer), awaiting owner check.
+  - **Hex flange bolt ISO 4162 (M5-M16)**: done, merged (PR #7).
+  - **Nuts ISO 4032/4035/4033/4034 (fine 8673/8675/8674), flange nut 4161**: built and API-verified
+    2026-12-16 (exact volume plain M10; modelled, cosmetic, washer face, flange, fine), awaiting owner check.
+    Core: `HexNuts`, `NutRecipe`, `FastenerCatalog` (the one entry point for all families).
   - **Save**: explicit "Save as <FileStem>.SLDPRT"; refuses read-only (PDM) and files open in SOLIDWORKS,
     asks before overwriting, then writes the "Material" link property like the macro. Output folder
     remembered in `%APPDATA%\FastenerStudio\settings.json` (`FASTENERSTUDIO_SETTINGS_DIR` overrides it;
     tests must set it).
   - **3D viewer** (three.js): instant preview from `RecipeMesher` (bosses only, marked approximate) and
     "Show exact shape" = tessellation of the built SOLIDWORKS part.
-  - Next family: nuts (ISO 4032/4035/4033/4034, fine 8673/8675/8674).
+  - Next family: washers (ISO 7089/7090/7092/7093-1/7094).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

@@ -71,9 +71,16 @@ public static class RecipeMesher
         }
     }
 
-    /// <summary>Flat-shaded prism: own vertices per side face, fan-triangulated caps (convex profiles).</summary>
+    /// <summary>Flat-shaded prism: own vertices per side face, fan-triangulated caps (convex profiles);
+    /// with a hole: annular caps (outline sampled along rays from the axis) and a bore wall.</summary>
     private static void Prism(ExtrudeProfile op, List<float> positions, List<int> indices)
     {
+        if (op.HoleRadiusMm > 0)
+        {
+            PrismWithHole(op, positions, indices);
+            return;
+        }
+
         var n = op.Points.Count;
         for (var i = 0; i < n; i++)
         {
@@ -100,6 +107,82 @@ public static class RecipeMesher
                 indices.AddRange(z == op.ZEnd ? [v, v + i, v + i + 1] : [v, v + i + 1, v + i]);
             }
         }
+    }
+
+    private static void PrismWithHole(ExtrudeProfile op, List<float> positions, List<int> indices)
+    {
+        var n = op.Points.Count;
+        for (var i = 0; i < n; i++)
+        {
+            var p = op.Points[i];
+            var q = op.Points[(i + 1) % n];
+            var v = positions.Count / 3;
+            Add(positions, p.X, p.Y, op.ZStart);
+            Add(positions, q.X, q.Y, op.ZStart);
+            Add(positions, q.X, q.Y, op.ZEnd);
+            Add(positions, p.X, p.Y, op.ZEnd);
+            indices.AddRange([v, v + 1, v + 2, v, v + 2, v + 3]);
+        }
+
+        var r = op.HoleRadiusMm;
+        foreach (var z in new[] { op.ZStart, op.ZEnd })
+        {
+            var v = positions.Count / 3;
+            for (var j = 0; j <= Segments; j++)
+            {
+                var a = 2 * Math.PI * j / Segments;
+                var (dx, dy) = (Math.Cos(a), Math.Sin(a));
+                var rOut = RayToPolygon(op.Points, dx, dy);
+                Add(positions, r * dx, r * dy, z);
+                Add(positions, rOut * dx, rOut * dy, z);
+            }
+
+            for (var j = 0; j < Segments; j++)
+            {
+                var w = v + (2 * j);
+                indices.AddRange([w, w + 1, w + 3, w, w + 3, w + 2]);
+            }
+        }
+
+        var wall = positions.Count / 3;
+        for (var j = 0; j <= Segments; j++)
+        {
+            var a = 2 * Math.PI * j / Segments;
+            Add(positions, r * Math.Cos(a), r * Math.Sin(a), op.ZStart);
+            Add(positions, r * Math.Cos(a), r * Math.Sin(a), op.ZEnd);
+        }
+
+        for (var j = 0; j < Segments; j++)
+        {
+            var w = wall + (2 * j);
+            indices.AddRange([w, w + 1, w + 3, w, w + 3, w + 2]);
+        }
+    }
+
+    /// <summary>Distance from the origin along (dx, dy) to the polygon outline (star-shaped about the origin).</summary>
+    private static double RayToPolygon(IReadOnlyList<PlanePoint> points, double dx, double dy)
+    {
+        var best = double.MaxValue;
+        for (var i = 0; i < points.Count; i++)
+        {
+            var p = points[i];
+            var q = points[(i + 1) % points.Count];
+            var (ex, ey) = (q.X - p.X, q.Y - p.Y);
+            var den = (dx * ey) - (dy * ex);
+            if (Math.Abs(den) < 1e-12)
+            {
+                continue;
+            }
+
+            var t = ((p.X * ey) - (p.Y * ex)) / den;   // distance along the ray
+            var u = ((p.X * dy) - (p.Y * dx)) / den;   // position along the edge
+            if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9)
+            {
+                best = Math.Min(best, t);
+            }
+        }
+
+        return best;
     }
 
     private static void Add(List<float> positions, double x, double y, double z)

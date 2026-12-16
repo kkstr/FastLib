@@ -10,8 +10,10 @@ public enum ThreadKind
 }
 
 /// <summary>
-/// A metric thread on an existing cylinder about model Z. The adapter finds the circular edge of
-/// radius <see cref="DiameterMm"/>/2 nearest <see cref="StartZ"/> and threads toward <see cref="EndZ"/>.
+/// A metric thread on an existing cylinder (external) or bore (internal) about model Z. The adapter finds
+/// the circular edge of radius <see cref="DiameterMm"/>/2 nearest <see cref="StartZ"/> and threads toward
+/// <see cref="EndZ"/>. DiameterMm is the modelled cylinder: major d for a screw, minor D1 for a nut bore.
+/// <see cref="CosmeticDiameterMm"/> is the other one (minor d3 on a screw, major d in a nut).
 /// A modelled thread runs up to the flat face at <see cref="BoundingFaceZ"/>, stopping short at EndZ
 /// (blind ends crept into the head in the VBA macro).
 /// </summary>
@@ -25,7 +27,7 @@ public sealed record ThreadFeature(
     string SizeLabel,
     string Callout,
     double DiameterMm,
-    double MinorDiameterMm,
+    double CosmeticDiameterMm,
     double PitchMm,
     bool LeftHanded,
     double StartZ,
@@ -38,7 +40,7 @@ public sealed record ThreadFeature(
     public override IReadOnlyList<string> Validate()
     {
         var errors = new List<string>();
-        if (DiameterMm <= 0 || MinorDiameterMm <= 0 || MinorDiameterMm >= DiameterMm)
+        if (DiameterMm <= 0 || CosmeticDiameterMm <= 0 || (External ? CosmeticDiameterMm >= DiameterMm : CosmeticDiameterMm <= DiameterMm))
         {
             errors.Add("Thread diameters are invalid.");
         }

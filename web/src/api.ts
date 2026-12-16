@@ -21,6 +21,8 @@ export type FastenerType = {
   grades: string[]
   defaultGrade: string
   partiallyThreaded: boolean
+  needsLength: boolean
+  optionFlags: ('tip' | 'head' | 'nutChamfer' | 'countersink' | 'washerFace')[]
   sizes: string[]
 }
 
@@ -39,6 +41,9 @@ export type FastenerRequest = {
   leftHand: boolean
   tipChamfer: boolean
   headChamfer: boolean
+  nutChamfer: boolean
+  nutCountersink: boolean
+  washerFace: boolean
   dimensions?: Record<string, number>
 }
 

@@ -104,9 +104,9 @@ public static class HexFasteners
     {
         ArgumentNullException.ThrowIfNull(request);
         var type = FastenerTypes.Find(request.TypeId);
-        if (type is null)
+        if (type is null || type.IsNut)
         {
-            return Invalid($"Unknown fastener type '{request.TypeId}'.");
+            return Invalid($"Unknown screw or bolt type '{request.TypeId}'.");
         }
 
         var size = FastenerTypes.SizesFor(type).FirstOrDefault(s => s.Label.Equals(request.Size?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -290,13 +290,13 @@ public static class HexFasteners
 
     // ---------------------------------------------------------------- naming (keep identical to the macro)
 
-    public static string StandardName(HexFastenerSpec spec)
+    public static string StandardName(IFastenerSpec spec)
     {
         ArgumentNullException.ThrowIfNull(spec);
         return !spec.IsCoarse && spec.Type.FineStandard is not null ? spec.Type.FineStandard : spec.Type.CoarseStandard;
     }
 
-    public static string ThreadCallout(HexFastenerSpec spec)
+    public static string ThreadCallout(IFastenerSpec spec)
     {
         ArgumentNullException.ThrowIfNull(spec);
         return spec.Size.Label + (spec.IsCoarse ? "" : "x" + Fmt(spec.Pitch)) + (spec.LeftHand ? " LH" : "");

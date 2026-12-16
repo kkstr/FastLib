@@ -106,32 +106,34 @@ api.MapGet("/fasteners/types", () => FastenerTypes.All.Select(t => new
     t.Grades,
     t.DefaultGrade,
     t.PartiallyThreaded,
+    t.NeedsLength,
+    t.OptionFlags,
     Sizes = FastenerTypes.SizesFor(t).Select(s => s.Label),
 }));
 
 api.MapGet("/fasteners/{typeId}/{size}/options", (string typeId, string size) =>
-    HexFasteners.Options(typeId, size) is { } options ? Results.Ok(options) : Results.NotFound());
+    FastenerCatalog.Options(typeId, size) is { } options ? Results.Ok(options) : Results.NotFound());
 
-api.MapPost("/fasteners/evaluate", (FastenerRequest request) => Results.Ok(Summary(HexFasteners.Evaluate(request))));
+api.MapPost("/fasteners/evaluate", (FastenerRequest request) => Results.Ok(Summary(FastenerCatalog.Evaluate(request))));
 
 // Instant preview from the recipe: no CAD system needed.
 api.MapPost("/fasteners/preview", (FastenerRequest request) =>
 {
-    var evaluation = HexFasteners.Evaluate(request);
+    var evaluation = FastenerCatalog.Evaluate(request);
     return evaluation.IsValid
-        ? Results.Ok(RecipeMesher.FromRecipe(HexHeadRecipe.Build(evaluation)))
+        ? Results.Ok(RecipeMesher.FromRecipe(FastenerCatalog.BuildRecipe(evaluation)))
         : Results.ValidationProblem(new Dictionary<string, string[]> { ["fastener"] = [.. evaluation.Problems] });
 });
 
 api.MapPost("/fasteners/build", async (FastenerRequest request, CadWorker cad) =>
 {
-    var evaluation = HexFasteners.Evaluate(request);
+    var evaluation = FastenerCatalog.Evaluate(request);
     if (!evaluation.IsValid)
     {
         return Results.ValidationProblem(new Dictionary<string, string[]> { ["fastener"] = [.. evaluation.Problems] });
     }
 
-    var recipe = HexHeadRecipe.Build(evaluation);
+    var recipe = FastenerCatalog.BuildRecipe(evaluation);
     try
     {
         var result = await cad.Invoke(a => a.Build(recipe));
@@ -199,7 +201,7 @@ static object Summary(FastenerEvaluation e) => new
     e.Properties,
     grade = e.Spec?.Grade,
     material = e.Spec?.Material,
-    length = e.Spec?.Length,
+    length = e.Screw?.Length,
     pitch = e.Spec?.Pitch,
 };
 

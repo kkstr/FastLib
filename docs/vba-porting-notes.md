@@ -97,6 +97,9 @@ iterations. They are the spec. This file records what they do and the lessons th
   Worked first time on SOLIDWORKS 2026 with the default Thread Profiles location.
 - Front Plane sketches: points are mapped through `ModelToSketchTransform`, and the extrude direction
   comes from the sketch normal, so template orientation doesn't matter.
+- A SOLIDWORKS started over COM answers calls before it has finished loading and is not yet findable by
+  `GetActiveObject` from another process: wait for `StartupProcessCompleted` after starting it.
+- Cosmetic threads are sub-features of the feature that owns the edge, not top-level tree items.
 - Name every sketch the code creates (`<feature> Sketch`), including the runout's convert-entities sketch.
 
 ## Naming
