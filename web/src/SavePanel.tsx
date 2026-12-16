@@ -48,7 +48,7 @@ export function SavePanel<T extends SaveResult>(props: {
   const saved = outcome?.status === 'Saved'
   return (
     <div className="save">
-      <label className="grow">
+      <label className="field stacked">
         {props.label}
         <input type="text" value={folder} placeholder={props.placeholder} onChange={(e) => setFolder(e.target.value)} disabled={saved} />
       </label>

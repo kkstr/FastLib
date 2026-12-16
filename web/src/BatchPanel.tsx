@@ -78,7 +78,7 @@ export function BatchPanel(props: {
   }
 
   const sizeSelect = (label: string, value: string, key: 'from' | 'to', fallback: string | undefined) => (
-    <label>
+    <label className="field">
       {label}
       <select value={value || fallback} disabled={running} onChange={(e) => setRange({ typeId: type.id, from, to, [key]: e.target.value })}>
         {type.sizes.map((s) => (
@@ -89,30 +89,31 @@ export function BatchPanel(props: {
   )
 
   return (
-    <details className="batch" open={open || running} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="group batch" open={open || running} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Batch: build a library of this type</summary>
+      <div className="group-body">
       <p className="hint">
         Every size{type.needsLength ? ' and standard length' : ''} of {type.coarseStandard} with the settings above
         (grade{type.hasThread ? ', thread' : ''}, options, material), saved to one folder. Changed dimensions are not used.
       </p>
 
-      <div className="row">
+      <div>
         {sizeSelect('From size', from, 'from', type.sizes[0])}
         {sizeSelect('To size', to, 'to', type.sizes[type.sizes.length - 1])}
-        <label className="grow">
+        <label className="field">
           Save to folder
           <input type="text" value={folder} placeholder="C:\Fasteners" disabled={running} onChange={(e) => setFolder(e.target.value)} />
         </label>
       </div>
 
-      <div className="checks">
+      <div>
         {type.fineStandard && (
-          <label className="inline">
+          <label className="check">
             <input type="checkbox" checked={includeFine} disabled={running} onChange={(e) => setIncludeFine(e.target.checked)} />
             Also the fine pitches ({type.fineStandard})
           </label>
         )}
-        <label className="inline">
+        <label className="check">
           <input type="checkbox" checked={replace} disabled={running} onChange={(e) => setReplace(e.target.checked)} />
           Replace existing files
         </label>
@@ -131,13 +132,14 @@ export function BatchPanel(props: {
       )}
 
       {!running && (
-        <button type="button" onClick={() => void start()} disabled={!props.connected || busy !== null || count === 0}>
+        <button type="button" className="primary" onClick={() => void start()} disabled={!props.connected || busy !== null || count === 0}>
           Build and save {count} part{count === 1 ? '' : 's'}
         </button>
       )}
       {error && <p className="status bad" role="alert">{error}</p>}
 
       <BatchReport batch={props.batch} />
+      </div>
     </details>
   )
 }

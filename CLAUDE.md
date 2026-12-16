@@ -156,6 +156,9 @@ reference/vba/                     original macros = the spec (read-only)
   identical, so size changes are made in both). App: `ProfileApi`. Web: `ProfilePanel`.
   **Not ported** (ask the owner if wanted): CSV import/export of own sizes, and the experimental
   "one file per type with configurations" option.
+- **Web page styled like SOLIDWORKS** (2026-12-16, owner's request): command ribbon, PropertyManager on the
+  left (green tick = build, red cross = reset, collapsible group boxes), graphics area with view buttons,
+  triad and feature tree, status bar. `web/src/Workspace.tsx` holds the shared pieces; new families use them.
 - **Bearings are on hold** until the owner says (unbuilt groundwork is on local branch `stage-5-bearings`).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
