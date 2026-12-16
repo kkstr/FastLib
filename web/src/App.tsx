@@ -8,7 +8,6 @@ import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
 import { Icon } from './Icon'
 import { MiscPanel } from './MiscPanel'
-import { NxMenuBar, NxResourceBar } from './Nx'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
@@ -50,7 +49,6 @@ export default function App() {
   const [systems, setSystems] = useState<CadSystem[]>([SOLIDWORKS])
   // What the page is dressed as; NX's look works with SOLIDWORKS, so it is chosen apart from the CAD system.
   const [look, setLook] = useState<Look>('solidworks')
-  const [navigator, setNavigator] = useState(true)
   const chosen = useMemo(() => ({ ...cad, look }), [cad, look])
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
@@ -123,24 +121,18 @@ export default function App() {
 
   const connected = status?.isConnected ?? false
   const panel = { connected, busy, setBusy, batch }
-  const nx = look === 'nx'
-  const nxCommands = [
-    { icon: 'TASKPANE_HOME_TAB', label: 'Start Screen', onClick: () => setSplash(true) },
-    { icon: 'STANDARD_PRINT', label: 'Print the drawing', onClick: () => window.print() },
-    { icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) },
-  ]
 
   // The splash screen lies over the app, so going back to it loses nothing that was set up.
   return (
     <CadContext value={chosen}>
       {splash && <Splash systems={systems} current={look} onChoose={choose} />}
-      <div className="app" data-look={look} data-navigator={navigator ? 'open' : 'closed'} inert={splash}>
+      <div className="app" data-look={look} inert={splash}>
         <header className="title-bar">
           {look === 'solidworks'
             ? <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
             : <img className="icon" src={`/api/cad/logo/${look}`} width={22} height={22} alt="" />}
-          {/* Inventor's and NX's quick access buttons, beside the application button */}
-          {look !== 'solidworks' && (
+          {/* Inventor's quick access buttons, beside the application button */}
+          {look === 'inventor' && (
             <span className="quick-access">
               <button type="button" title="Start screen" onClick={() => setSplash(true)}><Icon name="TASKPANE_HOME_TAB" size={16} /></button>
               <button type="button" title="Print the drawing" onClick={() => window.print()}><Icon name="STANDARD_PRINT" size={16} /></button>
@@ -149,7 +141,7 @@ export default function App() {
           <h1>FastenerStudio</h1>
           {look === 'inventor' && <span>for Autodesk Inventor {status?.version}</span>}
           <span>{TABS.find((t) => t.id === tab)!.label}</span>
-          {nx && <span className="nx-backend">Builds in SOLIDWORKS {status?.version}</span>}
+          {look === 'nx' && <span className="nx-backend">Builds in SOLIDWORKS {status?.version}</span>}
         </header>
 
         <div className="command-manager">
@@ -164,8 +156,8 @@ export default function App() {
             </RibbonGroup>
           </div>
           <nav className="tabs" aria-label="Part families">
-            {/* Inventor's and NX's File tab leads back to the start screen */}
-            {look !== 'solidworks' && <button type="button" className="file-tab" onClick={() => setSplash(true)}>File</button>}
+            {/* Inventor's File tab leads back to the start screen */}
+            {look === 'inventor' && <button type="button" className="file-tab" onClick={() => setSplash(true)}>File</button>}
             {tabs.map((t) => (
               <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
                 {t.label}
@@ -174,24 +166,7 @@ export default function App() {
           </nav>
         </div>
 
-        {nx && (
-          <NxMenuBar
-            commands={[
-              ...nxCommands,
-              { icon: 'STANDARD_REBUILD', label: `Connect ${cad.name}`, disabled: busy !== null || connected, onClick: () => void connect() },
-            ]}
-          />
-        )}
-
         <main>
-          {nx && (
-            <NxResourceBar
-              commands={[
-                { icon: 'NX_PART_NAVIGATOR', label: 'Part Navigator', pressed: navigator, onClick: () => setNavigator((n) => !n) },
-                ...nxCommands,
-              ]}
-            />
-          )}
           <RibbonSlot value={slot}>
             <Fragment key={cad.id}>
             {FASTENER_TABS.map(
