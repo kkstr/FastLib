@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, type SaveResult, type UserSettings } from './api'
+import { Field } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -48,10 +49,10 @@ export function SavePanel<T extends SaveResult>(props: {
   const saved = outcome?.status === 'Saved'
   return (
     <div className="save">
-      <label className="field stacked">
-        {props.label}
-        <input type="text" value={folder} placeholder={props.placeholder} onChange={(e) => setFolder(e.target.value)} disabled={saved} />
-      </label>
+      <p className="pm-caption">{props.label}</p>
+      <Field icon="STANDARD_OPEN" label={props.label}>
+        <input aria-label={props.label} type="text" value={folder} placeholder={props.placeholder} onChange={(e) => setFolder(e.target.value)} disabled={saved} />
+      </Field>
       <button type="button" onClick={() => void save(false)} disabled={saving || saved || folder.trim() === ''}>
         {saving ? 'Saving…' : saved ? 'Saved' : `Save as ${props.fileName}`}
       </button>

@@ -8,7 +8,7 @@ import { DrawingView } from './DrawingView'
 import { ProfileBatchPanel } from './ProfileBatchPanel'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { Group, PropertyHeader, Workspace } from './Workspace'
+import { Field, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -110,6 +110,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   const panel = (
     <>
       <PropertyHeader
+        icon="WELDMENT_STRUCT_MEMBER"
         title="Weldment Profile"
         okTitle="Build in SOLIDWORKS"
         okDisabled={!canBuild}
@@ -118,7 +119,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
       />
 
       {current && (
-        <div className="summary">
+        <Group title="Message">
           {current.isValid ? (
             <p className={`status ${current.isCustom ? 'idle' : 'ok'}`}>
               {current.standard} · <strong>{current.description}</strong>
@@ -133,39 +134,36 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
               {current.problems.map((p) => <div key={p}>{p}</div>)}
             </div>
           )}
-        </div>
+        </Group>
       )}
 
       <Group title="Profile">
-        <label className="field">
-          Type
-          <select value={type.key} onChange={(e) => changeType(e.target.value)}>
+        <Field icon="WELDMENT_STRUCT_MEMBER" label="Type">
+          <select aria-label="Type" value={type.key} onChange={(e) => changeType(e.target.value)}>
             {types.filter((t) => t.region === type.region).map((t) => (
               <option key={t.key} value={t.key}>{t.label} ({t.standard})</option>
             ))}
           </select>
-        </label>
-        <label className="field">
-          Size ({type.unit})
-          <select value={request.size} onChange={(e) => update({ size: e.target.value, dimensions: undefined, fileName: undefined })}>
+        </Field>
+        <Field icon="DIMENSIONS_HORIZ" label="Size" unit={type.unit}>
+          <select aria-label="Size" value={request.size} onChange={(e) => update({ size: e.target.value, dimensions: undefined, fileName: undefined })}>
             {type.sizes.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
-        </label>
-        <label className="field">
-          Grade
-          <select value={current?.grade ?? ''} onChange={(e) => update({ grade: e.target.value })}>
-            {current?.grades.map((g) => <option key={g} value={g}>{g}</option>)}
+        </Field>
+        <Field icon="CW_MATERIAL_SELECTED_ITEMS" label="Grade">
+          <select aria-label="Grade" value={current?.grade ?? ''} onChange={(e) => update({ grade: e.target.value })}>
+            {current?.grades.map((g) => <option key={g} value={g}>Grade {g}</option>)}
           </select>
-        </label>
-        <label className="field">
-          File name
+        </Field>
+        <Field icon="STANDARD_SAVE" label="File name">
           <input
+            aria-label="File name"
             type="text"
             placeholder={current?.defaultFileStem ?? ''}
             value={request.fileName ?? ''}
             onChange={(e) => update({ fileName: e.target.value || undefined })}
           />
-        </label>
+        </Field>
       </Group>
 
       <Group title="Dimensions" closed>

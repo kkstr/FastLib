@@ -17,7 +17,7 @@ import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { FeatureTree, Group, PropertyHeader, Workspace } from './Workspace'
+import { FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -145,6 +145,7 @@ export function BearingPanel(props: {
   const panel = (
     <>
       <PropertyHeader
+        icon="CW_BEARING_CONNECTION"
         title={`${page.name} Bearing`}
         okTitle="Build in SOLIDWORKS"
         okDisabled={!canBuild}
@@ -153,7 +154,7 @@ export function BearingPanel(props: {
       />
 
       {evaluation && (
-        <div className="summary">
+        <Group title="Message">
           {evaluation.valid ? (
             <p className={`status ${evaluation.isCustom ? 'idle' : 'ok'}`}>
               {evaluation.isCustom ? `Custom (based on ${evaluation.standard})` : evaluation.standard}
@@ -166,31 +167,29 @@ export function BearingPanel(props: {
               {evaluation.problems.map((p) => <div key={p}>{p}</div>)}
             </div>
           )}
-        </div>
+        </Group>
       )}
 
       <Group title="Bearing">
-        <label className="field">
-          Series
-          <select value={request.series} onChange={(e) => choose(request.typeId, e.target.value)}>
+        <Field icon="CW_BEARING_CONNECTION" label="Series">
+          <select aria-label="Series" value={request.series} onChange={(e) => choose(request.typeId, e.target.value)}>
             {type.series.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
-        </label>
-        <label className="field">
-          Size
-          <select value={request.boreCode} onChange={(e) => update({ boreCode: Number(e.target.value), dimensions: undefined })}>
+        </Field>
+        <Field icon="FEAT_CYLINDRICAL_FACE" label="Size">
+          <select aria-label="Size" value={request.boreCode} onChange={(e) => update({ boreCode: Number(e.target.value), dimensions: undefined })}>
             {series.sizes.map((s) => <option key={s.boreCode} value={s.boreCode}>{s.label}</option>)}
           </select>
-        </label>
-        <label className="field">
-          Material
+        </Field>
+        <Field icon="CW_MATERIAL_SELECTED_ITEMS" label="Material">
           <input
+            aria-label="Material"
             type="text"
             placeholder={evaluation?.material ?? ''}
             value={request.material ?? ''}
             onChange={(e) => update({ material: e.target.value || undefined })}
           />
-        </label>
+        </Field>
       </Group>
 
       <Group title={`${page.name} catalogue data`}>
