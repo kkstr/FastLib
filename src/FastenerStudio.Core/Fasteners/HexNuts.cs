@@ -38,13 +38,15 @@ public static class HexNuts
         var factor = Override(DimensionKeys.HexChamferFaceFactor) ?? HexFasteners.DefaultChamferFaceFactor;
         var angle = Override(DimensionKeys.HexChamferAngle) ?? HexFasteners.DefaultChamferAngleDeg;
 
+        var hN = std.OverallHeight > 0 ? Override(DimensionKeys.OverallHeight) ?? std.OverallHeight : 0;
+
         var spec = new NutSpec(type, size, pitch, s, m, dw, dc, c, factor, angle, grade, material,
-            request.ThreadMode, request.LeftHand, request.NutChamfer, request.NutCountersink, washerFace);
+            request.ThreadMode, request.LeftHand, request.NutChamfer, request.NutCountersink, washerFace, hN);
 
         // As in the macro, dw only counts toward CUSTOM where a washer face is offered.
         var isCustom = !HexFasteners.IsStandardPitch(type, size, pitch)
             || Differs(s, std.AcrossFlats) || Differs(m, std.Height) || Differs(dw, std.WasherFaceDiameter)
-            || Differs(dc, std.FlangeDiameter) || Differs(c, std.FlangeThickness)
+            || Differs(dc, std.FlangeDiameter) || Differs(c, std.FlangeThickness) || Differs(hN, std.OverallHeight)
             || Differs(factor, HexFasteners.DefaultChamferFaceFactor) || Differs(angle, HexFasteners.DefaultChamferAngleDeg);
 
         var problems = Validate(spec);
@@ -55,8 +57,13 @@ public static class HexNuts
         var dimensions = new List<DimensionValue>
         {
             new(DimensionKeys.AcrossFlats, "Nut across flats s (mm)", s, std.AcrossFlats, true),
-            new(DimensionKeys.NutHeight, "Nut height m (mm)", m, std.Height, true),
+            new(DimensionKeys.NutHeight, hN > 0 ? "Hex height m (mm)" : "Nut height m (mm)", m, std.Height, true),
         };
+        if (std.OverallHeight > 0)
+        {
+            dimensions.Add(new(DimensionKeys.OverallHeight, "Overall height h (mm)", hN, std.OverallHeight, true));
+        }
+
         if (type.WasherFaceOffered)
         {
             dimensions.Add(new(DimensionKeys.WasherFaceDiameter, "Washer face dia dw (mm)", dw, std.WasherFaceDiameter, washerFace));
@@ -116,6 +123,24 @@ public static class HexNuts
             if (spec.FlangeThickness >= spec.Height / 2)
             {
                 problems.Add("Flange thickness must be less than half the nut height.");
+            }
+        }
+
+        if (spec.HasInsert)
+        {
+            if (spec.OverallHeight <= spec.Height + 0.5)
+            {
+                problems.Add("Overall height must be more than the hex height.");
+            }
+
+            if (spec.CollarRadius <= spec.CounterboreRadius + 0.3)
+            {
+                problems.Add("Across flats is too small for the nylon collar.");
+            }
+
+            if (spec.ChamferOn && (spec.ChamferFaceFactor * spec.AcrossFlats / 2) - 0.2 <= spec.CollarRadius)
+            {
+                problems.Add("Hex chamfer would cut into the nylon collar.");
             }
         }
 

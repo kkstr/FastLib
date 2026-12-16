@@ -7,9 +7,12 @@ namespace FastenerStudio.Core.Fasteners;
 /// Modelled thread: the blank overhangs one pitch at each end, the thread runs end to end, then both
 /// ends are trimmed, so the thread ends cleanly at the faces. Then flange, chamfers, washer face and the
 /// 120° countersinks that clip the thread ends; a cosmetic thread goes last, between the countersinks.
+/// A lock nut (ISO 7040) also has a collar ring above the hex, one countersink (bearing side), rounded
+/// collar edges and, as a second body, the nylon insert, which grips inside the bore.
 /// </summary>
 public static class NutRecipe
 {
+    private static readonly SeparateBody Nylon = new("Nylon 6/10", 0.1, 0.35, 0.9); // blue, as the macro
     public static PartRecipe Build(FastenerEvaluation evaluation)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
@@ -44,6 +47,12 @@ public static class NutRecipe
             ops.Add(new RevolveProfile("Flange", [new(0, rIn), new(spec.FlangeThickness, rIn), new(spec.FlangeThickness, rf), new(0, rf)]));
         }
 
+        if (spec.HasInsert)
+        {
+            var (rIn, rOut) = (spec.CounterboreRadius, spec.CollarRadius);
+            ops.Add(new RevolveProfile("Collar", [new(0, rIn), new(spec.OverallHeight, rIn), new(spec.OverallHeight, rOut), new(0, rOut)]));
+        }
+
         if (spec.ChamferOn)
         {
             var r0 = spec.ChamferFaceFactor * spec.AcrossFlats / 2;
@@ -67,16 +76,29 @@ public static class NutRecipe
         var csDepth = HexNuts.CountersinkDepth(spec);
         if (spec.CountersinkOn)
         {
-            ops.Add(BoreCountersink("Countersink 2", m, 1, spec));
+            if (!spec.HasInsert)
+            {
+                ops.Add(BoreCountersink("Countersink 2", m, 1, spec)); // the nylon covers the top end
+            }
+
             ops.Add(BoreCountersink("Countersink 1", 0, -1, spec));
         }
 
         if (spec.ThreadMode == ThreadMode.Cosmetic)
         {
             var start = spec.CountersinkOn ? csDepth : 0;
-            var end = m - (spec.CountersinkOn ? csDepth : 0);
+            var end = m - (spec.CountersinkOn && !spec.HasInsert ? csDepth : 0);
             ops.Add(new ThreadFeature("Cosmetic Thread", ThreadKind.Cosmetic, External: false, spec.Size.Label, callout + " - 6H",
                 spec.BoreDiameter, spec.D, spec.Pitch, spec.LeftHand, StartZ: start, EndZ: end, BoundingFaceZ: m));
+        }
+
+        if (spec.HasInsert)
+        {
+            var (top, rf) = (spec.OverallHeight, CollarRound(spec));
+            ops.Add(HexHeadRecipe.RoundEdge("Collar Outer Round", top, spec.CollarRadius, rf, isOuter: true));
+            ops.Add(HexHeadRecipe.RoundEdge("Collar Inner Round", top, spec.CounterboreRadius, rf, isOuter: false));
+            var (rIn, rOut) = (InsertBoreRadius(spec), spec.CounterboreRadius);
+            ops.Add(new RevolveProfile("Nylon Insert", [new(m, rIn), new(m, rOut), new(top, rOut), new(top, rIn)], Body: Nylon));
         }
 
         ops.Add(new MateReference("Fastener", SeatingFaceZ: 0, CylinderRadiusMm: rBore, MateAlignment.AntiAligned));
@@ -91,7 +113,7 @@ public static class NutRecipe
         var rf = spec.FlangeDiameter / 2;
         var xMax = Math.Max(rCorner, rf);
         var yMax = Math.Max(spec.AcrossFlats / 2, rf);
-        var bounds = new Box3(-xMax, -yMax, 0, xMax, yMax, spec.Height);
+        var bounds = new Box3(-xMax, -yMax, 0, xMax, yMax, spec.HasInsert ? spec.OverallHeight : spec.Height);
 
         double? volume = null;
         var flangeExact = !spec.HasFlange || rf >= rCorner;
@@ -105,10 +127,35 @@ public static class NutRecipe
                 v += ((Math.PI * rf * rf) - hexArea) * spec.FlangeThickness;
             }
 
+            if (spec.HasInsert)
+            {
+                v += CollarVolume(spec);
+            }
+
             volume = v;
         }
 
-        return new ExpectedGeometry(volume, bounds);
+        return new ExpectedGeometry(volume, bounds, spec.HasInsert ? 2 : 1);
+    }
+
+    /// <summary>Radius of the rounds on the collar's top edges (macro: 0.3 of its height, at most 0.4 of its wall).</summary>
+    private static double CollarRound(NutSpec spec) =>
+        Math.Min(0.3 * (spec.OverallHeight - spec.Height), 0.4 * (spec.CollarRadius - spec.CounterboreRadius));
+
+    /// <summary>The nylon stands a little proud of the bore, to grip the thread.</summary>
+    private static double InsertBoreRadius(NutSpec spec) => 0.95 * spec.BoreDiameter / 2;
+
+    /// <summary>What a lock nut has above the hex: rounded collar ring plus nylon ring.</summary>
+    private static double CollarVolume(NutSpec spec)
+    {
+        var height = spec.OverallHeight - spec.Height;
+        var (rOut, rCb, rIn) = (spec.CollarRadius, spec.CounterboreRadius, InsertBoreRadius(spec));
+        var rf = CollarRound(spec);
+        var area = (1 - (Math.PI / 4)) * rf * rf;                          // square corner less quarter circle
+        var inset = rf * (10 - (3 * Math.PI)) / (3 * (4 - Math.PI));       // its centroid, in from the edge
+        var rounds = 2 * Math.PI * area * ((rOut - inset) + (rCb + inset)); // Pappus, both edges
+        return (Math.PI * ((rOut * rOut) - (rCb * rCb)) * height) - rounds
+            + (Math.PI * ((rCb * rCb) - (rIn * rIn)) * height);
     }
 
     /// <summary>Removes the slab beyond a face: from zFace outward by depth + margin, radius 0 to rb.</summary>

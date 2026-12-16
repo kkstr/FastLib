@@ -55,8 +55,8 @@ public abstract record RecipeOperation(string Name)
 public readonly record struct ProfilePoint(double Z, double R);
 
 /// <summary>Expected solid after the build, in mm / mm³. Volume is null when it can't be computed exactly
-/// (e.g. a modelled thread); the extents are always checked.</summary>
-public sealed record ExpectedGeometry(double? VolumeMm3, Box3 BoundsMm);
+/// (e.g. a modelled thread); the extents are always checked. Volume and extents are over all bodies.</summary>
+public sealed record ExpectedGeometry(double? VolumeMm3, Box3 BoundsMm, int Bodies = 1);
 
 /// <summary>Axis-aligned box in mm.</summary>
 public readonly record struct Box3(double MinX, double MinY, double MinZ, double MaxX, double MaxY, double MaxZ);

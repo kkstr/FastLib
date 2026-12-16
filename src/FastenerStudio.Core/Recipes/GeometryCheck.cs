@@ -32,7 +32,7 @@ public static class GeometryCheck
         var cavities = measured.ShellCount - measured.BodyCount;
         var checks = new List<CheckResult>
         {
-            new("Solid bodies", "1", Fmt(measured.BodyCount), measured.BodyCount == 1),
+            new("Solid bodies", Fmt(expected.Bodies), Fmt(measured.BodyCount), measured.BodyCount == expected.Bodies),
             // Volume and extents can't tell a buried socket from an open one.
             new("Sealed cavities", "0", Fmt(cavities), cavities == 0),
         };

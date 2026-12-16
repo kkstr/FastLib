@@ -132,6 +132,22 @@ public static class HexHeadRecipe
         ], IsCut: true);
     }
 
+    /// <summary>Rounds the circular edge where a face at zFace (facing +Z) meets a cylinder of radius rEdge:
+    /// isOuter when the material is inside the cylinder, false for a bore edge. Port of the macro's RoundEdge.</summary>
+    internal static RevolveProfile RoundEdge(string name, double zFace, double rEdge, double rf, bool isOuter)
+    {
+        const double e = 0.1;
+        var side = isOuter ? 1 : -1; // which way is out of the material
+        var zc = zFace - rf;         // arc centre
+        var rc = rEdge - (side * rf);
+        var half = Math.Sqrt(0.5);
+        var rPast = rEdge + (side * e / 2);
+        return new RevolveProfile(name,
+            [new(zFace + e, rc), new(zFace + e, rPast), new(zc, rPast), new(zc, rEdge), new(zFace, rc)],
+            IsCut: true,
+            Arc: new ProfileArc(3, new(zc + (rf * half), rc + (side * rf * half))));
+    }
+
     /// <summary>Chamfer round a face at zFace: keeps a flat face of radius r0 and removes everything outside
     /// a cone at angleDeg from the face out to rMax. Port of the macro's FaceChamfer.</summary>
     internal static RevolveProfile FaceChamfer(string name, double zFace, int outward, double r0, double rMax, double angleDeg)

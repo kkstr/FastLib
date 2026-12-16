@@ -50,7 +50,7 @@ public static class SocketScrewRecipe
         if (spec.HasHeadFinish)
         {
             ops.Add(SocketChamfer(spec));
-            ops.Add(HeadRound(spec));
+            ops.Add(HexHeadRecipe.RoundEdge("Head Round", k, rk, RoundRadius(spec), isOuter: true));
         }
 
         ops.Add(spec.IsCountersunk
@@ -98,20 +98,6 @@ public static class SocketScrewRecipe
 
     private static double RoundRadius(SocketScrewSpec spec) => 0.08 * spec.HeadDiameter;
 
-    /// <summary>Rounded top edge of the cap head.</summary>
-    private static RevolveProfile HeadRound(SocketScrewSpec spec)
-    {
-        var k = spec.HeadHeight;
-        var edge = spec.HeadDiameter / 2;
-        var rf = RoundRadius(spec);
-        var zc = k - rf;       // arc centre
-        var rc = edge - rf;
-        var half = Math.Sqrt(0.5);
-        return new RevolveProfile("Head Round",
-            [new(k + Clear, rc), new(k + Clear, edge + (Clear / 2)), new(zc, edge + (Clear / 2)), new(zc, edge), new(k, rc)],
-            IsCut: true,
-            Arc: new ProfileArc(3, new(zc + (rf * half), rc + (rf * half))));
-    }
 
     // ---------------------------------------------------------------- expected geometry
 

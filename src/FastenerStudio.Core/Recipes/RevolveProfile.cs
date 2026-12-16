@@ -4,12 +4,17 @@ namespace FastenerStudio.Core.Recipes;
 /// through <see cref="Mid"/> instead of a straight line.</summary>
 public sealed record ProfileArc(int Index, ProfilePoint Mid);
 
+/// <summary>Keeps a boss as its own solid body, with its own material (CAD library name) and colour
+/// (0 to 1 each), e.g. the nylon insert of a lock nut.</summary>
+public sealed record SeparateBody(string Material, double Red, double Green, double Blue);
+
 /// <summary>
 /// Closed profile in the (Z, R) half-plane revolved 360° about model Z.
 /// The last point joins back to the first. Boss when <see cref="IsCut"/> is false.
 /// Segments are straight except the one named by <see cref="Arc"/>.
 /// </summary>
-public sealed record RevolveProfile(string Name, IReadOnlyList<ProfilePoint> Points, bool IsCut = false, ProfileArc? Arc = null)
+public sealed record RevolveProfile(string Name, IReadOnlyList<ProfilePoint> Points, bool IsCut = false, ProfileArc? Arc = null,
+    SeparateBody? Body = null)
     : RecipeOperation(Name)
 {
     private const double MinLengthMm = 1e-6;
@@ -74,6 +79,11 @@ public sealed record RevolveProfile(string Name, IReadOnlyList<ProfilePoint> Poi
         {
             errors.Add("A revolve profile needs at least 3 points.");
             return errors;
+        }
+
+        if (IsCut && Body is not null)
+        {
+            errors.Add("Only a boss can make a separate body.");
         }
 
         for (var i = 0; i < Points.Count; i++)
