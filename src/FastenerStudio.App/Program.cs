@@ -107,6 +107,7 @@ api.MapGet("/fasteners/types", () => FastenerTypes.All.Select(t => new
     t.DefaultGrade,
     t.PartiallyThreaded,
     t.NeedsLength,
+    t.HasThread,
     t.OptionFlags,
     Sizes = FastenerTypes.SizesFor(t).Select(s => s.Label),
 }));

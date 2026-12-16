@@ -121,7 +121,10 @@ reference/vba/                     original macros = the spec (read-only)
     tests must set it).
   - **3D viewer** (three.js): instant preview from `RecipeMesher` (bosses only, marked approximate) and
     "Show exact shape" = tessellation of the built SOLIDWORKS part.
-  - Next family: washers (ISO 7089/7090/7092/7093-1/7094).
+  - **Plain washers ISO 7089/7090/7092/7093-1/7094**: built and API-verified 2026-12-16 (exact volume
+    for all five, M2 included; 7090 chamfer checked on the part mesh). Core: `Washers`, `WasherRecipe`.
+    No thread or pitch, so the UI hides those. Waiting for the owner's check.
+  - Next family: socket head / button / countersunk (ISO 4762/12474, 10642, 7380-1/-2).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

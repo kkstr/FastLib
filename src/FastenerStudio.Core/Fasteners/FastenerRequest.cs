@@ -41,6 +41,9 @@ public static class DimensionKeys
     public const string FlangeThickness = "c";
     public const string NutHeight = "m";
     public const string WasherFaceDiameter = "dw";
+    public const string InsideDiameter = "wd1";
+    public const string OutsideDiameter = "wd2";
+    public const string WasherThickness = "wh";
     public const string ThreadLength = "thr";
     public const string TipChamfer = "tip";
     public const string HexChamferFaceFactor = "hexf";
