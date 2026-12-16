@@ -100,6 +100,68 @@ public class MiscTests
     }
 
     [Fact]
+    public void EveryCirclipOutlineIsSimpleAndLeavesMetalRoundItsHoles()
+    {
+        static double Cross(PlanePoint o, PlanePoint p, PlanePoint q) => ((p.X - o.X) * (q.Y - o.Y)) - ((p.Y - o.Y) * (q.X - o.X));
+
+        foreach (var e in Every().Where(e => e.Type!.Kind is MiscKind.ShaftCirclip or MiscKind.BoreCirclip))
+        {
+            var shape = MiscRecipe.CirclipShape(e);
+            var points = SketchGeometry.Outline(shape.Loops[0], 12);
+            var n = points.Count;
+            for (var i = 0; i < n; i++)
+            {
+                var (a, b) = (points[i], points[(i + 1) % n]);
+                for (var j = i + 2; j < n && !(i == 0 && j == n - 1); j++)
+                {
+                    var (c, d) = (points[j], points[(j + 1) % n]);
+                    Assert.False(Cross(a, b, c) * Cross(a, b, d) < 0 && Cross(c, d, a) * Cross(c, d, b) < 0, $"{e.FileStem} crosses itself");
+                }
+            }
+
+            var fine = SketchGeometry.Outline(shape.Loops[0]);
+            foreach (var hole in shape.Loops.Skip(1).Select(l => (SketchCircleCurve)l.Curves[0]))
+            {
+                var nearest = Enumerable.Range(0, fine.Count).Min(i => Distance(hole.Centre, fine[i], fine[(i + 1) % fine.Count]));
+                Assert.True(nearest - hole.Radius > 0.1 * hole.Radius, $"{e.FileStem}: {nearest - hole.Radius:0.###} mm round a hole");
+            }
+        }
+
+        static double Distance(PlanePoint p, PlanePoint a, PlanePoint b)
+        {
+            var (dx, dy) = (b.X - a.X, b.Y - a.Y);
+            var length = (dx * dx) + (dy * dy);
+            var t = length > 0 ? Math.Clamp((((p.X - a.X) * dx) + ((p.Y - a.Y) * dy)) / length, 0, 1) : 0;
+            return Math.Sqrt(Math.Pow(a.X + (t * dx) - p.X, 2) + Math.Pow(a.Y + (t * dy) - p.Y, 2));
+        }
+    }
+
+    [Fact]
+    public void OddCustomCirclipsAreRefusedOrStillClose()
+    {
+        foreach (var type in new[] { "din471", "din472" })
+        {
+            foreach (var key in new[] { "8", "40", "300" })
+            {
+                foreach (var dimension in new[] { "d3", "a", "b", "d5" })
+                {
+                    foreach (var factor in new[] { 0.05, 0.4, 0.8, 1.25, 2, 6 })
+                    {
+                        var value = MiscData.Find(type)!.Find(key)![dimension] * factor;
+                        var e = MiscEvaluator.Evaluate(new MiscRequest(type, key, new Dictionary<string, double> { [dimension] = value }));
+                        if (e.IsValid)
+                        {
+                            var recipe = MiscRecipe.Build(e);
+                            Assert.Empty(recipe.Validate());
+                            Assert.True(double.IsFinite(recipe.Expected!.VolumeMm3!.Value));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void SketchAreasAndBoundsAreExact()
     {
         // A 10 x 10 square with a half circle of radius 5 on top, and a hole of radius 1
