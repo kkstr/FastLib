@@ -154,19 +154,19 @@ internal static class TitleData
     {
         if (evaluation.MassPerMetreKg is { } mass)
         {
-            return Grams(mass) + "/m";
+            return Grams(mass, "g/m");
         }
 
         var density = type.Shape == "TSLOT" ? AluminiumDensity
             : type.Key.Contains("F17", StringComparison.Ordinal) ? 900      // seasoned hardwood
             : type.Key.Contains("LVL", StringComparison.Ordinal) || type.Key.Contains("IJOIST", StringComparison.Ordinal) ? 600
             : 500;                                                          // softwood
-        return Grams(evaluation.AreaMm2 * 1e-6 * density) + "/m EST.";
+        return Grams(evaluation.AreaMm2 * 1e-6 * density, "g/m") + " EST.";
     }
 
     /// <summary>A mass in kg shown in grams: three significant figures (whole grams from 100 g up), without
     /// rounding a small part away to nothing.</summary>
-    private static string Grams(double kg)
+    private static string Grams(double kg, string unit = "g")
     {
         var g = kg * 1000;
         if (!(g > 0))
@@ -176,6 +176,6 @@ internal static class TitleData
 
         var decimals = Math.Max(0, 2 - (int)Math.Floor(Math.Log10(g)));
         var text = g.ToString("F" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
-        return decimals > 0 ? text.TrimEnd('0').TrimEnd('.') : text;
+        return (decimals > 0 ? text.TrimEnd('0').TrimEnd('.') : text) + " " + unit;
     }
 }
