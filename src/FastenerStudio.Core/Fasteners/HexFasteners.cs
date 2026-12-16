@@ -1,0 +1,294 @@
+using System.Globalization;
+
+namespace FastenerStudio.Core.Fasteners;
+
+/// <summary>
+/// Rules for hex head screws and bolts, ported from FastenerGenerator.bas (GetSpec, ThreadLength,
+/// BoltThreadB, TipChamfer, ValidateSpec, IsCustom, StandardName, Description, FileStem, ApplyProperties).
+/// </summary>
+public static class HexFasteners
+{
+    public const double DefaultChamferFaceFactor = 0.95;
+    public const double DefaultChamferAngleDeg = 30;
+    private const double DiffersTolerance = 0.0005;
+    private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    // ---------------------------------------------------------------- menus
+
+    public static SizeOptions? Options(string typeId, string sizeLabel)
+    {
+        var type = FastenerTypes.Find(typeId);
+        var size = type is null ? null : FastenerTypes.SizesFor(type).FirstOrDefault(s => s.Label.Equals(sizeLabel, StringComparison.OrdinalIgnoreCase));
+        if (type is null || size is null)
+        {
+            return null;
+        }
+
+        return new SizeOptions(Pitches(type, size), Lengths(type, size), DefaultLength(type, size));
+    }
+
+    /// <summary>One step coarser (non-standard), coarse, the standard fine pitches, one step finer (non-standard).</summary>
+    public static IReadOnlyList<PitchOption> Pitches(FastenerType type, MetricSize size)
+    {
+        var list = new List<PitchOption>();
+        if (MetricData.PitchStep(size.CoarsePitch, -1) is { } coarser && coarser < size.D / 2)
+        {
+            list.Add(new(coarser, PitchKind.NonStandard, $"{Fmt(coarser)} (non-standard)"));
+        }
+
+        list.Add(new(size.CoarsePitch, PitchKind.Coarse, $"{Fmt(size.CoarsePitch)} (coarse)"));
+        var finest = size.CoarsePitch;
+        if (type.FineStandard is not null)
+        {
+            foreach (var fine in MetricData.FinePitches(size.Label))
+            {
+                list.Add(new(fine, PitchKind.Fine, $"{Fmt(fine)} (fine)"));
+                finest = Math.Min(finest, fine);
+            }
+        }
+
+        if (MetricData.PitchStep(finest, 1) is { } finer)
+        {
+            list.Add(new(finer, PitchKind.NonStandard, $"{Fmt(finer)} (non-standard)"));
+        }
+
+        return list;
+    }
+
+    public static double MinLength(FastenerType type, MetricSize size) =>
+        Math.Max(3, type.PartiallyThreaded ? (3.5 * size.D) + 6 : 2 * size.D);
+
+    public static double MaxLength(MetricSize size) => Math.Min(300, 10 * size.D);
+
+    public static IReadOnlyList<double> Lengths(FastenerType type, MetricSize size) =>
+        [.. MetricData.StandardLengths.Where(l => l >= MinLength(type, size) && l <= MaxLength(size))];
+
+    public static double DefaultLength(FastenerType type, MetricSize size)
+    {
+        var target = 4 * size.D;
+        var lengths = Lengths(type, size);
+        return lengths.Count == 0 ? target : lengths.MinBy(l => Math.Abs(l - target));
+    }
+
+    // ---------------------------------------------------------------- rules
+
+    /// <summary>ISO 4014 / 4016 thread length b: 2d+6 (L ≤ 125), 2d+12 (L ≤ 200), 2d+25.</summary>
+    public static double BoltThreadB(double d, double length) =>
+        length <= 125 ? (2 * d) + 6 : length <= 200 ? (2 * d) + 12 : (2 * d) + 25;
+
+    /// <summary>Thread length from the tip per standard, clamped to [pitch, length].</summary>
+    public static double AutoThreadLength(FastenerType type, double d, double pitch, double length) =>
+        ClampThread(type.PartiallyThreaded ? BoltThreadB(d, length) : length, pitch, length);
+
+    /// <summary>45° tip chamfer (radial, mm): 1.25 × thread depth + 0.05 d, rounded to 0.05. M8 = 1.35.</summary>
+    public static double AutoTipChamfer(double d, double pitch)
+    {
+        var c = (1.25 * (d - MetricData.ExternalMinorDiameter(d, pitch)) / 2) + (0.05 * d);
+        return Math.Round(c * 20, MidpointRounding.ToEven) / 20; // VBA Round is banker's rounding
+    }
+
+    /// <summary>Runout cut depth where a partial thread ends: the root climbs out of the major diameter.</summary>
+    public static double RunoutDepth(double d, double pitch)
+    {
+        var rRoot = 0.95 * MetricData.ExternalMinorDiameter(d, pitch) / 2;
+        return Math.Sqrt(Math.Pow(d / 2, 2) - Math.Pow(rRoot, 2)) + 0.2;
+    }
+
+    public static bool IsStandardPitch(FastenerType type, MetricSize size, double pitch) =>
+        Math.Abs(pitch - size.CoarsePitch) < 1e-6
+        || (type.FineStandard is not null && MetricData.FinePitches(size.Label).Any(p => Math.Abs(p - pitch) < 1e-6));
+
+    // ---------------------------------------------------------------- evaluate
+
+    public static FastenerEvaluation Evaluate(FastenerRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var type = FastenerTypes.Find(request.TypeId);
+        if (type is null)
+        {
+            return Invalid($"Unknown fastener type '{request.TypeId}'.");
+        }
+
+        var size = FastenerTypes.SizesFor(type).FirstOrDefault(s => s.Label.Equals(request.Size?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (size is null)
+        {
+            return Invalid($"Size '{request.Size}' isn't available for {type.CoarseStandard}.");
+        }
+
+        var dims = request.Dimensions ?? new Dictionary<string, double>();
+        double? Override(string key) => dims.TryGetValue(key, out var v) && double.IsFinite(v) && v > 0 ? v : null;
+
+        var pitch = request.Pitch is > 0 ? request.Pitch.Value : size.CoarsePitch;
+        var length = request.Length ?? DefaultLength(type, size);
+        var grade = request.Grade is { } g && type.Grades.Contains(g) ? g : type.DefaultGrade;
+        var material = string.IsNullOrWhiteSpace(request.Material) ? FastenerTypes.MaterialForGrade(grade) : request.Material.Trim();
+
+        var s = Override(DimensionKeys.AcrossFlats) ?? size.HexS;
+        var k = Override(DimensionKeys.HeadHeight) ?? size.HexK;
+        var faceFactor = Override(DimensionKeys.HexChamferFaceFactor) ?? DefaultChamferFaceFactor;
+        var angle = Override(DimensionKeys.HexChamferAngle) ?? DefaultChamferAngleDeg;
+
+        var autoThread = AutoThreadLength(type, size.D, pitch, length);
+        var threadOverride = Override(DimensionKeys.ThreadLength) is { } t && Math.Abs(t - autoThread) > 1e-4 ? t : (double?)null;
+        var threadLength = threadOverride is { } tl ? ClampThread(tl, pitch, length) : autoThread;
+
+        var autoTip = AutoTipChamfer(size.D, pitch);
+        var tipOverride = Override(DimensionKeys.TipChamfer) is { } c && Math.Abs(c - autoTip) > 1e-4 ? c : (double?)null;
+        var tip = tipOverride ?? autoTip;
+
+        var spec = new HexFastenerSpec(type, size, pitch, length, s, k, threadLength, tip, faceFactor, angle, grade, material,
+            request.ThreadMode, request.LeftHand, request.TipChamfer, request.HeadChamfer);
+
+        var isCustom = !IsStandardPitch(type, size, pitch)
+            || Differs(s, size.HexS) || Differs(k, size.HexK)
+            || threadOverride is not null || tipOverride is not null
+            || Differs(faceFactor, DefaultChamferFaceFactor) || Differs(angle, DefaultChamferAngleDeg);
+
+        var problems = Validate(spec);
+        TypeSuggestion? suggestion = null;
+        if (problems.Count == 0 && type.PartiallyThreaded && threadOverride is null && length < BoltThreadB(size.D, length) + (2 * pitch))
+        {
+            var alternative = FastenerTypes.Find(type.FullyThreadedAlternativeId!)!;
+            var b = BoltThreadB(size.D, length);
+            problems = [$"{size.Label} x {FmtLen(length)} is too short for a partially threaded {StandardName(spec)} bolt (thread length b = {FmtLen(b)} mm)."];
+            suggestion = new TypeSuggestion(alternative.Id,
+                $"Build it as a fully threaded {StandardName(spec with { Type = alternative })} screw instead?");
+        }
+
+        var standard = StandardName(spec);
+        var fileStem = FileStem(spec, isCustom);
+        var description = Description(spec, isCustom);
+        var dimensions = new List<DimensionValue>
+        {
+            new(DimensionKeys.AcrossFlats, "Head across flats s (mm)", s, size.HexS, true),
+            new(DimensionKeys.HeadHeight, "Head height k (mm)", k, size.HexK, true),
+            new(DimensionKeys.ThreadLength, "Thread length from tip (mm)", threadLength, autoThread, request.ThreadMode != ThreadMode.None),
+            new(DimensionKeys.TipChamfer, "Tip chamfer, 45 deg (mm)", tip, autoTip, request.TipChamfer),
+            new(DimensionKeys.HexChamferFaceFactor, "Hex chamfer face dia / s", faceFactor, DefaultChamferFaceFactor, request.HeadChamfer),
+            new(DimensionKeys.HexChamferAngle, "Hex chamfer angle (deg)", angle, DefaultChamferAngleDeg, request.HeadChamfer),
+        };
+
+        var properties = new Dictionary<string, string>
+        {
+            ["Description"] = description,
+            ["Standard"] = isCustom ? $"Custom (based on {standard})" : standard,
+            ["Size"] = size.Label,
+            ["Grade"] = grade,
+            ["Pitch"] = Fmt(pitch),
+            ["Thread"] = ThreadCallout(spec),
+            ["ThreadType"] = request.ThreadMode.ToString(),
+            ["Length"] = FmtLen(length),
+        };
+        if (request.ThreadMode != ThreadMode.None)
+        {
+            properties["ThreadLength"] = Fmt(threadLength);
+        }
+
+        properties["PartNo"] = fileStem;
+
+        return new FastenerEvaluation(problems, suggestion, standard, fileStem, description, isCustom, dimensions, properties, spec);
+    }
+
+    /// <summary>All problems that stop a build (the macro reported only the first).</summary>
+    public static IReadOnlyList<string> Validate(HexFastenerSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        var problems = new List<string>();
+        var d = spec.D;
+        if (!double.IsFinite(spec.Length) || spec.Length <= 0)
+        {
+            problems.Add("Enter a length.");
+        }
+
+        if (!double.IsFinite(spec.Pitch) || spec.Pitch <= 0 || spec.Pitch >= d / 2)
+        {
+            problems.Add($"Pitch {Fmt(spec.Pitch)} doesn't suit {spec.Size.Label}.");
+        }
+
+        if (spec.AcrossFlats <= d)
+        {
+            problems.Add("Head across flats must be larger than the diameter.");
+        }
+
+        if (spec.TipChamferOn && spec.TipChamfer >= d / 2)
+        {
+            problems.Add("Tip chamfer is too big for the diameter.");
+        }
+
+        if (spec.HeadChamferOn)
+        {
+            if (spec.ChamferFaceFactor * spec.AcrossFlats / 2 <= d / 2)
+            {
+                problems.Add("Hex chamfer face diameter is smaller than the thread.");
+            }
+
+            if (spec.ChamferFaceFactor >= 2 / Math.Sqrt(3))
+            {
+                problems.Add("Hex chamfer face is past the hex corners (factor must be under 1.15).");
+            }
+
+            if (spec.ChamferAngleDeg <= 0 || spec.ChamferAngleDeg >= 90)
+            {
+                problems.Add("Hex chamfer angle must be between 0 and 90 deg.");
+            }
+            else if (CornerChamferDepth(spec) >= spec.HeadHeight)
+            {
+                problems.Add("Hex chamfer would cut the head corners away completely: reduce the angle or raise the face factor.");
+            }
+        }
+
+        return problems;
+    }
+
+    /// <summary>How far down the hex corners the head chamfer cone reaches.</summary>
+    public static double CornerChamferDepth(HexFastenerSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        var r0 = spec.ChamferFaceFactor * spec.AcrossFlats / 2;
+        return ((spec.AcrossFlats / Math.Sqrt(3)) - r0) * Math.Tan(spec.ChamferAngleDeg * Math.PI / 180);
+    }
+
+    // ---------------------------------------------------------------- naming (keep identical to the macro)
+
+    public static string StandardName(HexFastenerSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return !spec.IsCoarse && spec.Type.FineStandard is not null ? spec.Type.FineStandard : spec.Type.CoarseStandard;
+    }
+
+    public static string ThreadCallout(HexFastenerSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return spec.Size.Label + (spec.IsCoarse ? "" : "x" + Fmt(spec.Pitch)) + (spec.LeftHand ? " LH" : "");
+    }
+
+    public static string Description(HexFastenerSpec spec, bool isCustom)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return $"{spec.Type.DescriptionName} {ThreadCallout(spec)} x {FmtLen(spec.Length)} - {spec.Grade}" + (isCustom ? " (CUSTOM)" : "");
+    }
+
+    /// <summary>e.g. "ISO4014_M10x1.5x50_8.8": pitch always shown.</summary>
+    public static string FileStem(HexFastenerSpec spec, bool isCustom)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        return StandardName(spec).Replace(" ", "", StringComparison.Ordinal)
+            + $"_{spec.Size.Label}x{Fmt(spec.Pitch)}x{FmtLen(spec.Length)}_{spec.Grade.Replace(" ", "", StringComparison.Ordinal)}"
+            + (spec.LeftHand ? "_LH" : "")
+            + (isCustom ? "_CUSTOM" : "");
+    }
+
+    /// <summary>VBA Format(x, "0.0##"): 1 -> "1.0", 1.25 -> "1.25".</summary>
+    public static string Fmt(double x) => x.ToString("0.0##", Inv);
+
+    /// <summary>VBA Format(x, "0.##") without a trailing dot: 50 -> "50", 12.5 -> "12.5".</summary>
+    public static string FmtLen(double x) => x.ToString("0.##", Inv);
+
+    private static double ClampThread(double threadLength, double pitch, double length) =>
+        Math.Max(Math.Min(threadLength, length), pitch);
+
+    private static bool Differs(double a, double b) => Math.Abs(a - b) > DiffersTolerance;
+
+    private static FastenerEvaluation Invalid(string problem) =>
+        new([problem], null, "", "", "", false, [], new Dictionary<string, string>(), null);
+}

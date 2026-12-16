@@ -11,7 +11,7 @@ public class RecipeTests
 
         Assert.Empty(recipe.Validate());
         Assert.NotNull(recipe.Expected);
-        Assert.Equal(Math.PI * 10 * 10 * 50, recipe.Expected.VolumeMm3, precision: 6);
+        Assert.Equal(Math.PI * 10 * 10 * 50, recipe.Expected.VolumeMm3!.Value, precision: 6);
         Assert.Equal(new Box3(-10, -10, 0, 10, 10, 50), recipe.Expected.BoundsMm);
     }
 
@@ -65,7 +65,7 @@ public class RecipeTests
     public void Geometry_check_passes_exact_and_flags_wrong_side()
     {
         var expected = TestParts.Cylinder(20, 50).Expected!;
-        var exact = new MeasuredGeometry(expected.VolumeMm3, expected.BoundsMm, 1);
+        var exact = new MeasuredGeometry(expected.VolumeMm3!.Value, expected.BoundsMm, 1);
         Assert.All(GeometryCheck.Compare(expected, exact), c => Assert.True(c.Pass, c.Name));
 
         // Built along -Z instead of +Z: same volume, wrong place

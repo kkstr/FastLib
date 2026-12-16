@@ -9,11 +9,13 @@ namespace FastenerStudio.Core.Recipes;
 /// <param name="Properties">Custom properties to write to the part (name to value).</param>
 /// <param name="Expected">What the finished solid should measure, when the builder can compute it.
 /// Used to self-check a CAD build.</param>
+/// <param name="Material">Material name (SOLIDWORKS Materials library naming); null = leave the template's.</param>
 public sealed record PartRecipe(
     string Name,
     IReadOnlyList<RecipeOperation> Operations,
     IReadOnlyDictionary<string, string> Properties,
-    ExpectedGeometry? Expected = null)
+    ExpectedGeometry? Expected = null,
+    string? Material = null)
 {
     /// <summary>Structural problems that would make any CAD build fail. Empty when valid.</summary>
     public IReadOnlyList<string> Validate()
@@ -52,8 +54,9 @@ public abstract record RecipeOperation(string Name)
 /// <summary>A point of a revolve profile: Z along the part axis, R the radius (R &gt;= 0), in mm.</summary>
 public readonly record struct ProfilePoint(double Z, double R);
 
-/// <summary>Expected solid after the build, in mm / mm³.</summary>
-public sealed record ExpectedGeometry(double VolumeMm3, Box3 BoundsMm);
+/// <summary>Expected solid after the build, in mm / mm³. Volume is null when it can't be computed exactly
+/// (e.g. a modelled thread); the extents are always checked.</summary>
+public sealed record ExpectedGeometry(double? VolumeMm3, Box3 BoundsMm);
 
 /// <summary>Axis-aligned box in mm.</summary>
 public readonly record struct Box3(double MinX, double MinY, double MinZ, double MaxX, double MaxY, double MaxZ);
