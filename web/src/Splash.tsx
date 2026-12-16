@@ -1,14 +1,15 @@
 import { useState } from 'react'
 
-/** CAD systems without an adapter yet: names only (their logos belong to their makers). */
-const LATER = {
-  inventor: 'Autodesk Inventor',
-  nx: 'Siemens NX',
-}
+/** CAD systems without an adapter yet. */
+const LATER = [
+  { id: 'inventor', name: 'Autodesk Inventor' },
+  { id: 'nx', name: 'Siemens NX' },
+] as const
 
 /** The first screen: which CAD system to work in. Only SOLIDWORKS can be chosen so far. */
 export function Splash(props: { status: string; connected: boolean; onChoose: () => void }) {
-  // The logo is read from the local SOLIDWORKS install, so it may not be there
+  const [inventor, nx] = LATER
+  // Logos are read from the installs on this computer, so any of them may not be there
   const [hasLogo, setHasLogo] = useState(true)
 
   return (
@@ -16,7 +17,7 @@ export function Splash(props: { status: string; connected: boolean; onChoose: ()
       <h1 id="splash-heading">FastenerStudio</h1>
       <p>Choose your CAD system</p>
       <div className="splash-tiles">
-        <Placeholder name={LATER.inventor} />
+        <Placeholder {...inventor} />
         <button type="button" className="splash-tile" autoFocus onClick={props.onChoose}>
           <span className="splash-art">
             {hasLogo
@@ -28,16 +29,20 @@ export function Splash(props: { status: string; connected: boolean; onChoose: ()
             {props.status}
           </span>
         </button>
-        <Placeholder name={LATER.nx} />
+        <Placeholder {...nx} />
       </div>
     </main>
   )
 }
 
-function Placeholder(props: { name: string }) {
+function Placeholder(props: { id: string; name: string }) {
+  const [hasLogo, setHasLogo] = useState(true)
   return (
     <button type="button" className="splash-tile" disabled>
-      <span className="splash-art"><strong>{props.name}</strong></span>
+      <span className="splash-art">
+        {hasLogo && <img src={`/api/cad/logo/${props.id}`} alt="" onError={() => setHasLogo(false)} />}
+        <strong>{props.name}</strong>
+      </span>
       <span className="splash-note">Coming later</span>
     </button>
   )

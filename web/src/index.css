@@ -813,6 +813,7 @@ progress {
 .splash {
   position: fixed;
   inset: 0;
+  z-index: 100;
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -851,11 +852,14 @@ progress {
   border-color: var(--accent);
 }
 .splash-tile:disabled {
-  opacity: 0.55;
+  opacity: 0.65;
 }
 .splash-art {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   height: 130px;
   padding: 0 18px;
   background: #e7e6da;
@@ -864,7 +868,7 @@ progress {
 }
 .splash-art img {
   max-width: 100%;
-  max-height: 60px;
+  max-height: 64px;
 }
 .splash-note {
   display: flex;

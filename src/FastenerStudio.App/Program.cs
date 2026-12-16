@@ -21,6 +21,7 @@ builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<CadWorker>();
 builder.Services.AddSingleton<SolidWorksIcons>();
+builder.Services.AddSingleton<OtherCadLogos>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
 builder.Services.AddSingleton<BearingLibrary>();
@@ -85,6 +86,18 @@ api.MapGet("/icons/{name}", (string name, SolidWorksIcons icons, HttpContext con
 api.MapGet("/cad/logo", (ICadAdapter adapter, HttpContext context) =>
 {
     if (adapter.Logo() is not { } png)
+    {
+        return Results.NotFound();
+    }
+
+    context.Response.Headers.CacheControl = "max-age=3600";
+    return Results.Bytes(png, "image/png");
+});
+
+// Icons of the CAD systems still to come, for the splash screen
+api.MapGet("/cad/logo/{system}", (string system, OtherCadLogos logos, HttpContext context) =>
+{
+    if (logos.Png(system) is not { } png)
     {
         return Results.NotFound();
     }
