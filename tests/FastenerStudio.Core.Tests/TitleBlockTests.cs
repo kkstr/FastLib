@@ -84,11 +84,11 @@ public class TitleBlockTests
 
     /// <summary>Loose bounds round the usual trade figures, to catch a wrong unit or a lost feature.</summary>
     [Theory]
-    [InlineData("iso4017", "M10", 50, 0.035, 0.042)]
-    [InlineData("iso4032", "M10", null, 0.009, 0.013)]
-    [InlineData("iso7089", "M10", null, 0.003, 0.0042)]
-    [InlineData("iso4762", "M8", 25, 0.012, 0.016)]
-    [InlineData("iso2338", "8", 30, 0.011, 0.0125)]
+    [InlineData("iso4017", "M10", 50, 35, 42)]
+    [InlineData("iso4032", "M10", null, 9, 13)]
+    [InlineData("iso7089", "M10", null, 3, 4.2)]
+    [InlineData("iso4762", "M8", 25, 12, 16)]
+    [InlineData("iso2338", "8", 30, 11, 12.5)]
     public void FastenerWeightIsAboutRight(string type, string size, int? length, double low, double high)
     {
         var sheet = Fastener(new FastenerRequest(type, size) { Length = length });
@@ -180,7 +180,7 @@ public class TitleBlockTests
     {
         var sheet = BearingDrawingSheet.Build(BearingEvaluator.Evaluate(new("skf", "deep-groove", "62", 4)));
 
-        Assert.Matches(@"^≤0\.1\d+ EST\.$", Weight(sheet));
+        Assert.Matches(@"^≤1\d\d EST\.$", Weight(sheet));
         Assert.Equal("ALLOY STEEL", Material(sheet));
         Assert.Equal("N/A", Heat(sheet));
         Assert.Equal("N/A", Surface(sheet));

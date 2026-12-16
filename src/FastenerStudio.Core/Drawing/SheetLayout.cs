@@ -5,7 +5,7 @@ namespace FastenerStudio.Core.Drawing;
 /// <summary>What goes in the title block.</summary>
 /// <param name="Number">Drawing / part number; also the CAD file number.</param>
 /// <param name="Material">Drawn in capitals.</param>
-/// <param name="Weight">Finished weight in kg, as shown: an estimate says so, N/A when nothing is known.</param>
+/// <param name="Weight">Finished weight in grams, as shown: an estimate says so, N/A when nothing is known.</param>
 public sealed record TitleBlock(string Title, string Number, string Material, string HeatTreatment, string SurfaceTreatment,
     string Weight);
 
@@ -200,7 +200,7 @@ internal static class SheetLayout
         Words(226.6, 269.9, "CHECKED BY", 3.2);
         Words(226.6, 277.2, "APPROVED BY", 3.2);
         Words(226.6, 284.4, "FINISHED WEIGHT", 3.2);
-        Words(262.5, 284.4, "Kg", 3.2);
+        Words(262.5, 284.4, "g", 3.2);
         sheet.Fit(279.5, 284.4, title.Weight, 3.6, 24, bold: true, anchor: "middle");
 
         // Title, scale and number
