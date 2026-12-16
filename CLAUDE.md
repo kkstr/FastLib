@@ -72,7 +72,8 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
 - 2026-12-16: **Geometry self-check**: every recipe builder states its expected solid (volume, exact
   extents); the adapter measures the built part (mass properties + `GetExtremePoint`) and the core
   compares. This is how Claude verifies geometry without seeing SOLIDWORKS; the owner still checks the
-  feature tree and looks.
+  feature tree and looks. It also counts sealed cavities (must be 0): a socket cut into the part instead
+  of out of it passed volume and extents, and the owner found it with a section view.
 - 2026-12-16: Fastener geometry convention (same as the macro): axis = model Z, seating face under the
   head at z = 0, head to +Z, shank to -Z. Hex corner on +X.
 - 2026-12-16: Each build returns its feature tree, so the build order can be checked without SOLIDWORKS.

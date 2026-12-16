@@ -171,7 +171,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
             model.ViewZoomtofit2();
 
             step = "measure";
-            var measured = Measure(model);
+            var measured = Measure(app, model);
             if (measured is null)
             {
                 warnings.Add("The part has no solid body.");
@@ -1051,7 +1051,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
     }
 
     /// <summary>Volume and exact extents of all solid bodies, in mm.</summary>
-    private static MeasuredGeometry? Measure(ModelDoc2 model)
+    private static MeasuredGeometry? Measure(ISldWorks app, ModelDoc2 model)
     {
         if (model is not PartDoc part || part.GetBodies2((int)swBodyType_e.swSolidBody, true) is not object[] { Length: > 0 } bodies)
         {
@@ -1077,7 +1077,35 @@ public sealed class SolidWorksAdapter : ICadAdapter
             volumeM3 * Mm3PerM3,
             new Box3(Units.MetresToMm(minX), Units.MetresToMm(minY), Units.MetresToMm(minZ),
                      Units.MetresToMm(maxX), Units.MetresToMm(maxY), Units.MetresToMm(maxZ)),
-            bodies.Length);
+            bodies.Length,
+            bodies.Cast<Body2>().Sum(body => CountShells(app, body)));
+    }
+
+    /// <summary>Groups of faces joined edge to edge. SOLIDWORKS has no direct count; a body with a sealed
+    /// cavity has one group for the outside and one for each cavity.</summary>
+    private static int CountShells(ISldWorks app, Body2 body)
+    {
+        var faces = ((object[])body.GetFaces()).Cast<Face2>().ToList();
+        var group = Enumerable.Range(0, faces.Count).ToArray();
+        int Root(int i) => group[i] == i ? i : group[i] = Root(group[i]);
+        for (var i = 0; i < faces.Count; i++)
+        {
+            if (faces[i].GetEdges() is not object[] edges)
+            {
+                continue;
+            }
+
+            foreach (var other in edges.Cast<Edge>().SelectMany(e => (object[])e.GetTwoAdjacentFaces2()).OfType<Face2>())
+            {
+                var j = faces.FindIndex(f => app.IsSame(f, other) == (int)swObjectEquality.swObjectSame);
+                if (j >= 0)
+                {
+                    group[Root(i)] = Root(j);
+                }
+            }
+        }
+
+        return Enumerable.Range(0, faces.Count).Select(Root).Distinct().Count();
     }
 
     private static (double X, double Y, double Z) Extreme(Body2 body, double dx, double dy, double dz)

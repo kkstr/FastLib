@@ -65,12 +65,16 @@ public class RecipeTests
     public void Geometry_check_passes_exact_and_flags_wrong_side()
     {
         var expected = TestParts.Cylinder(20, 50).Expected!;
-        var exact = new MeasuredGeometry(expected.VolumeMm3!.Value, expected.BoundsMm, 1);
+        var exact = new MeasuredGeometry(expected.VolumeMm3!.Value, expected.BoundsMm, 1, 1);
         Assert.All(GeometryCheck.Compare(expected, exact), c => Assert.True(c.Pass, c.Name));
 
         // Built along -Z instead of +Z: same volume, wrong place
         var flipped = exact with { BoundsMm = new Box3(-10, -10, -50, 10, 10, 0) };
         var failed = GeometryCheck.Compare(expected, flipped).Where(c => !c.Pass).Select(c => c.Name).ToList();
         Assert.Equal(["Z min (mm)", "Z max (mm)"], failed);
+
+        // A socket cut the wrong way ends up sealed inside: same volume, same extents, one more surface
+        var buried = exact with { ShellCount = 2 };
+        Assert.Equal(["Sealed cavities"], GeometryCheck.Compare(expected, buried).Where(c => !c.Pass).Select(c => c.Name));
     }
 }
