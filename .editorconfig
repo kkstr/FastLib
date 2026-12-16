@@ -13,6 +13,13 @@ indent_size = 4
 dotnet_sort_system_directives_first = true
 csharp_style_namespace_declarations = file_scoped:warning
 dotnet_style_qualification_for_field = false:suggestion
+# Logging performance rules: not worth the ceremony in a local desktop app
+dotnet_diagnostic.CA1848.severity = none
+dotnet_diagnostic.CA1873.severity = none
+
+[tests/**.cs]
+# Readable test names: Method_does_thing
+dotnet_diagnostic.CA1707.severity = none
 
 [*.{csproj,props,targets,xml}]
 indent_size = 2

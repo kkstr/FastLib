@@ -14,12 +14,13 @@ It replaces three working SOLIDWORKS VBA macros:
 
 ## Status
 
-Not started. See the build stages in [CLAUDE.md](CLAUDE.md).
+Stage 0 (scaffold) done: the solution builds, the server answers on localhost, the web page shows the
+connection. See the build stages in [CLAUDE.md](CLAUDE.md).
 
 ## Architecture
 
 ```
-Browser (React + TypeScript + three.js)  <-- HTTP/JSON on 127.0.0.1 -->  FastenerStudio.exe (C# .NET)
+Browser (React + TypeScript + three.js)  <-- HTTP/JSON on 127.0.0.1 -->  FastenerStudio.exe (C# .NET 10)
                                                                               |
                                  Core (CAD-neutral) --> recipe --> CAD adapter --> SOLIDWORKS (COM)
 ```
@@ -34,17 +35,28 @@ Browser (React + TypeScript + three.js)  <-- HTTP/JSON on 127.0.0.1 -->  Fastene
 
 | Path | Contents |
 |---|---|
-| `src/` | .NET projects (app/server, core, CAD adapters). Added in Stage 1 |
-| `tests/` | Unit tests for the core. Added in Stage 1 |
-| `web/` | Browser UI. Added in Stage 1 |
+| `src/FastenerStudio.App` | Launcher and local web server (the exe) |
+| `src/FastenerStudio.Core` | CAD-neutral standards data, rules, recipes, preview mesh |
+| `src/FastenerStudio.Cad.SolidWorks` | SOLIDWORKS adapter |
+| `tests/` | Unit tests for the core |
+| `web/` | Browser UI (Vite + React + TypeScript) |
 | `docs/` | Porting notes and design decisions |
 | `reference/vba/` | The original macros. They are the specification, so don't edit them |
 
 ## Prerequisites (development)
 
 - Windows 10/11 with SOLIDWORKS installed (developed against SOLIDWORKS 2026)
-- .NET SDK (version to be confirmed, see CLAUDE.md "Open decisions")
-- Node.js LTS
+- .NET 10 SDK (`winget install Microsoft.DotNet.SDK.10`)
+- Node.js LTS (`winget install OpenJS.NodeJS.LTS`)
+
+```
+dotnet build FastenerStudio.sln
+dotnet test tests/FastenerStudio.Core.Tests
+cd web && npm ci && npm run build
+```
+
+If SOLIDWORKS is installed somewhere other than the default folder, pass
+`-p:SolidWorksApiDir="<install>\api\redist"` to `dotnet build`.
 
 The SOLIDWORKS interop DLLs are referenced from the local SOLIDWORKS install and are never committed
 to this repository.
@@ -54,3 +66,7 @@ to this repository.
 The `.bas` files in `reference/vba/` can be imported into the SOLIDWORKS VBA editor
 (File > Import). The `*_code.txt` files hold the UserForm code; the install steps are in the header
 of each file.
+
+## License
+
+[MIT](LICENSE). The standards data comes from published ISO, EN, AS/NZS and AISC tables.

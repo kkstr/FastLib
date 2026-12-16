@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>FastenerStudio</AssemblyName>
+    <RootNamespace>FastenerStudio.App</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\FastenerStudio.Core\FastenerStudio.Core.csproj" />
+    <ProjectReference Include="..\FastenerStudio.Cad.SolidWorks\FastenerStudio.Cad.SolidWorks.csproj" />
+  </ItemGroup>
+
+</Project>

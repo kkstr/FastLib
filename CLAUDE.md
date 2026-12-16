@@ -18,11 +18,11 @@ rolling bearings and weldment profiles.
 
 ## Architecture (decided)
 ```
-Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerStudio.exe (C# .NET 8)
+Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerStudio.exe (C# .NET 10)
                                                                               |
                                                      Core (CAD-neutral)  --> recipe --> CAD adapter --> SOLIDWORKS (COM)
 ```
-- **Launcher / server**: C# .NET 8 (`net8.0-windows`), ASP.NET Core minimal API (Kestrel).
+- **Launcher / server**: C# .NET 10 LTS (`net10.0-windows`; Core is plain `net10.0`), ASP.NET Core minimal API (Kestrel).
   Binds to `127.0.0.1` only. Starts, picks a free port, opens the default browser.
   Ships as one .exe with the built web files embedded (wwwroot).
 - **Core** (`FastenerStudio.Core`, no CAD references at all):
@@ -64,12 +64,24 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
 - Every value shown in the UI comes from the core (no standards data duplicated in TypeScript).
 - Keep this file up to date with decisions and the current stage. Details go in `docs/`.
 
-## Open decisions
-- **.NET version**: the plan says .NET 8, but .NET 8 support ended Nov 2026. Recommend .NET 10 (LTS,
-  runtime already installed). Confirm before Stage 1.
-- Dev machine still needs the **.NET SDK** and **Node.js LTS** installed (only runtimes are present).
+## Decisions log
+- 2026-12-16: **.NET 10 LTS** instead of .NET 8 (8 went out of support Nov 2026). SDK pinned in `global.json`.
+- 2026-12-16: Repo is **public, MIT licence**: the macros contain only published standards data, no company data.
+- 2026-12-16: Strict build: warnings are errors, latest recommended analyzers (`Directory.Build.props`).
+  Rule exceptions live in `.editorconfig` with a reason.
+- 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
+  the interop DLLs from a local SOLIDWORKS install. Build those locally.
 
-## Repository layout (planned; folders appear as stages land)
+## Commands
+- Build everything (needs SOLIDWORKS installed): `dotnet build FastenerStudio.sln`
+- Core tests: `dotnet test tests/FastenerStudio.Core.Tests`
+- Run the server for UI development: `dotnet run --project src/FastenerStudio.App` (Development profile,
+  fixed port 5136, no browser), then `cd web && npm run dev` (Vite proxies `/api`).
+- Run like a user: `dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile`
+  (free port, opens the browser). Pass `--no-browser` to suppress that.
+- Web: `npm run lint`, `npm run build` in `web/`.
+
+## Repository layout
 ```
 FastenerStudio.sln
 src/FastenerStudio.App/            launcher + ASP.NET Core minimal API, embeds web/dist as wwwroot
@@ -82,7 +94,9 @@ reference/vba/                     original macros = the spec (read-only)
 ```
 
 ## Current status
-- Stage: **not started**. The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
+- Stage: **0 done (scaffold)**. Solution, projects, `/api/health`, web status page, CI. Next: Stage 1
+  (open browser on start, connect to SOLIDWORKS, show version, test cylinder; embed web/dist as wwwroot).
+- The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
 - `docs/vba-porting-notes.md` - what each macro does, hard-won SOLIDWORKS API lessons, naming rules.
