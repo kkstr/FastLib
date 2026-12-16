@@ -145,7 +145,7 @@ public static class HexHeadRecipe
         return new RevolveProfile(name,
             [new(zFace + e, rc), new(zFace + e, rPast), new(zc, rPast), new(zc, rEdge), new(zFace, rc)],
             IsCut: true,
-            Arc: new ProfileArc(3, new(zc + (rf * half), rc + (side * rf * half))));
+            Arcs: [new ProfileArc(3, new(zc + (rf * half), rc + (side * rf * half)))]);
     }
 
     /// <summary>Chamfer round a face at zFace: keeps a flat face of radius r0 and removes everything outside

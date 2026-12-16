@@ -105,12 +105,12 @@ public class SocketScrewTests
     {
         // quarter circle revolved = hemisphere
         var half = Math.Sqrt(0.5) * 5;
-        var hemisphere = new RevolveProfile("Dome", [new(0, 0), new(0, 5), new(5, 0)], Arc: new ProfileArc(1, new(half, half)));
+        var hemisphere = new RevolveProfile("Dome", [new(0, 0), new(0, 5), new(5, 0)], Arcs: [new ProfileArc(1, new(half, half))]);
         Assert.Empty(hemisphere.Validate());
         Assert.Equal(2 * Math.PI * 125 / 3, hemisphere.Volume(), 3);
         Assert.Equal(5, hemisphere.Bounds().MaxZ, 6);
 
-        var flat = hemisphere with { Arc = new ProfileArc(1, new(2.5, 2.5)) };
+        var flat = hemisphere with { Arcs = [new ProfileArc(1, new(2.5, 2.5))] };
         Assert.NotEmpty(flat.Validate());
     }
 
@@ -132,7 +132,7 @@ public class SocketScrewTests
         const double rf = 0.08 * 16;
         var half = Math.Sqrt(0.5);
         var ring = new RevolveProfile("Ring", [new(10, 8 - rf), new(10, 8), new(10 - rf, 8)],
-            Arc: new ProfileArc(2, new(10 - rf + (rf * half), 8 - rf + (rf * half))));
+            Arcs: [new ProfileArc(2, new(10 - rf + (rf * half), 8 - rf + (rf * half)))]);
         var chamfer = plain - finished - ring.Volume();
         Assert.Equal(ChamferByGrid(s: 8, rTop: 5.6), chamfer, 1);
     }

@@ -62,7 +62,7 @@ public class NylocTests
             var rc = edge - (side * rf);
             var half = Math.Sqrt(0.5);
             return new RevolveProfile("x", [new(top - rf, edge), new(top, edge), new(top, rc)],
-                Arc: new ProfileArc(2, new(top - rf + (rf * half), rc + (side * rf * half)))).Volume();
+                Arcs: [new ProfileArc(2, new(top - rf + (rf * half), rc + (side * rf * half)))]).Volume();
         }
 
         var expected = ((hex - (Math.PI * rBore * rBore)) * spec.Height) + collar - Round(rOut, 1) - Round(rCb, -1)

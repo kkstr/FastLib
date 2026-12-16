@@ -155,7 +155,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
                 switch (op)
                 {
                     case RevolveProfile revolve:
-                        var made = Revolve(app, model, revolve, s => step = s);
+                        var made = Revolve(app, model, revolve, recipe.Axis, s => step = s);
                         if (revolve.Body is { } style)
                         {
                             separateBodies.Add((made, style));
@@ -173,7 +173,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
                         break;
                     case RecipeMateReference mate:
                         step = $"{mate.Name}: mate reference";
-                        AddMateReference(model, mate, warnings);
+                        AddMateReference(model, mate, recipe.Axis, warnings);
                         break;
                     default:
                         throw new CadException(op.Name, $"'{op.GetType().Name}' is not supported by the SOLIDWORKS adapter yet.");
@@ -528,11 +528,13 @@ public sealed class SolidWorksAdapter : ICadAdapter
     /// and revolves it 360°. Which way sketch X runs along model Z is read from the sketch transform,
     /// so the solid always lands on +Z as the recipe says.
     /// </summary>
-    private static Feature Revolve(ISldWorks app, ModelDoc2 model, RevolveProfile op, Action<string> setStep)
+    private static Feature Revolve(ISldWorks app, ModelDoc2 model, RevolveProfile op, PartAxis axis, Action<string> setStep)
     {
-        setStep($"{op.Name}: sketch on Right Plane");
-        var plane = GetBasePlane(model, RightPlaneIndex)
-            ?? throw new CadException($"{op.Name}: sketch", "The part template has no Right Plane (3rd reference plane).");
+        // A plane holding the part axis: Right Plane for Z (fasteners), Front Plane for Y (bearings).
+        var (planeIndex, planeName) = axis == PartAxis.Z ? (RightPlaneIndex, "Right Plane") : (FrontPlaneIndex, "Front Plane");
+        setStep($"{op.Name}: sketch on {planeName}");
+        var plane = GetBasePlane(model, planeIndex)
+            ?? throw new CadException($"{op.Name}: sketch", $"The part template has no {planeName} (reference plane {planeIndex}).");
 
         model.ClearSelection2(true);
         plane.Select2(false, 0);
@@ -541,9 +543,17 @@ public sealed class SolidWorksAdapter : ICadAdapter
         sketcher.AddToDB = true; // no snapping / inference
         try
         {
-            var side = SketchXPerModelZ(app, (Sketch)sketcher.ActiveSketch);
-            double X(double zMm) => side * Units.MmToMetres(zMm);
-            double Y(double rMm) => Units.MmToMetres(rMm);
+            var map = SketchMapper(app, (Sketch)sketcher.ActiveSketch);
+            (double X, double Y) At(double alongMm, double rMm)
+            {
+                var along = Units.MmToMetres(alongMm);
+                var r = Units.MmToMetres(rMm);
+                var p = axis == PartAxis.Z ? map(0, r, along) : map(r, along, 0);
+                return Math.Abs(p[2]) < 1e-9
+                    ? (p[0], p[1])
+                    : throw new CadException("sketch orientation",
+                        $"The template's {planeName} does not contain the model {axis} axis; this template is not supported.");
+            }
 
             var zFar = op.Points.MaxBy(p => Math.Abs(p.Z)).Z;
             if (Math.Abs(zFar) < 1e-3)
@@ -551,18 +561,31 @@ public sealed class SolidWorksAdapter : ICadAdapter
                 zFar = 1;
             }
 
-            _ = sketcher.CreateCenterLine(0, 0, 0, X(zFar), 0, 0)
+            var origin = At(0, 0);
+            var far = At(zFar, 0);
+            _ = sketcher.CreateCenterLine(origin.X, origin.Y, 0, far.X, far.Y, 0)
                 ?? throw new CadException($"{op.Name}: sketch", "Could not draw the axis centreline.");
 
             var segments = new SketchSegment[op.Points.Count];
             for (var i = 0; i < op.Points.Count; i++)
             {
-                var p = op.Points[i];
-                var q = op.Points[(i + 1) % op.Points.Count];
-                segments[i] = (op.Arc is { } arc && arc.Index == i
-                        ? sketcher.Create3PointArc(X(p.Z), Y(p.R), 0, X(q.Z), Y(q.R), 0, X(arc.Mid.Z), Y(arc.Mid.R), 0)
-                        : sketcher.CreateLine(X(p.Z), Y(p.R), 0, X(q.Z), Y(q.R), 0))
-                    ?? throw new CadException($"{op.Name}: sketch", $"Could not draw profile segment {i}.");
+                var from = At(op.Points[i].Z, op.Points[i].R);
+                var next = op.Points[(i + 1) % op.Points.Count];
+                var to = At(next.Z, next.R);
+                if (op.Arcs?.FirstOrDefault(a => a.Index == i) is { } arc)
+                {
+                    var mid = At(arc.Mid.Z, arc.Mid.R);
+                    segments[i] = sketcher.Create3PointArc(from.X, from.Y, 0, to.X, to.Y, 0, mid.X, mid.Y, 0);
+                }
+                else
+                {
+                    segments[i] = sketcher.CreateLine(from.X, from.Y, 0, to.X, to.Y, 0);
+                }
+
+                if (segments[i] is null)
+                {
+                    throw new CadException($"{op.Name}: sketch", $"Could not draw profile segment {i}.");
+                }
             }
 
             MergeCoincidentEnds(model, segments);
@@ -627,27 +650,6 @@ public sealed class SolidWorksAdapter : ICadAdapter
         {
             warnings.Add($"Material \"{style.Material}\" or its colour could not be applied: {ex.Message}");
         }
-    }
-
-    /// <summary>+1 if sketch X points along model +Z, -1 if along -Z.</summary>
-    private static int SketchXPerModelZ(ISldWorks app, Sketch sketch)
-    {
-        var math = (MathUtility)app.GetMathUtility();
-        var transform = sketch.ModelToSketchTransform;
-        double[] ToSketch(double[] modelPoint) =>
-            (double[])((MathPoint)((MathPoint)math.CreatePoint(modelPoint)).MultiplyTransform(transform)).ArrayData;
-
-        var origin = ToSketch([0, 0, 0]);
-        var alongZ = ToSketch([0, 0, 1]);
-        var dx = alongZ[0] - origin[0];
-        var dy = alongZ[1] - origin[1];
-        if (Math.Abs(Math.Abs(dx) - 1) > 1e-6 || Math.Abs(dy) > 1e-6)
-        {
-            throw new CadException("sketch orientation",
-                "The template's Right Plane does not contain the model Z axis; this template is not supported.");
-        }
-
-        return Math.Sign(dx);
     }
 
     /// <summary>Template-language independent: the n-th reference plane in the tree (1 = Front, 2 = Top, 3 = Right).</summary>
@@ -1112,12 +1114,12 @@ public sealed class SolidWorksAdapter : ICadAdapter
         return best;
     }
 
-    private static void AddMateReference(ModelDoc2 model, RecipeMateReference op, List<string> warnings)
+    private static void AddMateReference(ModelDoc2 model, RecipeMateReference op, PartAxis axis, List<string> warnings)
     {
         try
         {
             var cylinder = FindCylindricalFace(model, op.CylinderRadiusMm);
-            var plane = op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z) : null;
+            var plane = op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z, axis) : null;
             if (cylinder is null)
             {
                 warnings.Add($"Mate reference '{op.Name}' skipped: no cylindrical face of radius {op.CylinderRadiusMm} mm.");
@@ -1132,8 +1134,13 @@ public sealed class SolidWorksAdapter : ICadAdapter
             Feature? Insert()
             {
                 model.ClearSelection2(true);
-                return (Feature?)(plane is null
-                    ? model.FeatureManager.InsertMateReference2(op.Name, (Entity)cylinder, type, any, false, null, type, any, false, null, type, any)
+                if (plane is null)
+                {
+                    return (Feature?)model.FeatureManager.InsertMateReference2(op.Name, (Entity)cylinder, type, any, false, null, type, any, false, null, type, any);
+                }
+
+                return (Feature?)(op.CylinderFirst
+                    ? model.FeatureManager.InsertMateReference2(op.Name, (Entity)cylinder, type, any, false, (Entity)plane, type, seating, false, null, type, any)
                     : model.FeatureManager.InsertMateReference2(op.Name, (Entity)plane, type, seating, false, (Entity)cylinder, type, any, false, null, type, any));
             }
 
@@ -1152,7 +1159,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
             if (op.SeatingFaceZ is not null && plane is null)
             {
-                warnings.Add($"Mate reference '{op.Name}': no flat seating face found at z = {op.SeatingFaceZ} mm; concentric only.");
+                warnings.Add($"Mate reference '{op.Name}': no flat seating face found {op.SeatingFaceZ} mm along the axis; concentric only.");
             }
         }
         catch (COMException ex)
@@ -1250,13 +1257,14 @@ public sealed class SolidWorksAdapter : ICadAdapter
         return best;
     }
 
-    /// <summary>Largest flat face square to the axis at model z (mm).</summary>
-    private static Face2? FindPlaneFaceAt(ModelDoc2 model, double zMm)
+    /// <summary>Largest flat face square to the part axis, this far along it (mm).</summary>
+    private static Face2? FindPlaneFaceAt(ModelDoc2 model, double zMm, PartAxis axis = PartAxis.Z)
     {
+        var along = axis == PartAxis.Y ? 1 : 2; // PlaneParams: normal x, y, z, then a point x, y, z
         var z = Units.MmToMetres(zMm);
         return SolidFaces(model)
             .Where(f => f.GetSurface() is Surface { } s && s.IsPlane()
-                && ((double[])s.PlaneParams) is var p && Math.Abs(Math.Abs(p[2]) - 1) < 1e-6 && Math.Abs(p[5] - z) < 1e-7)
+                && ((double[])s.PlaneParams) is var p && Math.Abs(Math.Abs(p[along]) - 1) < 1e-6 && Math.Abs(p[3 + along] - z) < 1e-7)
             .MaxBy(f => f.GetArea());
     }
 

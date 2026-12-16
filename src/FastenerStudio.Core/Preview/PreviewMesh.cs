@@ -2,7 +2,7 @@ using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.Core.Preview;
 
-/// <summary>Indexed triangle mesh in mm, model axes (Z = part axis).</summary>
+/// <summary>Indexed triangle mesh in mm, model axes.</summary>
 /// <param name="Positions">x, y, z per vertex.</param>
 /// <param name="Indices">Three vertex indices per triangle.</param>
 /// <param name="Approximate">True when features were left out (cuts, threads): the CAD part has more detail.</param>
@@ -42,6 +42,15 @@ public static class RecipeMesher
                 default:
                     approximate = true;
                     break;
+            }
+        }
+
+        if (recipe.Axis == PartAxis.Y)
+        {
+            // Built about Z above: turn (x, y, z) into (y, z, x). A rotation, so the triangles keep facing out.
+            for (var i = 0; i < positions.Count; i += 3)
+            {
+                (positions[i], positions[i + 1], positions[i + 2]) = (positions[i + 1], positions[i + 2], positions[i]);
             }
         }
 

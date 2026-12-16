@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api, type BuildResult, type CadStatus } from './api'
+import { BearingPanel } from './BearingPanel'
 import { useBatch } from './batch'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
@@ -8,7 +9,11 @@ import { ProfilePanel } from './ProfilePanel'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Tab = 'fasteners' | 'profiles'
+type Tab = 'fasteners' | 'profiles' | 'skf' | 'nsk'
+
+const BEARING_ICON = (
+  <path d="M16 3a13 13 0 1 0 0 26 13 13 0 0 0 0-26zM16 10a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM16 5.5v2M16 24.5v2M5.5 16h2M24.5 16h2M8.6 8.6l1.4 1.4M22 22l1.4 1.4M23.4 8.6L22 10M10 22l-1.4 1.4" />
+)
 
 // The CommandManager buttons: our own simple line icons
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
@@ -22,6 +27,8 @@ const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
     label: 'Weldment Profiles',
     icon: <path d="M6 5h20v5h-7v12h7v5H6v-5h7V10H6z" />,
   },
+  { id: 'skf', label: 'SKF Bearings', icon: BEARING_ICON },
+  { id: 'nsk', label: 'NSK Bearings', icon: BEARING_ICON },
 ]
 
 const Icon = ({ children }: { children: ReactNode }) => (
@@ -116,6 +123,14 @@ export default function App() {
           <div className="page" hidden={tab !== 'profiles'}>
             <ProfilePanel {...panel} />
           </div>
+        )}
+        {(['skf', 'nsk'] as const).map(
+          (supplier) =>
+            opened.includes(supplier) && (
+              <div key={supplier} className="page" hidden={tab !== supplier}>
+                <BearingPanel supplier={supplier} {...panel} />
+              </div>
+            ),
         )}
         {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}
       </main>

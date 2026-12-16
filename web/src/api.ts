@@ -70,7 +70,7 @@ export type PreviewMesh = { positions: number[]; indices: number[]; approximate:
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
-export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null }
+export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null }
 
 export type ProfileType = { key: string; region: string; label: string; standard: string; unit: 'mm' | 'in'; sizes: string[] }
 
@@ -151,6 +151,62 @@ export type FastenerBuildResult = BuildResult & {
   featureTree: string[]
 }
 
+export type SupplierId = 'skf' | 'nsk'
+
+export type BearingType = {
+  id: string
+  label: string
+  standard: string
+  closures: { id: string; label: string }[]
+  series: { key: string; label: string; sizes: { boreCode: number; label: string }[] }[]
+}
+
+/** The owner's catalogue file for a supplier. */
+export type BearingDataState = { path: string; exists: boolean; listed: number; problems: string[] }
+
+export type BearingPage = { id: SupplierId; name: string; types: BearingType[]; data: BearingDataState }
+
+export type BearingRequest = {
+  supplier: SupplierId
+  typeId: string
+  series: string
+  boreCode: number
+  closure: string
+  dimensions?: Record<string, number>
+  material?: string
+}
+
+export type BearingRating = {
+  orderCode: string | null
+  dynamicKn: number | null
+  staticKn: number | null
+  referenceRpm: number | null
+  limitingRpm: number | null
+  massKg: number | null
+}
+
+export type BearingEvaluation = {
+  valid: boolean
+  problems: string[]
+  designation: string
+  standard: string
+  fileName: string
+  description: string
+  material: string
+  isCustom: boolean
+  dimensions: DimensionValue[]
+  bore: number
+  outside: number
+  width: number
+  cornerRadius: number
+  properties: { name: string; value: string }[]
+  rating: BearingRating | null
+}
+
+export type BearingBuildResult = BuildResult & { fileName: string; featureTree: string[] }
+
+export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string }
+
 type Problem = { title?: string; detail?: string; errors?: Record<string, string[]> }
 
 export class ApiError extends Error {}
@@ -202,6 +258,15 @@ export const api = {
     call<BatchPlan>('/api/profiles/batch/plan', post({ batch, folder })),
   profileBatchStart: (batch: ProfileBatchRequest, folder: string, replaceExisting: boolean) =>
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
-  save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean) =>
-    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite })),
+  save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
+    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
+  bearingPage: (supplier: SupplierId) => call<BearingPage>(`/api/bearings/${supplier}`),
+  createBearingDataFile: (supplier: SupplierId) => call<BearingDataState>(`/api/bearings/${supplier}/data-file`, post()),
+  evaluateBearing: (request: BearingRequest) => call<BearingEvaluation>('/api/bearings/evaluate', post(request)),
+  previewBearing: (request: BearingRequest) => call<PreviewMesh>('/api/bearings/preview', post(request)),
+  buildBearing: (request: BearingRequest) => call<BearingBuildResult>('/api/bearings/build', post(request)),
+  bearingBatchPlan: (batch: BearingBatchRequest, folder: string) =>
+    call<BatchPlan>('/api/bearings/batch/plan', post({ batch, folder })),
+  bearingBatchStart: (batch: BearingBatchRequest, folder: string, replaceExisting: boolean) =>
+    call<{ progress: BatchProgress | null }>('/api/bearings/batch/start', post({ batch, folder, replaceExisting })),
 }

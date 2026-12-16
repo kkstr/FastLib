@@ -1,8 +1,8 @@
 namespace FastenerStudio.Core.Recipes;
 
 /// <summary>
-/// CAD-neutral description of one part: ordered operations in millimetres, about model Z
-/// as the part axis. CAD adapters turn this into a native part; nothing here knows about any CAD API.
+/// CAD-neutral description of one part: ordered operations in millimetres, about the part axis
+/// (<see cref="PartRecipe.Axis"/>). CAD adapters turn this into a native part; nothing here knows about any CAD API.
 /// </summary>
 /// <param name="Name">Display name, e.g. "Test cylinder".</param>
 /// <param name="Operations">Built in order.</param>
@@ -20,6 +20,9 @@ public sealed record PartRecipe(
     /// <summary>File name without extension, by the macro's naming rules: a new part is titled with it
     /// (it is still unsaved). Null = leave the CAD system's own name.</summary>
     public string? FileStem { get; init; }
+
+    /// <summary>The model axis the part is built about: Z for fasteners, Y for bearings (as the macros).</summary>
+    public PartAxis Axis { get; init; } = PartAxis.Z;
 
     /// <summary>For a sketch-only part (a weldment profile): what the sketch should measure.</summary>
     public ExpectedSketch? ExpectedSketch { get; init; }
@@ -52,13 +55,19 @@ public sealed record PartRecipe(
     }
 }
 
+public enum PartAxis
+{
+    Z,
+    Y,
+}
+
 /// <summary>One step of a recipe. Names become feature names in the CAD tree, so keep them unique.</summary>
 public abstract record RecipeOperation(string Name)
 {
     public abstract IReadOnlyList<string> Validate();
 }
 
-/// <summary>A point of a revolve profile: Z along the part axis, R the radius (R &gt;= 0), in mm.</summary>
+/// <summary>A point of a revolve profile: Z along the part axis (whichever model axis that is), R the radius (R &gt;= 0), in mm.</summary>
 public readonly record struct ProfilePoint(double Z, double R);
 
 /// <summary>Expected solid after the build, in mm / mm³. Volume is null when it can't be computed exactly

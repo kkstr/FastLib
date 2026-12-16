@@ -159,7 +159,20 @@ reference/vba/                     original macros = the spec (read-only)
 - **Web page styled like SOLIDWORKS** (2026-12-16, owner's request): command ribbon, PropertyManager on the
   left (green tick = build, red cross = reset, collapsible group boxes), graphics area with view buttons,
   triad and feature tree, status bar. `web/src/Workspace.tsx` holds the shared pieces; new families use them.
-- **Bearings are on hold** until the owner says (unbuilt groundwork is on local branch `stage-5-bearings`).
+- **Bearing framework: built and API-verified 2026-12-16** (owner asked for it, two sections for the two main
+  suppliers, SKF and NSK), not yet checked by the owner. All four types and nine series of the macro,
+  bore codes 00-20, as the macro's **simplified envelope** (rounded ring, mate references "Shaft" and
+  "Housing", axis = model Y): preview, dimension drawing, custom dimensions, save, batch per series or type.
+  Core: `Bearings/`; web: `BearingPanel` (one per supplier); App: `BearingApi`, `BearingLibrary`.
+  - Sizes are ISO 15 / ISO 104, shared by both suppliers (a test keeps them identical to the macro).
+  - Designations are per supplier (SKF 6204-2Z / -2RS1, "NU 204"; NSK 6204ZZ / DDU / VV, "NU204"); files are
+    prefixed with the supplier so the two can be open together.
+  - **No supplier figures are in the program or the repo.** Load ratings, speeds, mass and order codes come
+    from the owner's `bearings\SKF.csv` / `NSK.csv` next to the settings file; the page writes a blank one.
+    Never fill these from memory.
+  - **Not done** (needs the owner): internal geometry (balls, rollers, cages, seals), any series beyond
+    the macro's, supplier-specific design variants. Ball / roller ring groundwork is on the local branch
+    `stage-5-bearings`.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
