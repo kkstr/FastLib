@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace FastenerStudio.App;
 
 /// <summary>
-/// The application icons of CAD systems that have no adapter yet, for the splash screen. Read from the
+/// The application icons of the CAD systems, for the splash screen and title bar (NX has no adapter). Read from the
 /// install on this computer: they are their makers' artwork, so they are never copied into the program or
 /// its repository. The files are opened as data only, none of their code runs.
 /// </summary>
@@ -28,14 +28,18 @@ public sealed class OtherCadLogos
     /// <summary>The branding library of the newest Inventor.</summary>
     private static string? InventorFile() => Newest("Autodesk", "Inventor *", @"Bin\BrandRes.dll");
 
-    /// <summary>NX (or Designcenter, its newer name): where NX says it is, else under Siemens.</summary>
-    private static string? NxFile()
+    private const string NxExe = @"NXBIN\ugraf.exe";
+
+    private static string? NxFile() => NxFolder() is { } home ? Path.Combine(home, NxExe) : null;
+
+    /// <summary>The folder NX (or Designcenter, its newer name) is installed in: where NX says it is, else the
+    /// newest under Siemens. Null when there is none.</summary>
+    internal static string? NxFolder()
     {
-        const string exe = @"NXBIN\ugraf.exe";
         var home = Environment.GetEnvironmentVariable("UGII_BASE_DIR");
-        return !string.IsNullOrWhiteSpace(home) && File.Exists(Path.Combine(home, exe))
-            ? Path.Combine(home, exe)
-            : Newest("Siemens", "*", exe);
+        return !string.IsNullOrWhiteSpace(home) && File.Exists(Path.Combine(home, NxExe))
+            ? home
+            : Path.GetDirectoryName(Path.GetDirectoryName(Newest("Siemens", "*", NxExe)));
     }
 
     private static string? Newest(string maker, string folders, string file)

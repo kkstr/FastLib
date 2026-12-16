@@ -1,17 +1,34 @@
-import type { ReactNode, Ref } from 'react'
+import { useContext, useState, type ReactNode, type Ref } from 'react'
+import { createPortal } from 'react-dom'
+import { useCad } from './cad'
 import { Icon } from './Icon'
+import { NavigatorSlot } from './navigatorSlot'
+import { PartNavigator } from './Nx'
 
-/** The SOLIDWORKS-like working area: a PropertyManager on the left, the graphics area on the right. */
+/** The SOLIDWORKS-like working area: a PropertyManager on the left, the graphics area on the right.
+ * NX's look puts its Part Navigator on the left and floats the panel over the graphics as a dialog. */
 export function Workspace(props: { panel: ReactNode; panelRef?: Ref<HTMLElement>; children: ReactNode }) {
   const { panel, panelRef, children } = props
+  const nx = useCad().look === 'nx'
+  const [tree, setTree] = useState<HTMLElement | null>(null)
+  const [title, setTitle] = useState<HTMLElement | null>(null)
+  // Switching looks must not remount the panel or the drawing: the NX parts come and go around them.
   return (
     <div className="workspace">
+      {nx && <PartNavigator treeRef={setTree} />}
+      {nx && (
+        <div className="doc-tabs">
+          <span className="doc-tab"><Icon name="NX_PART_NAVIGATOR" size={16} /><span className="doc-name" ref={setTitle} /></span>
+        </div>
+      )}
       <aside className="property-manager" ref={panelRef}>
         {/* The tab of a docked panel, shown with Inventor's look */}
         <div className="panel-tab" aria-hidden="true"><span>Properties</span></div>
         {panel}
       </aside>
-      <div className="graphics">{children}</div>
+      <div className="graphics">
+        <NavigatorSlot value={nx ? { tree, title } : null}>{children}</NavigatorSlot>
+      </div>
     </div>
   )
 }
@@ -67,7 +84,6 @@ export function Group({ title, closed, children }: { title: string; closed?: boo
   )
 }
 
-/** The part's feature tree, shown over the graphics area like the flyout FeatureManager. */
 /** The box at the top of a PropertyManager: can the part be made, and is it the standard one? */
 export function DesignChecker(props: {
   problems: string[]
@@ -102,14 +118,43 @@ export function DesignChecker(props: {
   )
 }
 
+/** A picture for a row of the Part Navigator, guessed from the feature's name. */
+function featureIcon(name: string) {
+  if (/thread/i.test(name)) return 'FEATURES_THREAD_WIZARD'
+  if (/cut|hole/i.test(name)) return 'FEATURES_HOLE_WIZARD'
+  if (/revol/i.test(name)) return 'FEATURES_REVOLVED_BOSS_BASE'
+  if (/extru/i.test(name)) return 'FEATURES_EXTRUDE_BOSS'
+  if (/plane|origin/i.test(name)) return 'NX_CSYS'
+  return 'NX_PART_NAVIGATOR'
+}
+
+/** The part's feature tree, shown over the graphics area like the flyout FeatureManager, or in NX's Part
+ * Navigator. */
 export function FeatureTree({ name, features }: { name: string; features: string[] }) {
+  const navigator = useContext(NavigatorSlot)
+  const listed = features.filter((f) => !f.includes('___EndTag___'))
+  if (navigator) {
+    return (
+      <>
+        {navigator.title && createPortal(name, navigator.title)}
+        {navigator.tree && createPortal(
+          listed.map((f, i) => (
+            <li key={`${i} ${f}`} className="nav-row">
+              <span className="nav-name"><Icon name={featureIcon(f)} size={16} /> {f}</span>
+              <span />
+              <span className="nav-tick">✓</span>
+            </li>
+          )),
+          navigator.tree,
+        )}
+      </>
+    )
+  }
   return (
     <details className="feature-tree" open>
       <summary>{name}</summary>
       <ol>
-        {features
-          .filter((f) => !f.includes('___EndTag___'))
-          .map((f, i) => <li key={`${i} ${f}`}>{f}</li>)}
+        {listed.map((f, i) => <li key={`${i} ${f}`}>{f}</li>)}
       </ol>
     </details>
   )

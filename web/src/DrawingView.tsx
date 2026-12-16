@@ -2,6 +2,7 @@ import { memo, useEffect, useId, useRef, useState, type PointerEvent } from 'rea
 import type { DrawingSheet } from './api'
 import { useCad } from './cad'
 import { Icon } from './Icon'
+import { Triad } from './Nx'
 
 type View = { zoom: number; x: number; y: number }
 
@@ -11,6 +12,7 @@ const FIT: View = { zoom: 1, x: 0, y: 0 }
  * draws them, with pan (drag) and zoom (wheel). */
 export function DrawingView({ sheet, empty }: { sheet: DrawingSheet | null; empty?: string }) {
   const [view, setView] = useState(FIT)
+  const nx = useCad().look === 'nx'
   // Every tab keeps its own sheet: a shared id would point at the pattern on a hidden one, which doesn't paint.
   const hatch = `hatch${useId().replace(/\W/g, '')}`
   const area = useRef<HTMLDivElement>(null)
@@ -66,8 +68,8 @@ export function DrawingView({ sheet, empty }: { sheet: DrawingSheet | null; empt
           <p className="sheet-empty">{empty ?? 'The drawing appears once the settings are valid.'}</p>
         )}
       </div>
-      {/* Shown with Inventor's look: a drawing has only its front, so the cube fits the sheet */}
-      <button type="button" className="view-cube" title="Front view: fit the sheet" onClick={() => setView(FIT)}>FRONT</button>
+      {/* Inventor's ViewCube or NX's triad: a drawing has only its front, so either fits the sheet */}
+      <button type="button" className="view-cube" title="Front view: fit the sheet" onClick={() => setView(FIT)}>{nx ? <Triad /> : 'FRONT'}</button>
       <div className="view-tools" role="toolbar" aria-label="View">
         <button type="button" title="Zoom to fit (or double-click the sheet)" onClick={() => setView(FIT)}>
           <Icon name="I3DVIEW_ZOOM_FIT" size={20} />
@@ -95,7 +97,7 @@ const SheetContent = memo(function SheetContent({ sheet, hatch }: { sheet: Drawi
       <rect className="paper" width={sheet.width} height={sheet.height} />
       {/* The CAD system's own logo, in the template's box over the title */}
       <image
-        href={`/api/cad/logo?cad=${cad.id}`}
+        href={cad.look === 'nx' ? '/api/cad/logo/nx' : `/api/cad/logo?cad=${cad.id}`}
         x={sheet.logoBox.x + sheet.logoBox.width * 0.1}
         y={sheet.logoBox.y + sheet.logoBox.height * 0.15}
         width={sheet.logoBox.width * 0.8}

@@ -1,13 +1,14 @@
-import { Fragment, useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api, setApiCad, type BuildResult, type CadStatus, type CadSystem } from './api'
 import { BearingPanel } from './BearingPanel'
 import { useBatch } from './batch'
-import { CadContext, SOLIDWORKS, useCad } from './cad'
+import { CadContext, SOLIDWORKS, useCad, type Look } from './cad'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
 import { Icon } from './Icon'
 import { MiscPanel } from './MiscPanel'
+import { NxMenuBar, NxResourceBar } from './Nx'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
@@ -47,6 +48,10 @@ export default function App() {
   const [splash, setSplash] = useState(true)
   const [cad, setCad] = useState<CadSystem>(SOLIDWORKS)
   const [systems, setSystems] = useState<CadSystem[]>([SOLIDWORKS])
+  // What the page is dressed as; NX's look works with SOLIDWORKS, so it is chosen apart from the CAD system.
+  const [look, setLook] = useState<Look>('solidworks')
+  const [navigator, setNavigator] = useState(true)
+  const chosen = useMemo(() => ({ ...cad, look }), [cad, look])
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   const show = (next: Tab) => {
@@ -60,15 +65,16 @@ export default function App() {
   }, [])
 
   // Each CAD system builds its own documents, so choosing another one starts the pages afresh.
-  const choose = (system: CadSystem) => {
+  const choose = (system: CadSystem, next: Look) => {
     setSplash(false)
+    setLook(next)
     if (system.id === cad.id) return
     setApiCad(system.id)
     setCad(system)
     setStatus(null)
-    const next = tab === 'profiles' && !system.profiles ? 'bolts' : tab
-    setTab(next)
-    setOpened([next])
+    const stays = tab === 'profiles' && !system.profiles ? 'bolts' : tab
+    setTab(stays)
+    setOpened([stays])
   }
   const tabs = TABS.filter((t) => t.id !== 'profiles' || cad.profiles)
 
@@ -117,26 +123,33 @@ export default function App() {
 
   const connected = status?.isConnected ?? false
   const panel = { connected, busy, setBusy, batch }
+  const nx = look === 'nx'
+  const nxCommands = [
+    { icon: 'TASKPANE_HOME_TAB', label: 'Start Screen', onClick: () => setSplash(true) },
+    { icon: 'STANDARD_PRINT', label: 'Print the drawing', onClick: () => window.print() },
+    { icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) },
+  ]
 
   // The splash screen lies over the app, so going back to it loses nothing that was set up.
   return (
-    <CadContext value={cad}>
-      {splash && <Splash systems={systems} current={cad.id} onChoose={choose} />}
-      <div className="app" data-cad={cad.id} inert={splash}>
+    <CadContext value={chosen}>
+      {splash && <Splash systems={systems} current={look} onChoose={choose} />}
+      <div className="app" data-look={look} data-navigator={navigator ? 'open' : 'closed'} inert={splash}>
         <header className="title-bar">
-          {cad.id === 'solidworks'
+          {look === 'solidworks'
             ? <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
-            : <img className="icon" src={`/api/cad/logo/${cad.id}`} width={22} height={22} alt="" />}
-          {/* Inventor's quick access buttons, beside the application button */}
-          {cad.id === 'inventor' && (
+            : <img className="icon" src={`/api/cad/logo/${look}`} width={22} height={22} alt="" />}
+          {/* Inventor's and NX's quick access buttons, beside the application button */}
+          {look !== 'solidworks' && (
             <span className="quick-access">
               <button type="button" title="Start screen" onClick={() => setSplash(true)}><Icon name="TASKPANE_HOME_TAB" size={16} /></button>
               <button type="button" title="Print the drawing" onClick={() => window.print()}><Icon name="STANDARD_PRINT" size={16} /></button>
             </span>
           )}
           <h1>FastenerStudio</h1>
-          {cad.id === 'inventor' && <span>for Autodesk Inventor {status?.version}</span>}
+          {look === 'inventor' && <span>for Autodesk Inventor {status?.version}</span>}
           <span>{TABS.find((t) => t.id === tab)!.label}</span>
+          {nx && <span className="nx-backend">Builds in SOLIDWORKS {status?.version}</span>}
         </header>
 
         <div className="command-manager">
@@ -151,8 +164,8 @@ export default function App() {
             </RibbonGroup>
           </div>
           <nav className="tabs" aria-label="Part families">
-            {/* Inventor's File tab leads back to the start screen */}
-            {cad.id === 'inventor' && <button type="button" className="file-tab" onClick={() => setSplash(true)}>File</button>}
+            {/* Inventor's and NX's File tab leads back to the start screen */}
+            {look !== 'solidworks' && <button type="button" className="file-tab" onClick={() => setSplash(true)}>File</button>}
             {tabs.map((t) => (
               <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
                 {t.label}
@@ -161,7 +174,24 @@ export default function App() {
           </nav>
         </div>
 
+        {nx && (
+          <NxMenuBar
+            commands={[
+              ...nxCommands,
+              { icon: 'STANDARD_REBUILD', label: `Connect ${cad.name}`, disabled: busy !== null || connected, onClick: () => void connect() },
+            ]}
+          />
+        )}
+
         <main>
+          {nx && (
+            <NxResourceBar
+              commands={[
+                { icon: 'NX_PART_NAVIGATOR', label: 'Part Navigator', pressed: navigator, onClick: () => setNavigator((n) => !n) },
+                ...nxCommands,
+              ]}
+            />
+          )}
           <RibbonSlot value={slot}>
             <Fragment key={cad.id}>
             {FASTENER_TABS.map(
@@ -203,7 +233,7 @@ export default function App() {
           </span>
           <span className="spacer" />
           <span>{busy === 'build' ? 'Building…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
-          <span>{cad.id === 'inventor' ? 'mm' : 'MMGS'}</span>
+          <span>{look === 'solidworks' ? 'MMGS' : 'mm'}</span>
         </footer>
       </div>
     </CadContext>
