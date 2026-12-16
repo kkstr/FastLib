@@ -6,7 +6,6 @@ import {
   type BearingEvaluation,
   type BearingPage,
   type BearingRequest,
-  type DrawingSheet,
   type SupplierId,
 } from './api'
 import type { Batch } from './batch'
@@ -15,6 +14,7 @@ import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { useLiveCheck } from './liveCheck'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
@@ -42,8 +42,6 @@ export function BearingPanel(props: {
   const [page, setPage] = useState<BearingPage | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<BearingRequest>(() => defaults(supplier))
-  const [evaluation, setEvaluation] = useState<BearingEvaluation | null>(null)
-  const [sheet, setSheet] = useState<DrawingSheet | null>(null)
   const panelRef = useRef<HTMLElement>(null)
   const [result, setResult] = useState<BearingBuildResult | null>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
@@ -55,31 +53,9 @@ export function BearingPanel(props: {
     api.bearingPage(supplier).then(setPage, (e: unknown) => setLoadError(message(e)))
   }, [supplier, reload])
 
-  useEffect(() => {
-    let active = true
-    const timer = setTimeout(() => {
-      api.evaluateBearing(request).then(
-        (e) => {
-          if (!active) return
-          setEvaluation(e)
-          if (!e.valid) return setSheet(null)
-          api.bearingDrawing(request).then(
-            (d) => {
-              if (active) setSheet(d)
-            },
-            () => {},
-          )
-        },
-        (e: unknown) => {
-          if (active) setLoadError(message(e))
-        },
-      )
-    }, 120)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [request, reload])
+  const checked = useLiveCheck(request, api.checkBearing, setLoadError, reload)
+  const evaluation = checked?.evaluation ?? null
+  const sheet = checked?.sheet ?? null
 
   const update = (patch: Partial<BearingRequest>) => {
     setResult(null)

@@ -36,6 +36,12 @@ internal static class BearingApi
         api.MapPost("/bearings/evaluate", (BearingRequest request, BearingLibrary library) =>
             Results.Ok(Summary(Evaluate(request, library))));
 
+        api.MapPost("/bearings/check", (BearingRequest request, BearingLibrary library) =>
+        {
+            var evaluation = Evaluate(request, library);
+            return new { evaluation = Summary(evaluation), sheet = evaluation.IsValid ? BearingDrawingSheet.Build(evaluation) : null };
+        });
+
         api.MapPost("/bearings/drawing", (BearingRequest request, BearingLibrary library) =>
         {
             var evaluation = Evaluate(request, library);

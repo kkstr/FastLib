@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type PointerEvent } from 'react'
+import { memo, useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import type { DrawingSheet } from './api'
 import { Icon } from './Icon'
 
@@ -59,37 +59,7 @@ export function DrawingView({ sheet, empty }: { sheet: DrawingSheet | null; empt
             role="img"
             aria-label="Technical drawing of the part"
           >
-            <defs>
-              <pattern id={hatch} width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="2.4" />
-              </pattern>
-            </defs>
-            <rect className="paper" width={sheet.width} height={sheet.height} />
-            {/* The CAD system's own logo, in the template's box over the title */}
-            <image
-              href="/api/cad/logo"
-              x={sheet.logoBox.x + sheet.logoBox.width * 0.1}
-              y={sheet.logoBox.y + sheet.logoBox.height * 0.15}
-              width={sheet.logoBox.width * 0.8}
-              height={sheet.logoBox.height * 0.7}
-              preserveAspectRatio="xMidYMid meet"
-            />
-            {sheet.paths.map((p, i) => (
-              <path key={i} className={p.style.toLowerCase()} d={p.data} style={p.style === 'Section' ? { fill: `url(#${hatch})` } : undefined} />
-            ))}
-            {sheet.texts.map((t, i) => (
-              <text
-                key={i}
-                x={t.x}
-                y={t.y}
-                fontSize={t.size}
-                textAnchor={t.anchor}
-                fontWeight={t.bold ? 700 : undefined}
-                transform={t.rotate ? `rotate(${t.rotate} ${t.x} ${t.y})` : undefined}
-              >
-                {t.text}
-              </text>
-            ))}
+            <SheetContent sheet={sheet} hatch={hatch} />
           </svg>
         ) : (
           <p className="sheet-empty">{empty ?? 'The drawing appears once the settings are valid.'}</p>
@@ -108,3 +78,42 @@ export function DrawingView({ sheet, empty }: { sheet: DrawingSheet | null; empt
     </>
   )
 }
+
+/** Everything on the sheet. Kept apart so panning and zooming, which only move the sheet, don't redraw it. */
+const SheetContent = memo(function SheetContent({ sheet, hatch }: { sheet: DrawingSheet; hatch: string }) {
+  return (
+    <>
+      <defs>
+        <pattern id={hatch} width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="2.4" />
+        </pattern>
+      </defs>
+      <rect className="paper" width={sheet.width} height={sheet.height} />
+      {/* The CAD system's own logo, in the template's box over the title */}
+      <image
+        href="/api/cad/logo"
+        x={sheet.logoBox.x + sheet.logoBox.width * 0.1}
+        y={sheet.logoBox.y + sheet.logoBox.height * 0.15}
+        width={sheet.logoBox.width * 0.8}
+        height={sheet.logoBox.height * 0.7}
+        preserveAspectRatio="xMidYMid meet"
+      />
+      {sheet.paths.map((p, i) => (
+        <path key={i} className={p.style.toLowerCase()} d={p.data} style={p.style === 'Section' ? { fill: `url(#${hatch})` } : undefined} />
+      ))}
+      {sheet.texts.map((t, i) => (
+        <text
+          key={i}
+          x={t.x}
+          y={t.y}
+          fontSize={t.size}
+          textAnchor={t.anchor}
+          fontWeight={t.bold ? 700 : undefined}
+          transform={t.rotate ? `rotate(${t.rotate} ${t.x} ${t.y})` : undefined}
+        >
+          {t.text}
+        </text>
+      ))}
+    </>
+  )
+})

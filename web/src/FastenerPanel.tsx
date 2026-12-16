@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   api,
-  type DrawingSheet,
-  type Evaluation,
   type FastenerBuildResult,
   type FastenerRequest,
   type FastenerType,
@@ -15,6 +13,7 @@ import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { useLiveCheck } from './liveCheck'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
@@ -79,10 +78,8 @@ export function FastenerPanel(props: {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<FastenerRequest>(start)
   const [options, setOptions] = useState<SizeOptions | null>(null)
-  const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   const [result, setResult] = useState<FastenerBuildResult | null>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
-  const [sheet, setSheet] = useState<DrawingSheet | null>(null)
   const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.id === request.typeId)
@@ -108,31 +105,9 @@ export function FastenerPanel(props: {
   }, [request.typeId, request.size])
 
   // Live check: standard, file name, problems, drawing
-  useEffect(() => {
-    let active = true
-    const timer = setTimeout(() => {
-      api.evaluate(request).then(
-        (e) => {
-          if (!active) return
-          setEvaluation(e)
-          if (!e.valid) return setSheet(null)
-          api.fastenerDrawing(request).then(
-            (d) => {
-              if (active) setSheet(d)
-            },
-            () => {},
-          )
-        },
-        (e: unknown) => {
-          if (active) setLoadError(message(e))
-        },
-      )
-    }, 120)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [request])
+  const checked = useLiveCheck(request, api.checkFastener, setLoadError)
+  const evaluation = checked?.evaluation ?? null
+  const sheet = checked?.sheet ?? null
 
   const update = (patch: Partial<FastenerRequest>) => {
     setResult(null)
