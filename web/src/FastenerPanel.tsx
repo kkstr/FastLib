@@ -17,7 +17,7 @@ import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { FeatureTree, Group, PropertyHeader, Workspace } from './Workspace'
+import { FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -180,6 +180,7 @@ export function FastenerPanel(props: {
   const panel = (
     <>
       <PropertyHeader
+        icon={GROUP_ICONS[type.group]}
         title={type.name}
         okTitle="Build in SOLIDWORKS"
         okDisabled={!canBuild}
@@ -188,7 +189,7 @@ export function FastenerPanel(props: {
       />
 
       {evaluation && (
-        <div className="summary">
+        <Group title="Message">
           {evaluation.valid ? (
             <p className={`status ${evaluation.isCustom ? 'idle' : 'ok'}`}>
               {evaluation.isCustom ? `Custom (based on ${evaluation.standard})` : evaluation.standard}
@@ -206,35 +207,34 @@ export function FastenerPanel(props: {
               )}
             </div>
           )}
-        </div>
+        </Group>
       )}
 
       <Group title="Fastener">
-        <label className="field">
-          Size
-          <select value={request.size} onChange={(e) => update({ size: e.target.value, pitch: undefined, length: undefined, dimensions: undefined })}>
+        <Field icon="FEAT_CYLINDRICAL_FACE" label="Size">
+          <select aria-label="Size" value={request.size} onChange={(e) => update({ size: e.target.value, pitch: undefined, length: undefined, dimensions: undefined })}>
             {type.sizes.map((s) => (
-              <option key={s} value={s}>{s}</option>
+              <option key={s} value={s}>{s.startsWith('M') ? s : `⌀${s}`}</option>
             ))}
           </select>
-        </label>
+        </Field>
         {type.hasThread && (
-          <label className="field">
-            Pitch (mm)
+          <Field icon="FEATURES_THREAD_WIZARD" label="Pitch (mm)">
             <select
+              aria-label="Pitch (mm)"
               value={String(request.pitch ?? options?.pitches.find((p) => p.kind === 'Coarse')?.value ?? '')}
               onChange={(e) => update({ pitch: Number(e.target.value) })}
             >
               {options?.pitches.map((p) => (
-                <option key={p.value} value={p.value}>{p.label}</option>
+                <option key={p.value} value={p.value}>Pitch {p.label}</option>
               ))}
             </select>
-          </label>
+          </Field>
         )}
         {type.needsLength && (
-          <label className="field">
-            Length (mm)
+          <Field icon="FEAT_DEPTHD" label="Length (mm)" unit="mm">
             <input
+              aria-label="Length (mm)"
               type="number"
               step="any"
               list="lengths"
@@ -244,37 +244,35 @@ export function FastenerPanel(props: {
             <datalist id="lengths">
               {options?.lengths.map((l) => <option key={l} value={l} />)}
             </datalist>
-          </label>
+          </Field>
         )}
-        <label className="field">
-          Grade
-          <select value={request.grade ?? type.defaultGrade} onChange={(e) => update({ grade: e.target.value })}>
+        <Field icon="NUMERICAL_PARAMETERS" label="Grade">
+          <select aria-label="Grade" value={request.grade ?? type.defaultGrade} onChange={(e) => update({ grade: e.target.value })}>
             {type.grades.map((g) => (
-              <option key={g} value={g}>{g}{g === type.defaultGrade ? ' (usual)' : ''}</option>
+              <option key={g} value={g}>Grade {g}{g === type.defaultGrade ? ' (usual)' : ''}</option>
             ))}
           </select>
-        </label>
-        <label className="field">
-          Material
+        </Field>
+        <Field icon="CW_MATERIAL_SELECTED_ITEMS" label="Material">
           <input
+            aria-label="Material"
             type="text"
             placeholder={evaluation?.material ?? ''}
             value={request.material ?? ''}
             onChange={(e) => update({ material: e.target.value || undefined })}
           />
-        </label>
+        </Field>
       </Group>
 
       {(type.hasThread || optionsFor(type).length > 0) && <Group title="Options">
         {type.hasThread && (
-          <label className="field">
-            Thread
-            <select value={request.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
-              <option value="Modelled">Modelled (real geometry)</option>
-              <option value="Cosmetic">Cosmetic (light)</option>
-              <option value="None">None</option>
+          <Field icon="ANNOTATIONS_COSMETIC_THREAD" label="Thread">
+            <select aria-label="Thread" value={request.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
+              <option value="Modelled">Modelled thread</option>
+              <option value="Cosmetic">Cosmetic thread</option>
+              <option value="None">No thread</option>
             </select>
-          </label>
+          </Field>
         )}
         {optionsFor(type).map(([key, label]) => (
           <label key={key} className="check">

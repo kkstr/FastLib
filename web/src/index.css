@@ -174,91 +174,264 @@ main {
 
 .workspace {
   display: grid;
-  grid-template-columns: 24rem minmax(0, 1fr);
+  grid-template-columns: 270px minmax(0, 1fr);
 }
 
-/* ---- PropertyManager */
+/* ---- PropertyManager: measured off SOLIDWORKS' dark theme */
 
 .property-manager {
   overflow: auto;
-  border-right: 1px solid var(--line);
-  background: var(--chrome);
+  border-right: 1px solid #333;
+  background: #494949;
+  color: #fff;
+  font-size: 12px;
   padding-bottom: 1rem;
 }
 .pm-header {
   position: sticky;
   top: 0;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  background: #404346;
-  border-bottom: 1px solid var(--line);
+  z-index: 2;
+  padding: 8px 4px 6px 8px;
+  background: #494949;
 }
-.pm-header h2 {
+.pm-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pm-title h2 {
   margin: 0;
-  font-size: 1rem;
-  color: #8fc6f5;
+  font-size: 12px;
+  font-weight: 700;
   text-transform: capitalize;
 }
 .pm-actions {
   display: flex;
-  gap: 0.25rem;
+  gap: 8px;
+  margin-top: 6px;
 }
 .pm-actions button {
-  width: 1.9rem;
-  height: 1.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
   padding: 0;
-  font-size: 1.05rem;
   background: none;
   border: 1px solid transparent;
+}
+.pm-actions svg {
+  width: 16px;
+  height: 16px;
+  stroke: #9b9b9b;
+  stroke-width: 0.8;
 }
 .pm-actions button:hover:not(:disabled) {
   background: var(--hover);
   border-color: #80878f;
 }
-.pm-ok {
-  color: #4cc264;
+.pm-ok path {
+  fill: #399b05;
 }
-.pm-cancel {
-  color: #ff6b5e;
+.pm-cancel path {
+  fill: #de2500;
 }
-.pm-actions button:disabled {
-  color: #777c82;
-}
-
-.summary,
-.property-manager > .status,
-.property-manager > .hint {
-  margin: 0.5rem 0.6rem;
-}
-.summary button {
-  margin-top: 0.4rem;
+.pm-actions button:disabled path {
+  fill: #7c7c7c;
 }
 
-.group {
-  margin: 0.5rem 0.4rem;
-  background: #404346;
-  border: 1px solid var(--line);
-  border-radius: 3px;
+/* group boxes: a rule, a bold title and a chevron */
+.property-manager .group {
+  border-top: 1px solid #acacac;
+  margin: 0 3px;
 }
-.group > summary {
+.property-manager .group > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 4px;
+  font-weight: 700;
+  list-style: none;
   cursor: pointer;
-  padding: 0.3rem 0.5rem;
-  font-weight: 600;
-  background: #4c5054;
-  border-radius: 3px;
   user-select: none;
 }
-.group[open] > summary {
-  border-bottom: 1px solid var(--line);
-  border-radius: 3px 3px 0 0;
+.property-manager .group > summary::-webkit-details-marker {
+  display: none;
+}
+.property-manager .group > summary::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid #fff;
+  border-width: 2px 2px 0 0;
+  transform: translateY(-2px) rotate(135deg);
+}
+.property-manager .group[open] > summary::after {
+  transform: translateY(2px) rotate(-45deg);
 }
 .group-body {
-  padding: 0.5rem;
+  padding: 1px 11px 10px 4px;
   overflow-x: auto;
+}
+.property-manager > .status,
+.property-manager > .hint {
+  margin: 8px 7px;
+}
+
+/* the Message group, as SOLIDWORKS shows its advice */
+.property-manager .group .status.ok,
+.property-manager .group .status.bad,
+.property-manager .group .status.idle {
+  margin: 0 0 6px;
+  padding: 5px 7px;
+  background: #ffffdc;
+  border: 1px solid #acacac;
+  border-left: 4px solid #8a8a8a;
+  color: #000;
+}
+.property-manager .group .status.ok {
+  border-left-color: #399b05;
+}
+.property-manager .group .status.bad {
+  background: #ffe8e4;
+  border-left-color: #de2500;
+}
+.property-manager .status .hint {
+  color: #333;
+}
+
+/* icon column, then the control */
+.pm-field {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.pm-control {
+  position: relative;
+  display: flex;
+}
+.pm-unit {
+  position: absolute;
+  top: 50%;
+  right: 24px;
+  transform: translateY(-50%);
+  color: #555;
+  pointer-events: none;
+}
+.pm-caption {
+  margin: 0 0 3px 32px;
+}
+.property-manager .check {
+  margin: 0 0 6px;
+  padding-left: 32px;
+  gap: 6px;
+}
+.property-manager .save .check,
+.property-manager table .check {
+  padding-left: 0;
+}
+
+/* white fields, square as Windows draws them */
+.property-manager input,
+.property-manager select {
+  height: 22px;
+  padding: 0 4px;
+  background-color: #fff;
+  border: 1px solid #abadb3;
+  border-radius: 0;
+  color: #000;
+  color-scheme: light;
+}
+.property-manager .pm-control > input,
+.property-manager .pm-control > select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.property-manager select {
+  appearance: none;
+  padding-right: 22px;
+  background: #fdfdfd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 6px center;
+  border-color: #d2d2d2 #d2d2d2 #bcbcbc;
+  text-overflow: ellipsis;
+}
+.property-manager input::placeholder {
+  color: #6d6d6d;
+}
+.property-manager input:disabled,
+.property-manager select:disabled {
+  background-color: #f0f0f0;
+  color: #838383;
+}
+.property-manager input[type='number']::-webkit-inner-spin-button {
+  opacity: 1;
+}
+.property-manager input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  background: #fafafa;
+  border: 1px solid #d2d2d2;
+  border-radius: 3px;
+}
+.property-manager input[type='checkbox']:checked::after {
+  content: '';
+  width: 3px;
+  height: 7px;
+  border: solid #1b1b1b;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.property-manager input:focus-visible,
+.property-manager select:focus-visible {
+  outline: 1px solid #53a9ff;
+  outline-offset: 0;
+  border-color: #53a9ff;
+}
+.property-manager button:not(.pm-actions button) {
+  padding: 4px 10px;
+  color: #fff;
+  background: #5a5a5a;
+  border: 1px solid #9b9b9b;
+  border-radius: 2px;
+}
+.property-manager button:not(.pm-actions button):hover:not(:disabled) {
+  background: #666;
+  border-color: #53a9ff;
+}
+.property-manager button:not(.pm-actions button):disabled {
+  color: #a6a6a6;
+}
+.property-manager button.primary:not(:disabled) {
+  background: #1d6fb8;
+  border-color: #53a9ff;
+}
+.property-manager .hint {
+  color: #cfcfcf;
+}
+.property-manager .status .hint {
+  color: #333;
+}
+.property-manager th {
+  color: #cfcfcf;
+}
+.property-manager th,
+.property-manager td {
+  border-bottom-color: #6a6a6a;
+}
+.property-manager th {
+  white-space: nowrap;
+}
+.property-manager td input {
+  width: 4.5rem;
 }
 
 /* label on the left, control on the right */
@@ -340,9 +513,6 @@ button.primary:hover:not(:disabled) {
   padding-left: 0.5rem;
   border-left: 4px solid var(--muted);
   overflow-wrap: anywhere;
-}
-.group-body .status {
-  margin: 0.4rem 0;
 }
 .status.ok {
   border-color: var(--ok);

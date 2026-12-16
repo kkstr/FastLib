@@ -3,6 +3,7 @@ import { api, type BatchPlan, type BearingBatchRequest, type BearingRequest, typ
 import type { Batch } from './batch'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
+import { Field } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -78,17 +79,15 @@ export function BearingBatchPanel(props: {
       <summary>Batch: build a series</summary>
       <div className="group-body">
         <p className="hint">Standard sizes only, with the seals and material chosen above, saved to one folder.</p>
-        <label className="field">
-          Sizes
-          <select value={whole ? 'type' : 'series'} disabled={running} onChange={(e) => setWhole(e.target.value === 'type')}>
+        <Field icon="CONFIGURATION_TABLE" label="Sizes">
+          <select aria-label="Sizes" value={whole ? 'type' : 'series'} disabled={running} onChange={(e) => setWhole(e.target.value === 'type')}>
             <option value="series">Every size of this series</option>
             {type.series.length > 1 && <option value="type">Every series of this type</option>}
           </select>
-        </label>
-        <label className="field">
-          Save to folder
-          <input type="text" value={folder} placeholder="C:\Bearings" disabled={running} onChange={(e) => setFolder(e.target.value)} />
-        </label>
+        </Field>
+        <Field icon="STANDARD_OPEN" label="Save to folder">
+          <input aria-label="Save to folder" type="text" value={folder} placeholder="C:\Bearings" disabled={running} onChange={(e) => setFolder(e.target.value)} />
+        </Field>
         <label className="check">
           <input type="checkbox" checked={replace} disabled={running} onChange={(e) => setReplace(e.target.checked)} />
           Replace existing files

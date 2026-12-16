@@ -3,6 +3,7 @@ import { api, type BatchPlan, type ProfileBatchRequest, type ProfileType } from 
 import type { Batch } from './batch'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
+import { Field } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -79,24 +80,23 @@ export function ProfileBatchPanel(props: {
       </p>
 
       <div>
-        <label className="field">
-          What
-          <select value={scope} disabled={running} onChange={(e) => setScope(e.target.value as ProfileBatchRequest['scope'])}>
+        <Field icon="CONFIGURATION_TABLE" label="What">
+          <select aria-label="What" value={scope} disabled={running} onChange={(e) => setScope(e.target.value as ProfileBatchRequest['scope'])}>
             <option value="Type">Every size of {type.label}</option>
             <option value="Region">Every type of {type.region}</option>
             <option value="All">The whole catalogue</option>
           </select>
-        </label>
-        <label className="field">
-          Weldment profiles folder
+        </Field>
+        <Field icon="STANDARD_OPEN" label="Weldment profiles folder">
           <input
+            aria-label="Weldment profiles folder"
             type="text"
             value={folder}
             placeholder="C:\Weldment Profiles"
             disabled={running}
             onChange={(e) => setFolder(e.target.value)}
           />
-        </label>
+        </Field>
       </div>
 
       <div>

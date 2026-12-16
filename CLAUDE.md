@@ -158,6 +158,9 @@ reference/vba/                     original macros = the spec (read-only)
 - **Web page styled like SOLIDWORKS** (2026-12-16, owner's request): command ribbon, PropertyManager on the
   left (green tick = build, red cross = reset, collapsible group boxes), graphics area, status bar.
   `web/src/Workspace.tsx` holds the shared pieces; new families use them.
+  PropertyManager matched to the owner's SOLIDWORKS screenshot (2026-12-17): colours and sizes measured off
+  it, rows are `Field` = SOLIDWORKS icon + control (no text label; name on hover), so option text must say
+  what it is ("Grade 8.8", "Pitch 1.5 (coarse)").
 - **Bearing framework: built and API-verified 2026-12-16** (owner asked for it, two sections for the two main
   suppliers, SKF and NSK), not yet checked by the owner. All four types and nine series of the macro,
   bore codes 00-20, as the macro's **simplified envelope** (rounded ring, mate references "Shaft" and

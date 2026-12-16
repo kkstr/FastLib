@@ -3,6 +3,7 @@ import { api, type BatchPlan, type BatchRequest, type FastenerRequest, type Fast
 import type { Batch } from './batch'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
+import { Field } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -78,14 +79,13 @@ export function BatchPanel(props: {
   }
 
   const sizeSelect = (label: string, value: string, key: 'from' | 'to', fallback: string | undefined) => (
-    <label className="field">
-      {label}
-      <select value={value || fallback} disabled={running} onChange={(e) => setRange({ typeId: type.id, from, to, [key]: e.target.value })}>
+    <Field icon="FEAT_CYLINDRICAL_FACE" label={`${label} size`}>
+      <select aria-label={`${label} size`} value={value || fallback} disabled={running} onChange={(e) => setRange({ typeId: type.id, from, to, [key]: e.target.value })}>
         {type.sizes.map((s) => (
-          <option key={s} value={s}>{s}</option>
+          <option key={s} value={s}>{label} {s}</option>
         ))}
       </select>
-    </label>
+    </Field>
   )
 
   return (
@@ -98,12 +98,11 @@ export function BatchPanel(props: {
       </p>
 
       <div>
-        {sizeSelect('From size', from, 'from', type.sizes[0])}
-        {sizeSelect('To size', to, 'to', type.sizes[type.sizes.length - 1])}
-        <label className="field">
-          Save to folder
-          <input type="text" value={folder} placeholder="C:\Fasteners" disabled={running} onChange={(e) => setFolder(e.target.value)} />
-        </label>
+        {sizeSelect('From', from, 'from', type.sizes[0])}
+        {sizeSelect('To', to, 'to', type.sizes[type.sizes.length - 1])}
+        <Field icon="STANDARD_OPEN" label="Save to folder">
+          <input aria-label="Save to folder" type="text" value={folder} placeholder="C:\Fasteners" disabled={running} onChange={(e) => setFolder(e.target.value)} />
+        </Field>
       </div>
 
       <div>
