@@ -52,25 +52,9 @@ public static class BearingDrawingSheet
             view.CentreMarks(ro);
         });
 
-        List<string> notes =
-        [
-            $"{evaluation.Type.Label}: simplified envelope.",
-            "Balls, rollers and seals are not modelled.",
-        ];
-        if (evaluation.Rating is { DynamicKn: { } c, StaticKn: { } c0 })
-        {
-            notes.Add($"C = {F(c)} kN, C0 = {F(c0)} kN (from your {evaluation.Supplier.ToUpperInvariant()} file).");
-        }
-
-        if (evaluation.IsCustom)
-        {
-            notes.Add("CUSTOM: dimensions changed from the standard.");
-        }
-
         // The weight is the one in the supplier file, if the owner has filled it in.
-        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Standard, evaluation.Material, "Normal",
-            "tolerance class", evaluation.Rating?.MassKg);
-        return SheetLayout.Compose(title, [end, section], notes);
+        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Material, evaluation.Rating?.MassKg);
+        return SheetLayout.Compose(title, [end, section]);
     }
 }
 
@@ -118,20 +102,9 @@ public static class ProfileDrawingSheet
             view.Vertical(bottom - midY, maxX, top - midY, maxX, 10, F(top - bottom));
         });
 
-        var mass = evaluation.MassPerMetreKg is { } kg ? $"{kg.ToString("0.##", CultureInfo.InvariantCulture)} kg/m" : "";
-        List<string> notes =
-        [
-            "Crosses mark the pierce points.",
-            $"Area {F(evaluation.AreaMm2)} mm²" + (mass.Length > 0 ? $", {mass}." : "."),
-        ];
-        if (evaluation.IsCustom)
-        {
-            notes.Add("CUSTOM: dimensions changed from the catalogue.");
-        }
-
         var material = evaluation.Properties.FirstOrDefault(p => p.Name == "Material")?.Value ?? "";
-        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Standard, material, evaluation.Grade);
-        var sheet = SheetLayout.Compose(title, [section], notes, areaWidth: TableX - 16);
+        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, material);
+        var sheet = SheetLayout.Compose(title, [section], areaWidth: TableX - 16);
         return WithTable(sheet, evaluation);
     }
 

@@ -34,9 +34,13 @@ public sealed record DrawingPath(LineStyle Style, string Data);
 public sealed record DrawingText(double X, double Y, string Text, double Size, string Anchor = "middle", double Rotate = 0,
     bool Bold = false);
 
+/// <summary>A place on the sheet, in millimetres from the top left.</summary>
+public sealed record SheetBox(double X, double Y, double Width, double Height);
+
 /// <summary>A finished 2D sheet, A3 landscape, ready to show or print.</summary>
+/// <param name="LogoBox">Where the CAD system's logo goes; the picture comes from its adapter, not from here.</param>
 public sealed record DrawingSheet(double Width, double Height, string Scale, IReadOnlyList<DrawingPath> Paths,
-    IReadOnlyList<DrawingText> Texts);
+    IReadOnlyList<DrawingText> Texts, SheetBox LogoBox);
 
 /// <summary>Collects lines and text in sheet millimetres (y down).</summary>
 internal sealed class SheetBuilder

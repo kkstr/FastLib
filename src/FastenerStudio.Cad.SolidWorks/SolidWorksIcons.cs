@@ -22,6 +22,9 @@ public sealed partial class SolidWorksIcons
 
     /// <summary>A PNG by its SOLIDWORKS name without the "PNG_" prefix, e.g. "STANDARD_SAVE"; null if this
     /// computer doesn't have it.</summary>
+    /// <summary>The red "3DS SOLIDWORKS" wordmark at its largest, for the drawing sheet.</summary>
+    public byte[]? Logo() => Png("LOGO_CAPTION_RED_128") ?? Png("LOGO_CAPTION_RED");
+
     public byte[]? Png(string name)
     {
         ArgumentNullException.ThrowIfNull(name);

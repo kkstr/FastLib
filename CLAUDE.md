@@ -178,6 +178,10 @@ reference/vba/                     original macros = the spec (read-only)
   print dialog). `Core/Drawing`: `FastenerDrawing`, `PartDrawings`, `SheetLayout`, `SheetBuilder`; the web
   `DrawingView` only draws what it is given. `Preview/RecipeMesher` and `ICadAdapter.GetMesh` are no longer
   used by the server; kept in case a 3D view comes back.
+- **Sheet details** (2026-12-17, owner's request): no notes on the drawing (CUSTOM and SIMPLIFIED are in
+  the title); beige SOLIDWORKS sheet on screen, white in print; the box over the title holds the CAD
+  system's logo, from `ICadAdapter.Logo()` (`/api/cad/logo`), so another adapter shows its own. Like the
+  icons it is read from the local install, never stored in the repo.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
   (Bolts & Screws, Nuts & Washers, Pins, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
@@ -185,6 +189,16 @@ reference/vba/                     original macros = the spec (read-only)
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
   Dassault's artwork: never copy them into the repo or the program.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
+
+## Known issues (noted, not fixed yet)
+- **77 profile sizes can't be chosen in the page** (found 2026-12-17; the owner saw it on heavy pipe and
+  asked for it to be noted only). Symptom: pick a size and the drawing vanishes with "Choose a size.", and
+  Build is disabled. Cause: the catalogue labels of these sizes have a double space (`DN50  60.3 x 4.5`),
+  and `web/src/ProfilePanel.tsx` renders `<option>{s}</option>` with no `value`, so the browser collapses
+  the spaces and the server no longer finds the size. Affected: medium and heavy pipe (AU, EN; 44), US
+  I-joist (19), T-slot (8), US strut channel (6). The first size of a type still works (it is taken from the
+  list, not the dropdown), and batch is unaffected. Likely fix: `value={s}` on the option (check the other
+  dropdowns too); don't change the labels, the catalogue matches the macro.
 
 ## Where to read more
 - `docs/vba-porting-notes.md` - what each macro does, hard-won SOLIDWORKS API lessons, naming rules.

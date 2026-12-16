@@ -19,6 +19,10 @@ namespace FastenerStudio.Cad.SolidWorks;
 /// </summary>
 public sealed class SolidWorksAdapter : ICadAdapter
 {
+    private readonly SolidWorksIcons _art = new();
+
+    public byte[]? Logo() => _art.Logo();
+
     private const string ProgId = "SldWorks.Application";
     private const int FrontPlaneIndex = 1; // 1 = Front, 2 = Top, 3 = Right in every template language
     private const int TopPlaneIndex = 2;

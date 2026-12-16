@@ -22,7 +22,7 @@ public static class FastenerDrawing
         }
 
         var spec = evaluation.Spec!;
-        var (side, end, notes) = spec switch
+        var (side, end) = spec switch
         {
             HexFastenerSpec s => HexScrew(s),
             SocketScrewSpec s => SocketScrew(s),
@@ -32,26 +32,11 @@ public static class FastenerDrawing
             PinSpec s => Pin(s),
             _ => throw new ArgumentException($"No drawing for {spec.GetType().Name}.", nameof(evaluation)),
         };
-        if (evaluation.IsCustom)
-        {
-            notes.Add("CUSTOM: dimensions changed from the standard.");
-        }
-
-        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Standard, spec.Material, spec.Grade);
-        return SheetLayout.Compose(title, [end, side], notes);
+        var title = new TitleBlock(evaluation.Description, evaluation.FileStem, spec.Material);
+        return SheetLayout.Compose(title, [end, side]);
     }
 
     private static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
-
-    private static List<string> ThreadNotes(IFastenerSpec spec, string tolerance) =>
-    [
-        spec.ThreadMode switch
-        {
-            ThreadMode.Modelled => $"Thread {HexFasteners.ThreadCallout(spec)} - {tolerance}, modelled.",
-            ThreadMode.Cosmetic => $"Thread {HexFasteners.ThreadCallout(spec)} - {tolerance}, cosmetic.",
-            _ => $"Thread {HexFasteners.ThreadCallout(spec)} - {tolerance}, not modelled.",
-        },
-    ];
 
     // ---------------------------------------------------------------- shared shapes
 
@@ -141,7 +126,7 @@ public static class FastenerDrawing
 
     // ---------------------------------------------------------------- families
 
-    private static (ViewPlan Side, ViewPlan End, List<string> Notes) HexScrew(HexFastenerSpec spec)
+    private static (ViewPlan Side, ViewPlan End) HexScrew(HexFastenerSpec spec)
     {
         var (s, k, length, d) = (spec.AcrossFlats, spec.HeadHeight, spec.Length, spec.D);
         var corner = s / Math.Sqrt(3);
@@ -188,10 +173,10 @@ public static class FastenerDrawing
             view.Vertical(-corner, 0, corner, 0, -8 - (top * view.Scale), "e " + F(2 * corner)); // clear of the centre line
         });
 
-        return (side, end, ThreadNotes(spec, "6g"));
+        return (side, end);
     }
 
-    private static (ViewPlan Side, ViewPlan End, List<string> Notes) SocketScrew(SocketScrewSpec spec)
+    private static (ViewPlan Side, ViewPlan End) SocketScrew(SocketScrewSpec spec)
     {
         var (k, d, dk, s) = (spec.HeadHeight, spec.D, spec.HeadDiameter, spec.SocketAcrossFlats);
         var (rk, rc) = (dk / 2, spec.CollarDiameter / 2);
@@ -199,7 +184,6 @@ public static class FastenerDrawing
         var recipe = SocketScrewRecipe.Expected(spec); // the true top of a button head after its socket
         var zTop = recipe.BoundsMm.MaxZ;
         var tip = spec.ShankLength;
-        var head = new List<string>();
 
         var side = new ViewPlan(-k, tip, -top, top, view =>
         {
@@ -277,16 +261,10 @@ public static class FastenerDrawing
             }
         });
 
-        head.AddRange(ThreadNotes(spec, "6g"));
-        if (spec.IsCountersunk)
-        {
-            head.Add("90° countersunk head. Length is overall.");
-        }
-
-        return (side, end, head);
+        return (side, end);
     }
 
-    private static (ViewPlan Side, ViewPlan End, List<string> Notes) SetScrew(SetScrewSpec spec)
+    private static (ViewPlan Side, ViewPlan End) SetScrew(SetScrewSpec spec)
     {
         var (d, r, length, s) = (spec.D, spec.D / 2, spec.Length, spec.SocketAcrossFlats);
         var minor = MetricData.ExternalMinorDiameter(d, spec.Pitch) / 2;
@@ -345,18 +323,10 @@ public static class FastenerDrawing
             view.Horizontal(-s / 2, -corner / 2, s / 2, -corner / 2, 8 + ((r - (corner / 2)) * view.Scale), "s " + F(s));
         });
 
-        var notes = ThreadNotes(spec, "6g");
-        notes.Add(spec.Type.Point switch
-        {
-            SetPoint.Flat => $"Flat point, diameter {F(spec.PointDiameter)}.",
-            SetPoint.Cone => "90° cone point.",
-            SetPoint.Dog => $"Dog point, diameter {F(spec.PointDiameter)}.",
-            _ => $"Cup point, diameter {F(spec.CupDiameter)}.",
-        });
-        return (side, end, notes);
+        return (side, end);
     }
 
-    private static (ViewPlan Side, ViewPlan End, List<string> Notes) Nut(NutSpec spec)
+    private static (ViewPlan Side, ViewPlan End) Nut(NutSpec spec)
     {
         var (s, m, d) = (spec.AcrossFlats, spec.Height, spec.D);
         var corner = s / Math.Sqrt(3);
@@ -445,16 +415,10 @@ public static class FastenerDrawing
             view.Leader(at, at, (top * view.Scale) - (at * view.Scale) + 4, -((top - at) * view.Scale) - 5, HexFasteners.ThreadCallout(spec));
         });
 
-        var notes = ThreadNotes(spec, "6H");
-        if (spec.HasInsert)
-        {
-            notes.Add("Nylon insert is a separate body.");
-        }
-
-        return (side, end, notes);
+        return (side, end);
     }
 
-    private static (ViewPlan Side, ViewPlan End, List<string> Notes) Washer(WasherSpec spec)
+    private static (ViewPlan Side, ViewPlan End) Washer(WasherSpec spec)
     {
         var (ri, ro, h) = (spec.InsideDiameter / 2, spec.OutsideDiameter / 2, spec.Thickness);
         var chamfer = spec.Chamfered ? Washers.ChamferWidth(spec) : 0;
@@ -490,16 +454,10 @@ public static class FastenerDrawing
             view.CentreMarks(ro);
         });
 
-        List<string> notes = ["Side view in section."];
-        if (spec.Chamfered)
-        {
-            notes.Add($"{F(Washers.ChamferAngleDeg)}° chamfer on the outer edge of one face.");
-        }
-
-        return (side, end, notes);
+        return (side, end);
     }
 
-    private static (ViewPlan Side, ViewPlan End, List<string> Notes) Pin(PinSpec spec)
+    private static (ViewPlan Side, ViewPlan End) Pin(PinSpec spec)
     {
         var (r, length, c) = (spec.D / 2, spec.Length, spec.Chamfer);
 
@@ -521,6 +479,6 @@ public static class FastenerDrawing
             view.CentreMarks(r);
         });
 
-        return (side, end, ["Both ends chamfered."]);
+        return (side, end);
     }
 }

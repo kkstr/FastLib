@@ -4,11 +4,8 @@ namespace FastenerStudio.Core.Drawing;
 
 /// <summary>What goes in the title block.</summary>
 /// <param name="Number">Drawing / part number; also the CAD file number.</param>
-/// <param name="Standard">The standard the part is made to (not the drawing practice, which is AS 1100).</param>
-/// <param name="Detail">Grade, property class or tolerance class, named by <paramref name="DetailLabel"/>.</param>
 /// <param name="MassKg">Finished weight, when a real figure is known. Never an estimate.</param>
-public sealed record TitleBlock(string Title, string Number, string Standard, string Material, string Detail,
-    string DetailLabel = "grade", double? MassKg = null);
+public sealed record TitleBlock(string Title, string Number, string Material, double? MassKg = null);
 
 /// <summary>A view before it is placed: how big it is in the part's millimetres and how to draw it.</summary>
 internal sealed record ViewPlan(double MinU, double MaxU, double MinV, double MaxV, Action<View> Draw)
@@ -38,7 +35,10 @@ internal static class SheetLayout
     private const double Top = 19;
     private const double Bottom = 24;
 
-    // Where views may go: below the header block, above the notes and the box over the title
+    // The empty box of the template over the title: it shows which CAD system the drawing is for
+    private static readonly SheetBox LogoBox = new(292.3, 223.2, 117.7, 34.3);
+
+    // Where views may go: below the header block, above the box over the title
     private const double AreaX = 12;
     private const double AreaY = 30;
     private const double AreaHeight = 190;
@@ -46,9 +46,7 @@ internal static class SheetLayout
 
     /// <summary>Views are laid left to right on a shared centre line (third angle: the view from the left goes
     /// on the left), at the largest standard scale that fits.</summary>
-    /// <param name="notes">Lines under the views, bottom left.</param>
-    public static DrawingSheet Compose(TitleBlock title, IReadOnlyList<ViewPlan> views, IReadOnlyList<string> notes,
-        double areaWidth = AreaWidth)
+    public static DrawingSheet Compose(TitleBlock title, IReadOnlyList<ViewPlan> views, double areaWidth = AreaWidth)
     {
         var sheet = new SheetBuilder();
         double RowWidth(double at) => views.Sum(v => v.Width * at) + Left + Right + (Gap * (views.Count - 1));
@@ -70,16 +68,10 @@ internal static class SheetLayout
             x += (plan.Width * scale) + Gap + spread;
         }
 
-        List<string> lines = [$"Standard {title.Standard}, {title.DetailLabel} {title.Detail}.", .. notes];
-        for (var i = 0; i < lines.Count; i++)
-        {
-            sheet.Text(13, 248 - ((lines.Count - 1 - i) * 5.5), lines[i], 3.5, "start");
-        }
-
         Border(sheet);
         Header(sheet, title);
         Title(sheet, title, label);
-        return new DrawingSheet(SheetBuilder.Width, SheetBuilder.Height, label, sheet.Paths, sheet.Texts);
+        return new DrawingSheet(SheetBuilder.Width, SheetBuilder.Height, label, sheet.Paths, sheet.Texts, LogoBox);
     }
 
     private static void Border(SheetBuilder sheet)
