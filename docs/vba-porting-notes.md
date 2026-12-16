@@ -47,6 +47,8 @@ iterations. They are the spec. This file records what they do and the lessons th
   Front ∩ Right planes (fallbacks: older pattern call, then individual revolves).
 - Bodies coloured opaque (rollers were transparent until transparency was set to 0 per body + face).
 - Optional simplified envelope; mate references "Shaft" and "Housing".
+- Ported so far: the simplified envelope only. Differences: the supplier's designation suffixes, the supplier
+  name in front of the file name (`SKF_6204-2Z_SIMPLE`), and a "Supplier" property.
 
 ## 3. ProfileGenerator (weldment profiles, newest, least tested in SOLIDWORKS)
 - Saves `.SLDLFP` library feature parts in `<root>\<Standard>\<Type>\<Size>.SLDLFP`

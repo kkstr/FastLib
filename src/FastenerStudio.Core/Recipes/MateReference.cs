@@ -16,6 +16,10 @@ public enum MateAlignment
 public sealed record MateReference(string Name, double? SeatingFaceZ, double CylinderRadiusMm, MateAlignment SeatingAlignment)
     : RecipeOperation(Name)
 {
+    /// <summary>Make the cylinder the first (primary) reference and the face the second, as the bearing
+    /// macro does.</summary>
+    public bool CylinderFirst { get; init; }
+
     public override IReadOnlyList<string> Validate() =>
         CylinderRadiusMm > 0 ? [] : ["Cylinder radius must be positive."];
 }

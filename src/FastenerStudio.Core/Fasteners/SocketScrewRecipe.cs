@@ -81,7 +81,7 @@ public static class SocketScrewRecipe
         var zBase = spec.CollarThickness;
         return new RevolveProfile("Button Head",
             [new(zBase, 0), new(zBase, rk), new(rimZ, rk), new(spec.HeadHeight, 0)],
-            Arc: new ProfileArc(2, mid));
+            Arcs: [new ProfileArc(2, mid)]);
     }
 
     /// <summary>120 degree countersink at the socket mouth, just past the hex corners.</summary>

@@ -3,7 +3,8 @@ using System.Text.Json;
 namespace FastenerStudio.App;
 
 /// <summary>Per-user choices remembered between runs.</summary>
-public sealed record UserSettings(string? OutputFolder = null, string? BatchFolder = null, string? ProfileFolder = null);
+public sealed record UserSettings(string? OutputFolder = null, string? BatchFolder = null, string? ProfileFolder = null,
+    string? BearingFolder = null);
 
 /// <summary>
 /// Stores <see cref="UserSettings"/> in %APPDATA%\FastenerStudio\settings.json. Kept on the server because
@@ -26,6 +27,9 @@ public sealed class UserSettingsStore
     }
 
     public UserSettingsStore(string path) => _path = path;
+
+    /// <summary>Where the settings, and the owner's other files, are kept.</summary>
+    public string Folder => Path.GetDirectoryName(_path)!;
 
     public UserSettings Load()
     {

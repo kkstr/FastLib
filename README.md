@@ -20,7 +20,10 @@ It replaces three working SOLIDWORKS VBA macros:
   skip or replace existing, read-only files left alone).
 - **Weldment profiles:** the whole catalogue (88 types, 1446 sizes) with cross-section preview, custom
   dimensions, save as `.SLDLFP` into standard / type folders, structural member test and batch.
-- **Next:** bearings. See the build stages in [CLAUDE.md](CLAUDE.md).
+- **Bearings (framework):** SKF and NSK pages for the four bearing types as simplified envelopes, with mate
+  references, batch, and your own catalogue figures written as part properties. Balls, rollers and seals are
+  not modelled yet.
+- **Next:** see the build stages in [CLAUDE.md](CLAUDE.md).
 
 ## Running it
 
@@ -30,6 +33,19 @@ dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile
 
 or build a single exe with `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
 and run `publish\FastenerStudio.exe`. It opens the page in your default browser.
+
+## Bearing catalogue figures
+
+The program knows the ISO boundary dimensions only. To have load ratings, speeds, mass and order codes
+written into bearing parts:
+
+1. On the SKF or NSK page, press **Create the blank file**. It lists every designation the page can build,
+   in `%APPDATA%\FastenerStudio\bearings\SKF.csv` (or `NSK.csv`).
+2. Fill in the rows you use from the supplier's catalogue (Excel is fine; keep it as CSV, with a point for
+   decimals).
+3. Press **Read the file again**.
+
+These files stay on your computer: they are not part of the program or this repository.
 
 ## Architecture
 

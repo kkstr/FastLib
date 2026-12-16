@@ -510,3 +510,50 @@ progress {
     flex-wrap: wrap;
   }
 }
+
+/* The dimension drawing over the graphics area of the bearing pages */
+.drawing {
+  position: absolute;
+  top: 4rem;
+  right: 0.75rem;
+  width: min(19rem, 38%);
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: rgb(255 255 255 / 92%);
+}
+
+.drawing svg {
+  display: block;
+  width: 100%;
+}
+
+.drawing .section {
+  fill: url('#bearing-hatch');
+  stroke: #1b1f24;
+  stroke-width: 1.5px;
+}
+
+.drawing .section,
+.drawing .axis,
+.drawing .dimension line {
+  vector-effect: non-scaling-stroke;
+}
+
+.drawing .axis {
+  stroke: var(--muted);
+  stroke-dasharray: 10 3 2 3;
+}
+
+.drawing .dimension {
+  stroke: var(--accent);
+}
+
+.drawing text {
+  fill: #1b1f24;
+  text-anchor: middle;
+}
+
+.data-path {
+  overflow-wrap: anywhere;
+}

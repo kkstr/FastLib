@@ -9,57 +9,67 @@ public sealed record ProfileArc(int Index, ProfilePoint Mid);
 public sealed record SeparateBody(string Material, double Red, double Green, double Blue);
 
 /// <summary>
-/// Closed profile in the (Z, R) half-plane revolved 360° about model Z.
-/// The last point joins back to the first. Boss when <see cref="IsCut"/> is false.
-/// Segments are straight except the one named by <see cref="Arc"/>.
+/// Closed profile in the half-plane (Z = along the part axis, R = radius) revolved 360° about the part
+/// axis (<see cref="PartRecipe.Axis"/>). The last point joins back to the first. Boss when
+/// <see cref="IsCut"/> is false. Segments are straight except those named by <see cref="Arcs"/>.
 /// </summary>
-public sealed record RevolveProfile(string Name, IReadOnlyList<ProfilePoint> Points, bool IsCut = false, ProfileArc? Arc = null,
-    SeparateBody? Body = null)
+public sealed record RevolveProfile(string Name, IReadOnlyList<ProfilePoint> Points, bool IsCut = false,
+    IReadOnlyList<ProfileArc>? Arcs = null, SeparateBody? Body = null)
     : RecipeOperation(Name)
 {
     private const double MinLengthMm = 1e-6;
     private const int ArcSteps = 2048; // fine enough that area and volume are good to about 1e-7
 
-    /// <summary>The profile as a polygon, with the arc (if any) split into <paramref name="arcSteps"/> chords.</summary>
+    /// <summary>The profile as a polygon, with any arcs split into <paramref name="arcSteps"/> chords.</summary>
     public IReadOnlyList<ProfilePoint> Outline(int arcSteps)
     {
-        if (Arc is null || Circle() is not { } circle)
+        if (Arcs is null)
         {
             return Points;
         }
 
-        var from = Points[Arc.Index];
-        var to = Points[(Arc.Index + 1) % Points.Count];
-        double AngleOf(ProfilePoint p) => Math.Atan2(p.R - circle.R, p.Z - circle.Z);
-        static double Turn(double a) => a < 0 ? a + (2 * Math.PI) : a;
-
-        var start = AngleOf(from);
-        var sweep = Turn(AngleOf(to) - start);
-        if (Turn(AngleOf(Arc.Mid) - start) > sweep)
+        var points = new List<ProfilePoint>();
+        for (var i = 0; i < Points.Count; i++)
         {
-            sweep -= 2 * Math.PI; // the arc goes the other way round
+            points.Add(Points[i]);
+            if (Arcs.FirstOrDefault(a => a.Index == i) is not { } arc || Circle(arc) is not { } circle)
+            {
+                continue;
+            }
+
+            var from = Points[i];
+            var to = Points[(i + 1) % Points.Count];
+            double AngleOf(ProfilePoint p) => Math.Atan2(p.R - circle.R, p.Z - circle.Z);
+            static double Turn(double a) => a < 0 ? a + (2 * Math.PI) : a;
+
+            var start = AngleOf(from);
+            var sweep = Turn(AngleOf(to) - start);
+            if (Turn(AngleOf(arc.Mid) - start) > sweep)
+            {
+                sweep -= 2 * Math.PI; // the arc goes the other way round
+            }
+
+            points.AddRange(Enumerable.Range(1, arcSteps - 1).Select(step =>
+            {
+                var a = start + (sweep * step / arcSteps);
+                return new ProfilePoint(circle.Z + (circle.Radius * Math.Cos(a)), circle.R + (circle.Radius * Math.Sin(a)));
+            }));
         }
 
-        var points = Points.ToList();
-        points.InsertRange(Arc.Index + 1, Enumerable.Range(1, arcSteps - 1).Select(i =>
-        {
-            var a = start + (sweep * i / arcSteps);
-            return new ProfilePoint(circle.Z + (circle.Radius * Math.Cos(a)), circle.R + (circle.Radius * Math.Sin(a)));
-        }));
         return points;
     }
 
-    /// <summary>The circle through the arc's two ends and its mid point; null when they are in line.</summary>
-    private (double Z, double R, double Radius)? Circle()
+    /// <summary>The circle through an arc's two ends and its mid point; null when they are in line.</summary>
+    private (double Z, double R, double Radius)? Circle(ProfileArc arc)
     {
-        if (Arc is null || Arc.Index < 0 || Arc.Index >= Points.Count)
+        if (arc.Index < 0 || arc.Index >= Points.Count)
         {
             return null;
         }
 
-        var a = Points[Arc.Index];
-        var b = Arc.Mid;
-        var c = Points[(Arc.Index + 1) % Points.Count];
+        var a = Points[arc.Index];
+        var b = arc.Mid;
+        var c = Points[(arc.Index + 1) % Points.Count];
         var d = 2 * ((a.Z * (b.R - c.R)) + (b.Z * (c.R - a.R)) + (c.Z * (a.R - b.R)));
         if (!double.IsFinite(d) || Math.Abs(d) < MinLengthMm * MinLengthMm)
         {
@@ -105,15 +115,15 @@ public sealed record RevolveProfile(string Name, IReadOnlyList<ProfilePoint> Poi
             }
         }
 
-        if (errors.Count == 0 && Arc is not null)
+        if (errors.Count == 0 && Arcs is not null)
         {
-            if (Circle() is null)
+            if (Arcs.Any(a => Circle(a) is null) || Arcs.Select(a => a.Index).Distinct().Count() != Arcs.Count)
             {
-                errors.Add("The arc needs a segment of this profile and a mid point off the line between its ends.");
+                errors.Add("Each arc needs its own segment of this profile and a mid point off the line between its ends.");
             }
             else if (Outline(64).Any(p => p.R < -MinLengthMm))
             {
-                errors.Add("The arc crosses the axis.");
+                errors.Add("An arc crosses the axis.");
             }
         }
 
@@ -156,10 +166,13 @@ public sealed record RevolveProfile(string Name, IReadOnlyList<ProfilePoint> Poi
     }
 
     /// <summary>Bounding box of the revolved solid, mm.</summary>
-    public Box3 Bounds()
+    public Box3 Bounds(PartAxis axis = PartAxis.Z)
     {
         var points = Outline(ArcSteps);
         var rMax = points.Max(p => p.R);
-        return new Box3(-rMax, -rMax, points.Min(p => p.Z), rMax, rMax, points.Max(p => p.Z));
+        var (low, high) = (points.Min(p => p.Z), points.Max(p => p.Z));
+        return axis == PartAxis.Y
+            ? new Box3(-rMax, low, -rMax, rMax, high, rMax)
+            : new Box3(-rMax, -rMax, low, rMax, rMax, high);
     }
 }

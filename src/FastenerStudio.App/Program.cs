@@ -22,6 +22,7 @@ builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<CadWorker>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
+builder.Services.AddSingleton<BearingLibrary>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -88,7 +89,8 @@ api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, UserSettings
     var result = await cad.Invoke(a => a.Save(request.DocumentTitle, Path.Combine(folder, fileName), request.Overwrite));
     if (result.Status == CadSaveStatus.Saved)
     {
-        store.Save(store.Load() with { OutputFolder = folder });
+        var settings = store.Load();
+        store.Save(request.Bearing ? settings with { BearingFolder = folder } : settings with { OutputFolder = folder });
     }
 
     return Results.Ok(result);
@@ -197,6 +199,7 @@ api.MapPost("/batch/cancel", (BatchService batch) =>
 });
 
 api.MapProfiles();
+api.MapBearings();
 
 api.MapFallback(() => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles });
@@ -244,7 +247,8 @@ static object Summary(FastenerEvaluation e) => new
 
 internal sealed record CylinderRequest(double DiameterMm, double LengthMm);
 
-internal sealed record SaveRequest(string DocumentTitle, string? Folder, string? FileName, bool Overwrite = false);
+internal sealed record SaveRequest(string DocumentTitle, string? Folder, string? FileName, bool Overwrite = false,
+    bool Bearing = false);
 
 internal sealed record BatchPlanRequest(BatchRequest Batch, string? Folder = null);
 
