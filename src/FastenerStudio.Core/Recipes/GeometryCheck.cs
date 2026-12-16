@@ -54,6 +54,24 @@ public static class GeometryCheck
         return checks;
     }
 
+    /// <summary>The same idea for a sketch-only part: every curve drawn, with the right total length.</summary>
+    public static IReadOnlyList<CheckResult> Compare(ExpectedSketch expected, MeasuredSketch measured)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(measured);
+        var checks = new List<CheckResult>
+        {
+            new("Sketch curves", Fmt(expected.Curves), Fmt(measured.Curves), expected.Curves == measured.Curves),
+            Length("Outline length (mm)", expected.LengthMm, measured.LengthMm),
+        };
+        if (expected.ConstructionLengthMm > 0 || measured.ConstructionLengthMm > 0)
+        {
+            checks.Add(Length("Construction length (mm)", expected.ConstructionLengthMm, measured.ConstructionLengthMm));
+        }
+
+        return checks;
+    }
+
     private static CheckResult Length(string name, double expected, double actual) =>
         new(name, Fmt(expected), Fmt(actual), Math.Abs(actual - expected) <= LengthToleranceMm);
 

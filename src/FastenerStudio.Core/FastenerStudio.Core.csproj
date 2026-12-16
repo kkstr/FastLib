@@ -5,4 +5,9 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
+  <!-- The weldment profile catalogue, extracted unchanged from reference/vba/ProfileGenerator.bas. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Profiles\catalogue.txt" LogicalName="profiles.txt" />
+  </ItemGroup>
+
 </Project>
