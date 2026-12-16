@@ -50,10 +50,14 @@ export default function App() {
     location.hash = next
   }
 
-  // Poll the CAD status (SOLIDWORKS can be started or closed outside this app).
+  // Poll the CAD status (SOLIDWORKS can be started or closed outside this app): one question at a time,
+  // and none while the page is hidden.
   useEffect(() => {
     let active = true
-    const poll = () =>
+    let asking = false
+    const poll = () => {
+      if (asking || document.hidden) return
+      asking = true
       api.status().then(
         (s) => {
           if (!active) return
@@ -63,12 +67,17 @@ export default function App() {
         (e: unknown) => {
           if (active) setStatusError(message(e))
         },
-      )
-    void poll()
-    const timer = setInterval(() => void poll(), 5000)
+      ).finally(() => {
+        asking = false
+      })
+    }
+    poll()
+    const timer = setInterval(poll, 5000)
+    document.addEventListener('visibilitychange', poll)
     return () => {
       active = false
       clearInterval(timer)
+      document.removeEventListener('visibilitychange', poll)
     }
   }, [])
 

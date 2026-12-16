@@ -16,6 +16,9 @@ public enum BatchOutcome
 
     /// <summary>Not a valid size / length combination.</summary>
     Invalid,
+
+    /// <summary>The existing file is open in the CAD system: left as it was.</summary>
+    InUse,
     Failed,
 }
 
@@ -76,7 +79,7 @@ public static class BatchRunner
 
                 if (cad.IsOpen(path))
                 {
-                    return Result(BatchOutcome.Failed, $"The existing file is open in {cad.Name}: close it and run the batch again.");
+                    return Result(BatchOutcome.InUse, $"The existing file is open in {cad.Name}: close it and run the batch again.");
                 }
             }
 

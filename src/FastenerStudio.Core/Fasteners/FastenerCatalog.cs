@@ -17,6 +17,11 @@ public static class FastenerCatalog
             { IsPin: true } => Pins.Evaluate(request),
             _ => HexFasteners.Evaluate(request),
         };
+        if (DesignChecker.TooLong(evaluation) is { } problem)
+        {
+            evaluation = evaluation with { Problems = [.. evaluation.Problems, problem] };
+        }
+
         return evaluation with { Deviations = DesignChecker.Deviations(request, evaluation) };
     }
 
