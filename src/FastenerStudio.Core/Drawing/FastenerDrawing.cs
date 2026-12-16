@@ -118,7 +118,8 @@ public static class FastenerDrawing
         }
 
         var threadFrom = Math.Max(from, to - spec.ThreadLength);
-        view.Mirrored(LineStyle.Thin, (threadFrom, minor), (to, minor));
+        // The root line stops where the 45 degree tip chamfer crosses it
+        view.Mirrored(LineStyle.Thin, (threadFrom, minor), (Math.Min(to, to - c + (r - minor)), minor));
         if (spec.IsPartiallyThreaded)
         {
             view.Line(LineStyle.Visible, threadFrom, -r, threadFrom, r);
