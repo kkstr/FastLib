@@ -218,6 +218,8 @@ export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series
 
 type Problem = { title?: string; detail?: string; errors?: Record<string, string[]> }
 
+export type Checked<E> = { evaluation: E; sheet: DrawingSheet | null }
+
 export class ApiError extends Error {}
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -248,9 +250,8 @@ export const api = {
   fastenerTypes: () => call<FastenerType[]>('/api/fasteners/types'),
   sizeOptions: (typeId: string, size: string) =>
     call<SizeOptions>(`/api/fasteners/${encodeURIComponent(typeId)}/${encodeURIComponent(size)}/options`),
-  evaluate: (request: FastenerRequest) => call<Evaluation>('/api/fasteners/evaluate', post(request)),
+  checkFastener: (request: FastenerRequest) => call<Checked<Evaluation>>('/api/fasteners/check', post(request)),
   buildFastener: (request: FastenerRequest) => call<FastenerBuildResult>('/api/fasteners/build', post(request)),
-  fastenerDrawing: (request: FastenerRequest) => call<DrawingSheet>('/api/fasteners/drawing', post(request)),
   settings: () => call<UserSettings>('/api/settings'),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
   batchStart: (batch: BatchRequest, folder: string, replaceExisting: boolean) =>
@@ -258,8 +259,7 @@ export const api = {
   batchProgress: () => call<{ progress: BatchProgress | null }>('/api/batch'),
   batchCancel: () => call<{ progress: BatchProgress | null }>('/api/batch/cancel', post()),
   profileTypes: () => call<ProfileType[]>('/api/profiles/types'),
-  evaluateProfile: (request: ProfileRequest) => call<ProfileEvaluation>('/api/profiles/evaluate', post(request)),
-  profileDrawing: (request: ProfileRequest) => call<DrawingSheet>('/api/profiles/drawing', post(request)),
+  checkProfile: (request: ProfileRequest) => call<Checked<ProfileEvaluation>>('/api/profiles/check', post(request)),
   buildProfile: (request: ProfileRequest) => call<ProfileBuildResult>('/api/profiles/build', post(request)),
   saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean) =>
     call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test })),
@@ -271,8 +271,7 @@ export const api = {
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
   bearingPage: (supplier: SupplierId) => call<BearingPage>(`/api/bearings/${supplier}`),
   createBearingDataFile: (supplier: SupplierId) => call<BearingDataState>(`/api/bearings/${supplier}/data-file`, post()),
-  evaluateBearing: (request: BearingRequest) => call<BearingEvaluation>('/api/bearings/evaluate', post(request)),
-  bearingDrawing: (request: BearingRequest) => call<DrawingSheet>('/api/bearings/drawing', post(request)),
+  checkBearing: (request: BearingRequest) => call<Checked<BearingEvaluation>>('/api/bearings/check', post(request)),
   buildBearing: (request: BearingRequest) => call<BearingBuildResult>('/api/bearings/build', post(request)),
   bearingBatchPlan: (batch: BearingBatchRequest, folder: string) =>
     call<BatchPlan>('/api/bearings/batch/plan', post({ batch, folder })),

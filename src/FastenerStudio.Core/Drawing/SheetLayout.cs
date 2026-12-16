@@ -55,13 +55,15 @@ internal static class SheetLayout
         bool Fits((double MinX, double MinY, double MaxX, double MaxY)[] boxes) =>
             RowWidth(boxes) <= areaWidth && boxes.Max(b => -b.MinY) + boxes.Max(b => b.MaxY) + (2 * Margin) <= AreaHeight;
 
-        var (scale, label) = Scales.FirstOrDefault(s => Fits(Measure(s.Value)));
-        if (label is null)
+        // Largest scale that fits, else the smallest; its measurement is kept for placing the views.
+        var (scale, label) = Scales[0];
+        var measured = Measure(scale);
+        for (var i = 1; i < Scales.Length && !Fits(measured); i++)
         {
-            (scale, label) = Scales[^1];
+            (scale, label) = Scales[i];
+            measured = Measure(scale);
         }
 
-        var measured = Measure(scale);
         var sheet = new SheetBuilder();
         var spread = Math.Max(0, areaWidth - RowWidth(measured)) / (views.Count + 1); // not bunched in the middle
         var x = AreaX + Margin + spread;

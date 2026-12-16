@@ -189,6 +189,13 @@ api.MapGet("/fasteners/{typeId}/{size}/options", (string typeId, string size) =>
 
 api.MapPost("/fasteners/evaluate", (FastenerRequest request) => Results.Ok(Summary(FastenerCatalog.Evaluate(request))));
 
+// The verdict and, when it can be made, the drawing: what the page asks on every change.
+api.MapPost("/fasteners/check", (FastenerRequest request) =>
+{
+    var evaluation = FastenerCatalog.Evaluate(request);
+    return new { evaluation = Summary(evaluation), sheet = evaluation.IsValid ? FastenerDrawing.Build(evaluation) : null };
+});
+
 // The 2D drawing of the choice: no CAD system needed.
 api.MapPost("/fasteners/drawing", (FastenerRequest request) =>
 {

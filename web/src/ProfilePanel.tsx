@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type CheckResult, type DrawingSheet, type ProfileBuildResult, type ProfileEvaluation, type ProfileRequest, type ProfileType } from './api'
+import { api, type CheckResult, type ProfileBuildResult, type ProfileRequest, type ProfileType } from './api'
 import type { Batch } from './batch'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { useLiveCheck } from './liveCheck'
 import { ProfileBatchPanel } from './ProfileBatchPanel'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
@@ -19,12 +20,10 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   const [types, setTypes] = useState<ProfileType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<ProfileRequest>(DEFAULTS)
-  const [evaluation, setEvaluation] = useState<ProfileEvaluation | null>(null)
   const [result, setResult] = useState<ProfileBuildResult | null>(null)
   const [buildError, setBuildError] = useState<string | null>(null)
   const [testSaved, setTestSaved] = useState(true)
   const [member, setMember] = useState<CheckResult | null>(null)
-  const [sheet, setSheet] = useState<DrawingSheet | null>(null)
   const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.key === request.typeKey)
@@ -34,31 +33,9 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   }, [])
 
   // Live check: standard, file name, problems, drawing
-  useEffect(() => {
-    let active = true
-    const timer = setTimeout(() => {
-      api.evaluateProfile(request).then(
-        (e) => {
-          if (!active) return
-          setEvaluation(e)
-          if (!e.isValid) return setSheet(null)
-          api.profileDrawing(request).then(
-            (d) => {
-              if (active) setSheet(d)
-            },
-            () => {},
-          )
-        },
-        (e: unknown) => {
-          if (active) setLoadError(message(e))
-        },
-      )
-    }, 120)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [request])
+  const checked = useLiveCheck(request, api.checkProfile, setLoadError)
+  const evaluation = checked?.evaluation ?? null
+  const sheet = checked?.sheet ?? null
 
   const update = (patch: Partial<ProfileRequest>) => {
     setResult(null)

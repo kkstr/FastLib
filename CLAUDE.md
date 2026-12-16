@@ -162,6 +162,8 @@ reference/vba/                     original macros = the spec (read-only)
 - **Web page styled like SOLIDWORKS** (2026-12-16, owner's request): command ribbon, PropertyManager on the
   left (green tick = build, red cross = reset, collapsible group boxes), graphics area, status bar.
   `web/src/Workspace.tsx` holds the shared pieces; new families use them.
+  Panels get the verdict and the drawing in one request (`/check`) through `useLiveCheck` (`web/src/liveCheck.ts`):
+  menus ask at once, typing waits 150 ms.
   PropertyManager matched to the owner's SOLIDWORKS screenshot (2026-12-17): colours and sizes measured off
   it, rows are `Field` = SOLIDWORKS icon + control (no text label; name on hover), so option text must say
   what it is ("Grade 8.8", "Pitch 1.5 (coarse)").

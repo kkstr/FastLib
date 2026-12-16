@@ -34,6 +34,12 @@ internal static class ProfileApi
                 : Results.ValidationProblem(new Dictionary<string, string[]> { ["profile"] = [.. evaluation.Problems] });
         });
 
+        api.MapPost("/profiles/check", (ProfileRequest request) =>
+        {
+            var evaluation = ProfileEvaluator.Evaluate(request);
+            return new { evaluation, sheet = evaluation.IsValid ? ProfileDrawingSheet.Build(evaluation) : null };
+        });
+
         api.MapPost("/profiles/evaluate", (ProfileRequest request) => Results.Ok(ProfileEvaluator.Evaluate(request)));
 
         api.MapPost("/profiles/build", BuildAsync);
