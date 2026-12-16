@@ -54,6 +54,21 @@ public static class MetricData
     internal static readonly double?[] FlangeNutC = [null, null, null, null, 1, 1.1, 1.2, 1.5, 1.8, 2.1, 2.4, 3, null, null];
 
     // Washer tables (mm), aligned with Sizes: inside dia d1, outside d2, thickness h. From the macro's
+    // SHCS_* (ISO 4762), CSK_* (ISO 10642), BTN_* (ISO 7380-1, also k / socket of 7380-2), BTN2_* (ISO 7380-2).
+    internal static readonly double?[] ShcsDk = [3.8, 4.5, 5.5, 7, 8.5, 10, 13, 16, 18, 21, 24, 30, 36, 45];
+    internal static readonly double?[] ShcsS = [1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 14, 17, 19, 22];
+    internal static readonly double?[] ShcsT = [1, 1.1, 1.3, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15.5];
+    internal static readonly double?[] CskDk = [4.7, 5.88, 6.72, 8.96, 11.2, 13.44, 17.92, 22.4, 26.88, 30.8, 33.6, 40.32, null, null];
+    internal static readonly double?[] CskS = [1.3, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 10, 12, null, null];
+    internal static readonly double?[] CskT = [0.75, 1, 1.1, 1.5, 1.9, 2.2, 3, 3.6, 4.3, 4.5, 4.8, 5.6, null, null];
+    internal static readonly double?[] ButtonDk = [null, null, 5.7, 7.6, 9.5, 10.5, 14, 17.5, 21, null, 28, null, null, null];
+    internal static readonly double?[] ButtonK = [null, null, 1.65, 2.2, 2.75, 3.3, 4.4, 5.5, 6.6, null, 8.8, null, null, null];
+    internal static readonly double?[] ButtonS = [null, null, 2, 2.5, 3, 4, 5, 6, 8, null, 10, null, null, null];
+    internal static readonly double?[] ButtonT = [null, null, 1.04, 1.3, 1.56, 2.08, 2.6, 3.12, 4.16, null, 5.2, null, null, null];
+    internal static readonly double?[] CollarButtonDk = [null, null, 5.2, 7.2, 8.8, 10, 13.2, 16.5, 19.4, null, 26, null, null, null];
+    internal static readonly double?[] CollarButtonDc = [null, null, 6.9, 9.4, 11.8, 13.6, 17.8, 21.9, 26, null, 34, null, null, null];
+    internal static readonly double?[] CollarButtonC = [null, null, 0.7, 0.8, 1, 1.2, 1.5, 2, 2.4, null, 2.8, null, null, null];
+
     // W89_* (ISO 7089 / 7090), W92_* (7092, same d1), W93_* (7093-1), W94_* (7094).
     internal static readonly double?[] W89D1 = [2.2, 2.7, 3.2, 4.3, 5.3, 6.4, 8.4, 10.5, 13, 15, 17, 21, 25, 31];
     internal static readonly double?[] W89D2 = [5, 6, 7, 9, 10, 12, 16, 20, 24, 28, 30, 37, 44, 56];

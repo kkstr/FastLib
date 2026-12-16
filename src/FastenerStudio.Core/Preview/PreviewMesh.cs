@@ -19,6 +19,7 @@ public sealed record PreviewMesh(float[] Positions, int[] Indices, bool Approxim
 public static class RecipeMesher
 {
     public const int Segments = 72;
+    private const int ArcSteps = 12;
 
     public static PreviewMesh FromRecipe(PartRecipe recipe)
     {
@@ -50,10 +51,11 @@ public static class RecipeMesher
     /// <summary>Each profile edge becomes its own band (sharp profile corners, smooth around the axis).</summary>
     private static void Lathe(RevolveProfile op, List<float> positions, List<int> indices)
     {
-        for (var i = 0; i < op.Points.Count; i++)
+        var points = op.Outline(ArcSteps);
+        for (var i = 0; i < points.Count; i++)
         {
-            var p = op.Points[i];
-            var q = op.Points[(i + 1) % op.Points.Count];
+            var p = points[i];
+            var q = points[(i + 1) % points.Count];
             var start = positions.Count / 3;
             for (var j = 0; j <= Segments; j++)
             {

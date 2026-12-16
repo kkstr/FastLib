@@ -23,7 +23,7 @@ export type FastenerType = {
   partiallyThreaded: boolean
   needsLength: boolean
   hasThread: boolean
-  optionFlags: ('tip' | 'head' | 'nutChamfer' | 'countersink' | 'washerFace')[]
+  optionFlags: ('tip' | 'head' | 'headFinish' | 'nutChamfer' | 'countersink' | 'washerFace')[]
   sizes: string[]
 }
 

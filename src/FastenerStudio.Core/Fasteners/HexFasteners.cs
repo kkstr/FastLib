@@ -56,16 +56,27 @@ public static class HexFasteners
     }
 
     public static double MinLength(FastenerType type, MetricSize size) =>
-        Math.Max(3, type.PartiallyThreaded ? (3.5 * size.D) + 6 : 2 * size.D);
+        Math.Max(3, type.Family switch
+        {
+            FastenerFamily.Countersunk => 1.5 * size.D,
+            FastenerFamily.ButtonHead => 1.25 * size.D,
+            _ => type.PartiallyThreaded ? (3.5 * size.D) + 6 : 2 * size.D,
+        });
 
-    public static double MaxLength(MetricSize size) => Math.Min(300, 10 * size.D);
+    public static double MaxLength(FastenerType type, MetricSize size) =>
+        Math.Min(300, size.D * type.Family switch
+        {
+            FastenerFamily.Countersunk => 8,
+            FastenerFamily.ButtonHead => 5,
+            _ => 10,
+        });
 
     public static IReadOnlyList<double> Lengths(FastenerType type, MetricSize size) =>
-        [.. MetricData.StandardLengths.Where(l => l >= MinLength(type, size) && l <= MaxLength(size))];
+        [.. MetricData.StandardLengths.Where(l => l >= MinLength(type, size) && l <= MaxLength(type, size))];
 
     public static double DefaultLength(FastenerType type, MetricSize size)
     {
-        var target = 4 * size.D;
+        var target = size.D * (type.Family is FastenerFamily.Countersunk or FastenerFamily.ButtonHead ? 2.5 : 4);
         var lengths = Lengths(type, size);
         return lengths.Count == 0 ? target : lengths.MinBy(l => Math.Abs(l - target));
     }
@@ -76,9 +87,14 @@ public static class HexFasteners
     public static double BoltThreadB(double d, double length) =>
         length <= 125 ? (2 * d) + 6 : length <= 200 ? (2 * d) + 12 : (2 * d) + 25;
 
-    /// <summary>Thread length from the tip per standard, clamped to [pitch, length].</summary>
-    public static double AutoThreadLength(FastenerType type, double d, double pitch, double length) =>
-        ClampThread(type.PartiallyThreaded ? BoltThreadB(d, length) : length, pitch, length);
+    /// <summary>Thread length from the tip per standard, clamped to [pitch, shank length]: bolts have the
+    /// ISO 4014 length b, ISO 4762 / 10642 have 2d+12 (reference), everything else is threaded to the head.</summary>
+    public static double AutoThreadLength(FastenerType type, double d, double pitch, double shankLength) =>
+        ClampThread(
+            type.PartiallyThreaded ? BoltThreadB(d, shankLength)
+                : type.Family is FastenerFamily.SocketHead or FastenerFamily.Countersunk ? (2 * d) + 12
+                : shankLength,
+            pitch, shankLength);
 
     /// <summary>45° tip chamfer (radial, mm): 1.25 × thread depth + 0.05 d, rounded to 0.05. M8 = 1.35.</summary>
     public static double AutoTipChamfer(double d, double pitch)
@@ -183,43 +199,63 @@ public static class HexFasteners
             new(DimensionKeys.HexChamferAngle, "Hex chamfer angle (deg)", angle, DefaultChamferAngleDeg, request.HeadChamfer),
         });
 
-        var properties = new Dictionary<string, string>
-        {
-            ["Description"] = description,
-            ["Standard"] = isCustom ? $"Custom (based on {standard})" : standard,
-            ["Size"] = size.Label,
-            ["Grade"] = grade,
-            ["Pitch"] = Fmt(pitch),
-            ["Thread"] = ThreadCallout(spec),
-            ["ThreadType"] = request.ThreadMode.ToString(),
-            ["Length"] = FmtLen(length),
-        };
-        if (request.ThreadMode != ThreadMode.None)
-        {
-            properties["ThreadLength"] = Fmt(threadLength);
-        }
-
-        properties["PartNo"] = fileStem;
+        var properties = Properties(spec, isCustom);
 
         return new FastenerEvaluation(problems, suggestion, standard, fileStem, description, isCustom, dimensions, properties, spec);
+    }
+
+    /// <summary>The custom properties of a screw or bolt, as the macro writes them.</summary>
+    internal static Dictionary<string, string> Properties(IScrewSpec spec, bool isCustom)
+    {
+        var standard = StandardName(spec);
+        var properties = new Dictionary<string, string>
+        {
+            ["Description"] = Description(spec, isCustom),
+            ["Standard"] = isCustom ? $"Custom (based on {standard})" : standard,
+            ["Size"] = spec.Size.Label,
+            ["Grade"] = spec.Grade,
+            ["Pitch"] = Fmt(spec.Pitch),
+            ["Thread"] = ThreadCallout(spec),
+            ["ThreadType"] = spec.ThreadMode.ToString(),
+            ["Length"] = FmtLen(spec.Length),
+        };
+        if (spec.ThreadMode != ThreadMode.None)
+        {
+            properties["ThreadLength"] = Fmt(spec.ThreadLength);
+        }
+
+        properties["PartNo"] = FileStem(spec, isCustom);
+        return properties;
+    }
+
+    /// <summary>Problems any screw can have: length, pitch and tip chamfer.</summary>
+    internal static List<string> ValidateShank(IScrewSpec spec)
+    {
+        var problems = new List<string>();
+        if (!double.IsFinite(spec.Length) || spec.Length <= 0)
+        {
+            problems.Add("Enter a length.");
+        }
+
+        if (!double.IsFinite(spec.Pitch) || spec.Pitch <= 0 || spec.Pitch >= spec.Size.D / 2)
+        {
+            problems.Add($"Pitch {Fmt(spec.Pitch)} doesn't suit {spec.Size.Label}.");
+        }
+
+        if (spec.TipChamferOn && spec.TipChamfer >= spec.Size.D / 2)
+        {
+            problems.Add("Tip chamfer is too big for the diameter.");
+        }
+
+        return problems;
     }
 
     /// <summary>All problems that stop a build (the macro reported only the first).</summary>
     public static IReadOnlyList<string> Validate(HexFastenerSpec spec)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        var problems = new List<string>();
+        var problems = ValidateShank(spec);
         var d = spec.D;
-        if (!double.IsFinite(spec.Length) || spec.Length <= 0)
-        {
-            problems.Add("Enter a length.");
-        }
-
-        if (!double.IsFinite(spec.Pitch) || spec.Pitch <= 0 || spec.Pitch >= d / 2)
-        {
-            problems.Add($"Pitch {Fmt(spec.Pitch)} doesn't suit {spec.Size.Label}.");
-        }
-
         if (spec.AcrossFlats <= d)
         {
             problems.Add("Head across flats must be larger than the diameter.");
@@ -236,11 +272,6 @@ public static class HexFasteners
             {
                 problems.Add("Flange thickness must be less than the head height.");
             }
-        }
-
-        if (spec.TipChamferOn && spec.TipChamfer >= d / 2)
-        {
-            problems.Add("Tip chamfer is too big for the diameter.");
         }
 
         if (spec.HeadChamferOn)
@@ -302,14 +333,14 @@ public static class HexFasteners
         return spec.Size.Label + (spec.IsCoarse ? "" : "x" + Fmt(spec.Pitch)) + (spec.LeftHand ? " LH" : "");
     }
 
-    public static string Description(HexFastenerSpec spec, bool isCustom)
+    public static string Description(IScrewSpec spec, bool isCustom)
     {
         ArgumentNullException.ThrowIfNull(spec);
         return $"{spec.Type.DescriptionName} {ThreadCallout(spec)} x {FmtLen(spec.Length)} - {spec.Grade}" + (isCustom ? " (CUSTOM)" : "");
     }
 
     /// <summary>e.g. "ISO4014_M10x1.5x50_8.8": pitch always shown.</summary>
-    public static string FileStem(HexFastenerSpec spec, bool isCustom)
+    public static string FileStem(IScrewSpec spec, bool isCustom)
     {
         ArgumentNullException.ThrowIfNull(spec);
         return StandardName(spec).Replace(" ", "", StringComparison.Ordinal)
@@ -324,11 +355,11 @@ public static class HexFasteners
     /// <summary>VBA Format(x, "0.##") without a trailing dot: 50 -> "50", 12.5 -> "12.5".</summary>
     public static string FmtLen(double x) => x.ToString("0.##", Inv);
 
-    private static double ClampThread(double threadLength, double pitch, double length) =>
+    internal static double ClampThread(double threadLength, double pitch, double length) =>
         Math.Max(Math.Min(threadLength, length), pitch);
 
-    private static bool Differs(double a, double b) => Math.Abs(a - b) > DiffersTolerance;
+    internal static bool Differs(double a, double b) => Math.Abs(a - b) > DiffersTolerance;
 
-    private static FastenerEvaluation Invalid(string problem) =>
+    internal static FastenerEvaluation Invalid(string problem) =>
         new([problem], null, "", "", "", false, [], new Dictionary<string, string>(), null);
 }
