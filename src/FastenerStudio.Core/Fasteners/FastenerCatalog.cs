@@ -14,6 +14,7 @@ public static class FastenerCatalog
             { IsWasher: true } => Washers.Evaluate(request),
             { IsSocketScrew: true } => SocketScrews.Evaluate(request),
             { IsSetScrew: true } => SetScrews.Evaluate(request),
+            { IsPin: true } => Pins.Evaluate(request),
             _ => HexFasteners.Evaluate(request),
         };
     }
@@ -27,14 +28,10 @@ public static class FastenerCatalog
             return null;
         }
 
-        if (!type.HasThread)
-        {
-            return new SizeOptions([], [], 0);
-        }
-
+        IReadOnlyList<PitchOption> pitches = type.HasThread ? HexFasteners.Pitches(type, size) : [];
         return type.NeedsLength
-            ? new SizeOptions(HexFasteners.Pitches(type, size), HexFasteners.Lengths(type, size), HexFasteners.DefaultLength(type, size))
-            : new SizeOptions(HexFasteners.Pitches(type, size), [], 0);
+            ? new SizeOptions(pitches, HexFasteners.Lengths(type, size), HexFasteners.DefaultLength(type, size))
+            : new SizeOptions(pitches, [], 0);
     }
 
     public static PartRecipe BuildRecipe(FastenerEvaluation evaluation)
@@ -47,6 +44,7 @@ public static class FastenerCatalog
             HexFastenerSpec => HexHeadRecipe.Build(evaluation),
             SocketScrewSpec => SocketScrewRecipe.Build(evaluation),
             SetScrewSpec => SetScrewRecipe.Build(evaluation),
+            PinSpec => PinRecipe.Build(evaluation),
             _ => throw new ArgumentException("Not a valid fastener: " + string.Join(" ", evaluation.Problems), nameof(evaluation)),
         };
     }

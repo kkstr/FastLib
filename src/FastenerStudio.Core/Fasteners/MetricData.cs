@@ -32,6 +32,17 @@ public static class MetricData
         new("M30", 30, 3.5, 46, 18.7),
     ];
 
+    /// <summary>Dowel pin diameters (PIN_LABELS in the macro); no thread or hex values.</summary>
+    public static IReadOnlyList<MetricSize> PinSizes { get; } =
+        [.. new[] { "2", "2.5", "3", "4", "5", "6", "8", "10", "12", "16", "20", "25", "30" }
+            .Select(l => new MetricSize(l, double.Parse(l, System.Globalization.CultureInfo.InvariantCulture), 0, 0, 0))];
+
+    // PIN_C in the macro, aligned with PinSizes.
+    private static readonly double[] PinC = [0.35, 0.4, 0.5, 0.63, 0.8, 1.2, 1.6, 2, 2.5, 3, 3.5, 4, 5];
+
+    /// <summary>Standard end chamfer c for a size from <see cref="PinSizes"/>.</summary>
+    public static double PinChamfer(MetricSize size) => PinC[PinSizes.ToList().IndexOf(size)];
+
     /// <summary>ISO 261 pitch series, coarsest first.</summary>
     public static IReadOnlyList<double> PitchSeries { get; } =
         [4, 3.5, 3, 2.5, 2, 1.75, 1.5, 1.25, 1, 0.8, 0.75, 0.7, 0.6, 0.5, 0.45, 0.4, 0.35, 0.25, 0.2];

@@ -207,6 +207,24 @@ public sealed record WasherSpec(
     public bool Chamfered => Type.Id == "iso7090";
 }
 
+/// <summary>Everything resolved for one dowel pin (mm). One end at z = 0, the other at z = -L.</summary>
+public sealed record PinSpec(
+    FastenerType Type,
+    MetricSize Size,
+    double Length,
+    double Chamfer,
+    string Grade,
+    string Material) : ILengthSpec
+{
+    public double D => Size.D;
+
+    double IFastenerSpec.Pitch => 0; // no thread: never shown or saved
+
+    ThreadMode IFastenerSpec.ThreadMode => ThreadMode.None;
+
+    bool IFastenerSpec.LeftHand => false;
+}
+
 /// <summary>Result of checking a request: problems (empty = buildable), names, properties, resolved spec.</summary>
 public sealed record FastenerEvaluation(
     IReadOnlyList<string> Problems,
@@ -235,6 +253,9 @@ public sealed record FastenerEvaluation(
 
     /// <summary>The resolved set screw, or null.</summary>
     public SetScrewSpec? Set => Spec as SetScrewSpec;
+
+    /// <summary>The resolved dowel pin, or null.</summary>
+    public PinSpec? Pin => Spec as PinSpec;
 }
 
 public enum PitchKind
