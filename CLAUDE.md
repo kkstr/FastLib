@@ -204,6 +204,9 @@ reference/vba/                     original macros = the spec (read-only)
   - **Deviations** (`Deviations`; fasteners in `Fasteners/DesignChecker`): warn only. Non-standard length
     or pitch, any changed dimension, other material, thread or chamfers left off.
   - A test keeps every standard part clean. Add the matching check with any new option or family.
+- **Splash screen** (2026-12-17, owner's request; `web/src/Splash.tsx`): shown on every page load to choose
+  the CAD system. SOLIDWORKS opens the app; Inventor and NX are disabled placeholders (names only) until
+  they have adapters.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
   (Bolts & Screws, Nuts & Washers, Pins, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.

@@ -9,6 +9,7 @@ import { Icon } from './Icon'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
+import { Splash } from './Splash'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -40,6 +41,7 @@ export default function App() {
   // A tab is loaded when first opened and then kept, so switching doesn't lose what was chosen.
   const [opened, setOpened] = useState<Tab[]>([tab])
   const [diagnostics, setDiagnostics] = useState(false)
+  const [splash, setSplash] = useState(true)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   const show = (next: Tab) => {
@@ -84,6 +86,10 @@ export default function App() {
 
   const connected = status?.isConnected ?? false
   const panel = { connected, busy, setBusy, batch }
+
+  if (splash) {
+    return <Splash status={statusError ?? status?.message ?? 'Checking…'} connected={connected && !statusError} onChoose={() => setSplash(false)} />
+  }
 
   return (
     <div className="app">
