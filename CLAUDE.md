@@ -69,6 +69,11 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
 - 2026-12-16: Repo is **public, MIT licence**: the macros contain only published standards data, no company data.
 - 2026-12-16: Strict build: warnings are errors, latest recommended analyzers (`Directory.Build.props`).
   Rule exceptions live in `.editorconfig` with a reason.
+- 2026-12-16: **Geometry self-check**: every recipe builder states its expected solid (volume, exact
+  extents); the adapter measures the built part (mass properties + `GetExtremePoint`) and the core
+  compares. This is how Claude verifies geometry without seeing SOLIDWORKS; the owner still checks the
+  feature tree and looks.
+- 2026-12-16: All CAD calls go through `CadWorker`: one dedicated STA thread, one call at a time.
 - 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
 
@@ -79,6 +84,10 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
   fixed port 5136, no browser), then `cd web && npm run dev` (Vite proxies `/api`).
 - Run like a user: `dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile`
   (free port, opens the browser). Pass `--no-browser` to suppress that.
+- One-file exe: `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
+  (needs the .NET 10 ASP.NET Core + Desktop runtimes on the target PC).
+- The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
+  `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.
 
 ## Repository layout
@@ -94,8 +103,12 @@ reference/vba/                     original macros = the spec (read-only)
 ```
 
 ## Current status
-- Stage: **0 done (scaffold)**. Solution, projects, `/api/health`, web status page, CI. Next: Stage 1
-  (open browser on start, connect to SOLIDWORKS, show version, test cylinder; embed web/dist as wwwroot).
+- Stage: **1 built and API-verified (2026-12-16)**, awaiting the owner's visual check in SOLIDWORKS.
+  Exe opens the browser; page shows "Connected to SOLIDWORKS 2026 SP2.1" (attach, or Start button);
+  "Build in SOLIDWORKS" makes a test cylinder from a `RevolveProfile` recipe. First build of D20 x 50:
+  1 body, volume 15707.9633 mm³ = expected, Z 0..50, X/Y ±10, all properties written.
+- Stage 2 (VBA stepping stone) skipped: the direct adapter path worked first time.
+- Next: Stage 3, hex screw/bolt (ISO 4017/4014) - port data + rules from `FastenerGenerator.bas`.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

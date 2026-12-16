@@ -1,6 +1,10 @@
 :root {
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
+  --ok: #1a7f37;
+  --bad: #cf222e;
+  --muted: #6e7781;
+  --line: color-mix(in srgb, currentColor 18%, transparent);
 }
 
 body {
@@ -8,5 +12,86 @@ body {
 }
 
 main {
-  padding: 2rem;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1.5rem 2rem 3rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.6rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+section {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.status {
+  margin: 0.4rem 0;
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--muted);
+}
+.status.ok {
+  border-color: var(--ok);
+}
+.status.bad {
+  border-color: var(--bad);
+}
+
+.hint {
+  color: var(--muted);
+  margin-top: 0;
+  font-size: 0.9rem;
+}
+
+form {
+  display: flex;
+  gap: 1rem;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+input {
+  width: 8rem;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+}
+
+button {
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+
+table {
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.25rem 1rem 0.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+tr.fail td {
+  color: var(--bad);
+  font-weight: 600;
 }
