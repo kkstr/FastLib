@@ -20,12 +20,16 @@ public interface IFastenerSpec
     bool IsCoarse => Math.Abs(Pitch - Size.CoarsePitch) < 1e-9;
 }
 
-/// <summary>A headed screw or bolt: has a length, a shank thread and a tip chamfer.</summary>
-public interface IScrewSpec : IFastenerSpec
+/// <summary>A fastener with a length: screws, bolts and set screws.</summary>
+public interface ILengthSpec : IFastenerSpec
 {
-    /// <summary>Under the head; overall for a countersunk screw.</summary>
+    /// <summary>Under the head; overall for countersunk and set screws.</summary>
     double Length { get; }
+}
 
+/// <summary>A headed screw or bolt: has a length, a shank thread and a tip chamfer.</summary>
+public interface IScrewSpec : ILengthSpec
+{
     /// <summary>Length of the shank below the z = 0 seating plane.</summary>
     double ShankLength { get; }
 
@@ -103,6 +107,36 @@ public sealed record SocketScrewSpec(
 
     /// <summary>ISO 4762 only: chamfered socket mouth and rounded top edge (an option).</summary>
     public bool HasHeadFinish => HeadFinishOn && Type.Family == FastenerFamily.SocketHead;
+}
+
+/// <summary>Everything resolved for one socket set screw (mm). Point end at z = 0, socket end at z = -L.
+/// Point values are 0 where the point type doesn't use them.</summary>
+public sealed record SetScrewSpec(
+    FastenerType Type,
+    MetricSize Size,
+    double Pitch,
+    double Length,
+    double SocketAcrossFlats,
+    double SocketDepth,
+    double PointDiameter,
+    double DogLength,
+    double CupDiameter,
+    double EndChamfer,
+    string Grade,
+    string Material,
+    ThreadMode ThreadMode,
+    bool LeftHand) : ILengthSpec
+{
+    public double D => Size.D;
+
+    /// <summary>Axial length of the point shape.</summary>
+    public double PointLength => Type.Point switch
+    {
+        SetPoint.Flat => (D - PointDiameter) / 2,
+        SetPoint.Cone => 0.45 * D,
+        SetPoint.Dog => DogLength + ((D - PointDiameter) / 2),
+        _ => (D - CupDiameter) / 2,
+    };
 }
 
 /// <param name="Key">Dimension key.</param>
@@ -188,6 +222,9 @@ public sealed record FastenerEvaluation(
 
     /// <summary>The resolved socket screw, or null.</summary>
     public SocketScrewSpec? Socket => Spec as SocketScrewSpec;
+
+    /// <summary>The resolved set screw, or null.</summary>
+    public SetScrewSpec? Set => Spec as SetScrewSpec;
 }
 
 public enum PitchKind

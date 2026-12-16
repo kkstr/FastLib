@@ -60,6 +60,7 @@ public static class HexFasteners
         {
             FastenerFamily.Countersunk => 1.5 * size.D,
             FastenerFamily.ButtonHead => 1.25 * size.D,
+            FastenerFamily.SetScrew => size.D,
             _ => type.PartiallyThreaded ? (3.5 * size.D) + 6 : 2 * size.D,
         });
 
@@ -67,7 +68,7 @@ public static class HexFasteners
         Math.Min(300, size.D * type.Family switch
         {
             FastenerFamily.Countersunk => 8,
-            FastenerFamily.ButtonHead => 5,
+            FastenerFamily.ButtonHead or FastenerFamily.SetScrew => 5,
             _ => 10,
         });
 
@@ -76,7 +77,12 @@ public static class HexFasteners
 
     public static double DefaultLength(FastenerType type, MetricSize size)
     {
-        var target = size.D * (type.Family is FastenerFamily.Countersunk or FastenerFamily.ButtonHead ? 2.5 : 4);
+        var target = size.D * type.Family switch
+        {
+            FastenerFamily.SetScrew => 2,
+            FastenerFamily.Countersunk or FastenerFamily.ButtonHead => 2.5,
+            _ => 4,
+        };
         var lengths = Lengths(type, size);
         return lengths.Count == 0 ? target : lengths.MinBy(l => Math.Abs(l - target));
     }
@@ -205,7 +211,7 @@ public static class HexFasteners
     }
 
     /// <summary>The custom properties of a screw or bolt, as the macro writes them.</summary>
-    internal static Dictionary<string, string> Properties(IScrewSpec spec, bool isCustom)
+    internal static Dictionary<string, string> Properties(ILengthSpec spec, bool isCustom)
     {
         var standard = StandardName(spec);
         var properties = new Dictionary<string, string>
@@ -219,9 +225,10 @@ public static class HexFasteners
             ["ThreadType"] = spec.ThreadMode.ToString(),
             ["Length"] = FmtLen(spec.Length),
         };
-        if (spec.ThreadMode != ThreadMode.None)
+        // The macro gives set screws no ThreadLength: they are threaded all over.
+        if (spec is IScrewSpec screw && spec.ThreadMode != ThreadMode.None)
         {
-            properties["ThreadLength"] = Fmt(spec.ThreadLength);
+            properties["ThreadLength"] = Fmt(screw.ThreadLength);
         }
 
         properties["PartNo"] = FileStem(spec, isCustom);
@@ -333,14 +340,14 @@ public static class HexFasteners
         return spec.Size.Label + (spec.IsCoarse ? "" : "x" + Fmt(spec.Pitch)) + (spec.LeftHand ? " LH" : "");
     }
 
-    public static string Description(IScrewSpec spec, bool isCustom)
+    public static string Description(ILengthSpec spec, bool isCustom)
     {
         ArgumentNullException.ThrowIfNull(spec);
         return $"{spec.Type.DescriptionName} {ThreadCallout(spec)} x {FmtLen(spec.Length)} - {spec.Grade}" + (isCustom ? " (CUSTOM)" : "");
     }
 
     /// <summary>e.g. "ISO4014_M10x1.5x50_8.8": pitch always shown.</summary>
-    public static string FileStem(IScrewSpec spec, bool isCustom)
+    public static string FileStem(ILengthSpec spec, bool isCustom)
     {
         ArgumentNullException.ThrowIfNull(spec);
         return StandardName(spec).Replace(" ", "", StringComparison.Ordinal)

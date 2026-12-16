@@ -716,6 +716,12 @@ public sealed class SolidWorksAdapter : ICadAdapter
             data.EndConditionOffsetDistance = Units.MmToMetres(stopShort);
             data.EndConditionOffsetReverse = true; // back from the face toward the start
         }
+        else if (op.OverrunMm > 0)
+        {
+            data.EndConditionOffset = true;
+            data.EndConditionOffsetDistance = Units.MmToMetres(op.OverrunMm);
+            data.EndConditionOffsetReverse = false; // carry on past the face
+        }
 
         setStep($"{op.Name}: thread feature create");
         var feature = model.FeatureManager.CreateFeature(data) as Feature
