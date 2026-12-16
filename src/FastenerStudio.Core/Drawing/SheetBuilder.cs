@@ -52,10 +52,24 @@ internal sealed class SheetBuilder
 
     public List<DrawingText> Texts { get; } = [];
 
+    /// <summary>How far everything drawn so far reaches, sheet mm.</summary>
+    public (double MinX, double MinY, double MaxX, double MaxY) Extent { get; private set; } =
+        (double.MaxValue, double.MaxValue, double.MinValue, double.MinValue);
+
+    public void Include(double x, double y) =>
+        Extent = (Math.Min(Extent.MinX, x), Math.Min(Extent.MinY, y), Math.Max(Extent.MaxX, x), Math.Max(Extent.MaxY, y));
+
     public void Path(LineStyle style, string data) => Paths.Add(new DrawingPath(style, data));
 
-    public void Polyline(LineStyle style, IReadOnlyList<PlanePoint> points, bool closed = false) =>
+    public void Polyline(LineStyle style, IReadOnlyList<PlanePoint> points, bool closed = false)
+    {
+        foreach (var p in points)
+        {
+            Include(p.X, p.Y);
+        }
+
         Path(style, Data(points, closed));
+    }
 
     public void Line(LineStyle style, double x1, double y1, double x2, double y2) =>
         Polyline(style, [new(x1, y1), new(x2, y2)]);
@@ -63,11 +77,21 @@ internal sealed class SheetBuilder
     public void Rectangle(LineStyle style, double x, double y, double width, double height) =>
         Polyline(style, [new(x, y), new(x + width, y), new(x + width, y + height), new(x, y + height)], closed: true);
 
-    public void Circle(LineStyle style, double x, double y, double r) =>
+    public void Circle(LineStyle style, double x, double y, double r)
+    {
+        Include(x - r, y - r);
+        Include(x + r, y + r);
         Path(style, $"M{N(x - r)} {N(y)}a{N(r)} {N(r)} 0 1 0 {N(2 * r)} 0a{N(r)} {N(r)} 0 1 0 {N(-2 * r)} 0z");
+    }
 
-    public void Text(double x, double y, string text, double size = 3, string anchor = "middle", double rotate = 0, bool bold = false) =>
+    public void Text(double x, double y, string text, double size = 3, string anchor = "middle", double rotate = 0, bool bold = false)
+    {
+        var width = TextWidth(text, size);
+        var left = anchor == "start" ? x : anchor == "end" ? x - width : x - (width / 2);
+        Include(left, y - (0.75 * size));
+        Include(left + width, y + (0.2 * size));
         Texts.Add(new DrawingText(Math.Round(x, 3), Math.Round(y, 3), text, size, anchor, rotate, bold));
+    }
 
     /// <summary>Text shrunk, if need be, to fit a box this wide.</summary>
     public void Fit(double x, double y, string text, double size, double width, bool bold = false, string anchor = "start") =>
@@ -96,7 +120,15 @@ internal sealed class SheetBuilder
 internal sealed class View(SheetBuilder sheet, double scale, double originX, double originY)
 {
     private const double Arrow = 3;
-    private const double TextSize = 3.5;
+
+    /// <summary>Lettering about 3.5 mm high on the printed A3.</summary>
+    public const double TextSize = 5;
+
+    private const double CapHeight = 0.72 * TextSize;
+
+    /// <summary>How far a vertical dimension line must stand from the part for its value, written level across
+    /// it, to clear the part.</summary>
+    public static double Clearance(double offset, string text) => Math.Max(offset, (SheetBuilder.TextWidth(text, TextSize) / 2) + 2);
 
     public double Scale => scale;
 
@@ -186,7 +218,8 @@ internal sealed class View(SheetBuilder sheet, double scale, double originX, dou
     }
 
     /// <summary>Vertical dimension from v1 to v2, <paramref name="offset"/> sheet mm to the right of the
-    /// rightmost extension point (negative: to the left of the leftmost). The value reads from the right.</summary>
+    /// rightmost extension point (negative: to the left of the leftmost), or further if the value needs it.
+    /// The value is written level, in a break in the dimension line.</summary>
     public void Vertical(double v1, double u1, double v2, double u2, double offset, string text)
     {
         var (a, b) = (At(u1, v1), At(u2, v2));
@@ -195,25 +228,28 @@ internal sealed class View(SheetBuilder sheet, double scale, double originX, dou
             (a, b) = (b, a);
         }
 
-        var x = offset >= 0 ? Math.Max(a.X, b.X) + offset : Math.Min(a.X, b.X) + offset;
+        var x = offset >= 0 ? Math.Max(a.X, b.X) + Clearance(offset, text) : Math.Min(a.X, b.X) - Clearance(-offset, text);
         var past = offset >= 0 ? 1.5 : -1.5;
         sheet.Line(LineStyle.Dimension, a.X + (past / 2), a.Y, x + past, a.Y);
         sheet.Line(LineStyle.Dimension, b.X + (past / 2), b.Y, x + past, b.Y);
 
-        var width = SheetBuilder.TextWidth(text, TextSize);
-        if (b.Y - a.Y >= width + (2 * Arrow) + 1)
+        const double gap = CapHeight + 2;
+        if (b.Y - a.Y >= gap + (2 * Arrow) + 1)
         {
-            sheet.Line(LineStyle.Dimension, x, a.Y, x, b.Y);
+            var middle = (a.Y + b.Y) / 2;
+            sheet.Line(LineStyle.Dimension, x, a.Y, x, middle - (gap / 2));
+            sheet.Line(LineStyle.Dimension, x, middle + (gap / 2), x, b.Y);
             Head(x, a.Y, 0, 1);
             Head(x, b.Y, 0, -1);
-            sheet.Text(x - 1, (a.Y + b.Y) / 2, text, TextSize, rotate: -90);
+            sheet.Text(x, middle + (CapHeight / 2), text, TextSize);
         }
         else
         {
-            sheet.Line(LineStyle.Dimension, x, a.Y - (2 * Arrow) - width, x, b.Y + (2 * Arrow));
+            // Arrows outside, value above
+            sheet.Line(LineStyle.Dimension, x, a.Y - (2 * Arrow), x, b.Y + (2 * Arrow));
             Head(x, a.Y, 0, -1);
             Head(x, b.Y, 0, 1);
-            sheet.Text(x - 1, a.Y - (2 * Arrow), text, TextSize, "start", rotate: -90);
+            sheet.Text(x, a.Y - (2 * Arrow) - 1, text, TextSize);
         }
     }
 

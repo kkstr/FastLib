@@ -186,6 +186,9 @@ reference/vba/                     original macros = the spec (read-only)
   the title); beige SOLIDWORKS sheet on screen, white in print; the box over the title holds the CAD
   system's logo, from `ICadAdapter.Logo()` (`/api/cad/logo`), so another adapter shows its own. Like the
   icons it is read from the local install, never stored in the repo.
+- **Dimension text** (2026-12-17, owner's request): size 5, always level (vertical dimensions break their
+  line for it). `SheetLayout` places views by what they actually draw; a test checks that no value lands on
+  another, an outline or a dimension line, on every part.
 - **Title block values** (2026-12-17, owner's request; `Core/Drawing/TitleData`): material in capitals;
   treatments filled or N/A; finished weight calculated, in grams.
   - Heat treatment follows the property class (ISO 898-1/-2/-5, ISO 7089 300 HV, ISO 8734), stainless N/A;

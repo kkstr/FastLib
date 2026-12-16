@@ -10,13 +10,8 @@ namespace FastenerStudio.Core.Drawing;
 public sealed record TitleBlock(string Title, string Number, string Material, string HeatTreatment, string SurfaceTreatment,
     string Weight);
 
-/// <summary>A view before it is placed: how big it is in the part's millimetres and how to draw it.</summary>
-internal sealed record ViewPlan(double MinU, double MaxU, double MinV, double MaxV, Action<View> Draw)
-{
-    public double Width => MaxU - MinU;
-
-    public double Height => MaxV - MinV;
-}
+/// <summary>A view before it is placed: draws itself about its own origin, at whatever scale it is given.</summary>
+internal sealed record ViewPlan(Action<View> Draw);
 
 /// <summary>
 /// The owner's A3 drawing template (AS 1100): border with zone references, the number / projection block top
@@ -31,12 +26,9 @@ internal static class SheetLayout
         (0.1, "1:10"), (0.05, "1:20"), (0.02, "1:50"),
     ];
 
-    // Room for dimensions, sheet mm: outside the row of views, and between one view and the next
-    private const double Left = 19;
-    private const double Right = 27;
-    private const double Gap = 24;
-    private const double Top = 19;
-    private const double Bottom = 24;
+    // Clear space, sheet mm: round the row of views, and between one view and the next
+    private const double Margin = 4;
+    private const double Gap = 14;
 
     // The empty box of the template over the title: it shows which CAD system the drawing is for
     private static readonly SheetBox LogoBox = new(292.3, 223.2, 117.7, 34.3);
@@ -51,24 +43,33 @@ internal static class SheetLayout
     /// on the left), at the largest standard scale that fits.</summary>
     public static DrawingSheet Compose(TitleBlock title, IReadOnlyList<ViewPlan> views, double areaWidth = AreaWidth)
     {
-        var sheet = new SheetBuilder();
-        double RowWidth(double at) => views.Sum(v => v.Width * at) + Left + Right + (Gap * (views.Count - 1));
-        var (scale, label) = Scales.FirstOrDefault(s =>
-            RowWidth(s.Value) <= areaWidth && views.Max(v => v.Height * s.Value) + Top + Bottom <= AreaHeight);
+        // Each scale is tried by drawing the views aside and measuring them, dimensions and all
+        (double MinX, double MinY, double MaxX, double MaxY)[] Measure(double at) => [.. views.Select(plan =>
+        {
+            var aside = new SheetBuilder();
+            plan.Draw(new View(aside, at, 0, 0));
+            return aside.Extent;
+        })];
+        double RowWidth((double MinX, double MinY, double MaxX, double MaxY)[] boxes) =>
+            boxes.Sum(b => b.MaxX - b.MinX) + (2 * Margin) + (Gap * (boxes.Length - 1));
+        bool Fits((double MinX, double MinY, double MaxX, double MaxY)[] boxes) =>
+            RowWidth(boxes) <= areaWidth && boxes.Max(b => -b.MinY) + boxes.Max(b => b.MaxY) + (2 * Margin) <= AreaHeight;
+
+        var (scale, label) = Scales.FirstOrDefault(s => Fits(Measure(s.Value)));
         if (label is null)
         {
             (scale, label) = Scales[^1];
         }
 
-        var spread = Math.Max(0, areaWidth - RowWidth(scale)) / (views.Count + 1); // not bunched in the middle
-        var x = AreaX + Left + spread;
-        var highest = views.Max(v => v.MaxV);
-        var lowest = views.Min(v => v.MinV);
-        var axis = AreaY + (AreaHeight / 2) + ((highest + lowest) / 2 * scale);
-        foreach (var plan in views)
+        var measured = Measure(scale);
+        var sheet = new SheetBuilder();
+        var spread = Math.Max(0, areaWidth - RowWidth(measured)) / (views.Count + 1); // not bunched in the middle
+        var x = AreaX + Margin + spread;
+        var axis = AreaY + (AreaHeight / 2) + ((measured.Max(b => -b.MinY) - measured.Max(b => b.MaxY)) / 2);
+        for (var i = 0; i < views.Count; i++)
         {
-            plan.Draw(new View(sheet, scale, x - (plan.MinU * scale), axis));
-            x += (plan.Width * scale) + Gap + spread;
+            views[i].Draw(new View(sheet, scale, x - measured[i].MinX, axis));
+            x += measured[i].MaxX - measured[i].MinX + Gap + spread;
         }
 
         Border(sheet);

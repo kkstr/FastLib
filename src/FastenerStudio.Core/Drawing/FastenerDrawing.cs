@@ -136,7 +136,7 @@ public static class FastenerDrawing
         var top = Math.Max(corner, rf);
         var flange = spec.HasFlange ? spec.FlangeThickness : 0;
 
-        var side = new ViewPlan(-k, length, -top, top, view =>
+        var side = new ViewPlan(view =>
         {
             HexSide(view, s, -k, -flange, spec.HeadChamferOn, false, spec.ChamferFaceFactor, spec.ChamferAngleDeg);
             if (spec.HasFlange)
@@ -156,7 +156,7 @@ public static class FastenerDrawing
             view.Vertical(-d / 2, length, d / 2, length, 9, HexFasteners.ThreadCallout(spec));
         });
 
-        var end = new ViewPlan(-Math.Max(s / 2, rf), Math.Max(s / 2, rf), -top, top, view =>
+        var end = new ViewPlan(view =>
         {
             HexEnd(view, s);
             if (spec.HeadChamferOn)
@@ -172,7 +172,8 @@ public static class FastenerDrawing
 
             view.CentreMarks(top);
             view.Horizontal(-s / 2, -corner / 2, s / 2, -corner / 2, 8 + ((top - (corner / 2)) * view.Scale), "s " + F(s));
-            view.Vertical(-corner, 0, corner, 0, -8 - (top * view.Scale), "e " + F(2 * corner)); // clear of the centre line
+            var e = "e " + F(2 * corner);
+            view.Vertical(-corner, 0, corner, 0, -(top * view.Scale) - View.Clearance(8, e), e); // clear of the centre line
         });
 
         return (side, end);
@@ -187,7 +188,7 @@ public static class FastenerDrawing
         var zTop = recipe.BoundsMm.MaxZ;
         var tip = spec.ShankLength;
 
-        var side = new ViewPlan(-k, tip, -top, top, view =>
+        var side = new ViewPlan(view =>
         {
             if (spec.IsCountersunk)
             {
@@ -239,7 +240,7 @@ public static class FastenerDrawing
             view.Vertical(-rk, -k, rk, -k, -8, "dk " + F(dk));
         });
 
-        var end = new ViewPlan(-top, top, -top, top, view =>
+        var end = new ViewPlan(view =>
         {
             view.Circle(LineStyle.Visible, 0, 0, rk);
             if (spec.HasCollar)
@@ -259,7 +260,8 @@ public static class FastenerDrawing
             view.Horizontal(-s / 2, -corner / 2, s / 2, -corner / 2, 8 + ((top - (corner / 2)) * view.Scale), "s " + F(s));
             if (spec.HasCollar)
             {
-                view.Vertical(-rc, 0, rc, 0, -8 - (top * view.Scale), "dc " + F(spec.CollarDiameter));
+                var dc = "dc " + F(spec.CollarDiameter);
+                view.Vertical(-rc, 0, rc, 0, -(top * view.Scale) - View.Clearance(8, dc), dc);
             }
         });
 
@@ -278,7 +280,7 @@ public static class FastenerDrawing
             _ => Math.Max(0, r - spec.PointLength),
         };
 
-        var side = new ViewPlan(0, length, -r, r, view =>
+        var side = new ViewPlan(view =>
         {
             // Socket end at u = 0, point at u = length
             view.Line(LineStyle.Visible, 0, -(r - c), 0, r - c);
@@ -310,12 +312,13 @@ public static class FastenerDrawing
             view.Mirrored(LineStyle.Thin, (c, minor), (Math.Max(c, shoulder), minor));
             SocketHidden(view, s, 0, spec.SocketDepth);
             view.CentreLine(0, 0, length, 0);
-            view.Horizontal(0, -(r - c), length, -tipRadius, 16, F(length));
+            var below = spec.Type.Point == SetPoint.Dog ? 16 : 9; // under the dog length
+            view.Horizontal(0, -(r - c), length, -tipRadius, below + ((r - Math.Max(r - c, tipRadius)) * view.Scale), F(length));
             view.Horizontal(0, r, spec.SocketDepth, r, -7, "t " + F(spec.SocketDepth));
             view.Vertical(-r, length, r, length, 9, HexFasteners.ThreadCallout(spec));
         });
 
-        var end = new ViewPlan(-r, r, -r, r, view =>
+        var end = new ViewPlan(view =>
         {
             view.Circle(LineStyle.Visible, 0, 0, r);
             view.Circle(LineStyle.Visible, 0, 0, r - c);
@@ -340,7 +343,7 @@ public static class FastenerDrawing
         var washer = spec.WasherFaceOn ? HexNuts.WasherFaceHeight(d) : 0;
         var both = spec.ChamferOn && HexNuts.ChamferedSides(spec) == 2;
 
-        var side = new ViewPlan(-height, 0, -top, top, view =>
+        var side = new ViewPlan(view =>
         {
             // Bearing face on the right at u = 0
             HexSide(view, s, -m, -flange - washer, spec.ChamferOn, both, spec.ChamferFaceFactor, spec.ChamferAngleDeg);
@@ -381,7 +384,7 @@ public static class FastenerDrawing
         });
 
         var reach = Math.Max(s / 2, rf);
-        var end = new ViewPlan(-reach, reach, -top, top, view =>
+        var end = new ViewPlan(view =>
         {
             HexEnd(view, s);
             if (spec.ChamferOn)
@@ -412,7 +415,8 @@ public static class FastenerDrawing
 
             view.CentreMarks(top);
             view.Horizontal(-s / 2, -corner / 2, s / 2, -corner / 2, 8 + ((top - (corner / 2)) * view.Scale), "s " + F(s));
-            view.Vertical(-corner, 0, corner, 0, -8 - (top * view.Scale), "e " + F(2 * corner)); // clear of the centre line
+            var e = "e " + F(2 * corner);
+            view.Vertical(-corner, 0, corner, 0, -(top * view.Scale) - View.Clearance(8, e), e); // clear of the centre line
             var at = d / 2 * Math.Sqrt(0.5);
             view.Leader(at, at, (top * view.Scale) - (at * view.Scale) + 4, -((top - at) * view.Scale) - 5, HexFasteners.ThreadCallout(spec));
         });
@@ -425,7 +429,7 @@ public static class FastenerDrawing
         var (ri, ro, h) = (spec.InsideDiameter / 2, spec.OutsideDiameter / 2, spec.Thickness);
         var chamfer = spec.Chamfered ? Washers.ChamferWidth(spec) : 0;
 
-        var side = new ViewPlan(0, h, -ro, ro, view =>
+        var side = new ViewPlan(view =>
         {
             // Sectioned through the axis, plain face on the right at u = h
             (double U, double V)[] upper = spec.Chamfered
@@ -440,11 +444,11 @@ public static class FastenerDrawing
             view.Line(LineStyle.Visible, h, -ri, h, ri);
             view.CentreLine(0, 0, h, 0);
             view.Horizontal(0, -ro + chamfer, h, -ro + chamfer, 9 + (chamfer * view.Scale), "h " + F(h));
-            view.Vertical(-ri, h, ri, h, 8, "d1 " + F(spec.InsideDiameter));
-            view.Vertical(-ro, h, ro, h, 18, "d2 " + F(spec.OutsideDiameter));
+            view.Vertical(-ri, 0, ri, 0, -8, "d1 " + F(spec.InsideDiameter));
+            view.Vertical(-ro, h, ro, h, 9, "d2 " + F(spec.OutsideDiameter));
         });
 
-        var end = new ViewPlan(-ro, ro, -ro, ro, view =>
+        var end = new ViewPlan(view =>
         {
             view.Circle(LineStyle.Visible, 0, 0, ro);
             view.Circle(LineStyle.Visible, 0, 0, ri);
@@ -463,7 +467,7 @@ public static class FastenerDrawing
     {
         var (r, length, c) = (spec.D / 2, spec.Length, spec.Chamfer);
 
-        var side = new ViewPlan(0, length, -r, r, view =>
+        var side = new ViewPlan(view =>
         {
             view.Mirrored(LineStyle.Visible, (0, 0), (0, r - c), (c, r), (length - c, r), (length, r - c), (length, 0));
             view.Line(LineStyle.Visible, c, -r, c, r);
@@ -474,7 +478,7 @@ public static class FastenerDrawing
             view.Horizontal(0, r - c, c, r, -8, F(c) + " x 45°");
         });
 
-        var end = new ViewPlan(-r, r, -r, r, view =>
+        var end = new ViewPlan(view =>
         {
             view.Circle(LineStyle.Visible, 0, 0, r);
             view.Circle(LineStyle.Visible, 0, 0, r - c);

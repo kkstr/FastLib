@@ -106,6 +106,141 @@ public class DrawingTests
         }
     }
 
+    private const double DimensionText = 5;
+
+    private static readonly Regex Numbers = new(@"-?\d+(\.\d+)?", RegexOptions.Compiled);
+
+    /// <summary>The room a level dimension value takes: its width and the height of its capitals.</summary>
+    private static (double Left, double Top, double Right, double Bottom) Box(DrawingText t)
+    {
+        var width = 0.56 * t.Size * t.Text.Length;
+        var left = t.Anchor == "start" ? t.X : t.Anchor == "end" ? t.X - width : t.X - (width / 2);
+        return (left + 0.3, t.Y - (0.72 * t.Size) + 0.2, left + width - 0.3, t.Y - 0.2);
+    }
+
+    /// <summary>Dimension values must not land on each other, on an outline or on a dimension line.</summary>
+    private static IEnumerable<string> Clashes(DrawingSheet sheet)
+    {
+        var values = sheet.Texts.Where(t => t.Size == DimensionText).ToList();
+        for (var i = 0; i < values.Count; i++)
+        {
+            var box = Box(values[i]);
+            foreach (var other in values.Skip(i + 1))
+            {
+                var o = Box(other);
+                if (box.Left < o.Right && o.Left < box.Right && box.Top < o.Bottom && o.Top < box.Bottom)
+                {
+                    yield return $"\"{values[i].Text}\" on \"{other.Text}\"";
+                }
+            }
+
+            foreach (var path in sheet.Paths.Where(p => p.Style is LineStyle.Visible or LineStyle.Dimension))
+            {
+                if (path.Data.Contains('a', StringComparison.Ordinal))
+                {
+                    var n = Numbers.Matches(path.Data).Select(m => double.Parse(m.Value, CultureInfo.InvariantCulture)).ToArray();
+                    var (cx, cy, r) = (n[0] + n[2], n[1], n[2]); // a circle: its left point and radius
+                    var near = Math.Sqrt(Math.Pow(Math.Clamp(cx, box.Left, box.Right) - cx, 2) + Math.Pow(Math.Clamp(cy, box.Top, box.Bottom) - cy, 2));
+                    var far = Math.Sqrt(Math.Pow(Math.Max(cx - box.Left, box.Right - cx), 2) + Math.Pow(Math.Max(cy - box.Top, box.Bottom - cy), 2));
+                    if (near < r && r < far)
+                    {
+                        yield return $"\"{values[i].Text}\" on a circle";
+                    }
+
+                    continue;
+                }
+
+                var points = Points.Matches(path.Data).Select(m => (X: double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
+                    Y: double.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))).ToList();
+                if (path.Data.EndsWith('z'))
+                {
+                    points.Add(points[0]);
+                }
+
+                for (var k = 0; k + 1 < points.Count; k++)
+                {
+                    if (Crosses(points[k], points[k + 1], box))
+                    {
+                        yield return $"\"{values[i].Text}\" on a {path.Style} line";
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private static bool Crosses((double X, double Y) a, (double X, double Y) b, (double Left, double Top, double Right, double Bottom) box)
+    {
+        // Liang-Barsky: the part of the segment inside the box, if any
+        double from = 0, to = 1;
+        foreach (var (p, q) in new[]
+        {
+            (a.X - b.X, a.X - box.Left), (b.X - a.X, box.Right - a.X), (a.Y - b.Y, a.Y - box.Top), (b.Y - a.Y, box.Bottom - a.Y),
+        })
+        {
+            if (p == 0)
+            {
+                if (q < 0)
+                {
+                    return false;
+                }
+            }
+            else if (p < 0)
+            {
+                from = Math.Max(from, q / p);
+            }
+            else
+            {
+                to = Math.Min(to, q / p);
+            }
+        }
+
+        return from < to;
+    }
+
+    [Fact]
+    public void DimensionValuesAreLevelAndClearOfTheLines()
+    {
+        var sheets = new List<(string Name, DrawingSheet Sheet)>();
+        foreach (var type in FastenerTypes.All)
+        {
+            foreach (var size in FastenerTypes.SizesFor(type))
+            {
+                var e = FastenerCatalog.Evaluate(new FastenerRequest(type.Id, size.Label));
+                if (e.IsValid)
+                {
+                    sheets.Add((e.FileStem, FastenerDrawing.Build(e)));
+                }
+            }
+        }
+
+        foreach (var type in BearingData.Types)
+        {
+            foreach (var series in type.Series)
+            {
+                foreach (var size in series.Sizes)
+                {
+                    var e = BearingEvaluator.Evaluate(new("skf", type.Id, series.Key, size.BoreCode));
+                    sheets.Add((e.FileStem, BearingDrawingSheet.Build(e)));
+                }
+            }
+        }
+
+        foreach (var type in ProfileCatalogue.Types)
+        {
+            foreach (var size in type.Sizes)
+            {
+                var e = ProfileEvaluator.Evaluate(new ProfileRequest(type.Key, size.Label));
+                sheets.Add((e.FileStem + " " + type.Key, ProfileDrawingSheet.Build(e)));
+            }
+        }
+
+        Assert.All(sheets, s => Assert.DoesNotContain(s.Sheet.Texts, t => t.Rotate != 0));
+        var clashes = sheets.SelectMany(s => Clashes(s.Sheet).Select(c => $"{s.Name}: {c}")).ToList();
+        Assert.True(clashes.Count == 0, $"{clashes.Count} clashes, e.g.\n" + string.Join('\n', clashes
+            .GroupBy(c => c[..Math.Min(8, c.Length)] + c[c.IndexOf(':', StringComparison.Ordinal)..]).Take(40).Select(g => g.First())));
+    }
+
     [Fact]
     public void TheScaleIsAStandardOneThatFits()
     {
