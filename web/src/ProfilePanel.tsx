@@ -148,13 +148,13 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
         <label className="field">
           Size ({type.unit})
           <select value={request.size} onChange={(e) => update({ size: e.target.value, dimensions: undefined, fileName: undefined })}>
-            {type.sizes.map((s) => <option key={s}>{s}</option>)}
+            {type.sizes.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <label className="field">
           Grade
           <select value={current?.grade ?? ''} onChange={(e) => update({ grade: e.target.value })}>
-            {current?.grades.map((g) => <option key={g}>{g}</option>)}
+            {current?.grades.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
         </label>
         <label className="field">
