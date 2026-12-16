@@ -5,6 +5,7 @@ using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Recipes;
 using SolidWorks.Interop.sldworks;
 using SolidWorks.Interop.swconst;
+using RecipeMateReference = FastenerStudio.Core.Recipes.MateReference;
 
 namespace FastenerStudio.Cad.SolidWorks;
 
@@ -17,7 +18,8 @@ namespace FastenerStudio.Cad.SolidWorks;
 public sealed class SolidWorksAdapter : ICadAdapter
 {
     private const string ProgId = "SldWorks.Application";
-    private const int RightPlaneIndex = 3; // 1 = Front, 2 = Top, 3 = Right in every template language
+    private const int FrontPlaneIndex = 1; // 1 = Front, 2 = Top, 3 = Right in every template language
+    private const int RightPlaneIndex = 3;
     private const double PointMatchMetres = 1e-9;
 
     private ISldWorks? _app;
@@ -66,6 +68,16 @@ public sealed class SolidWorksAdapter : ICadAdapter
                     case RevolveProfile revolve:
                         Revolve(app, model, revolve, s => step = s);
                         break;
+                    case ExtrudeProfile extrude:
+                        Extrude(app, model, extrude, s => step = s);
+                        break;
+                    case ThreadFeature thread:
+                        AddThread(model, thread, warnings, s => step = s);
+                        break;
+                    case RecipeMateReference mate:
+                        step = $"{mate.Name}: mate reference";
+                        AddMateReference(model, mate, warnings);
+                        break;
                     default:
                         throw new CadException(op.Name, $"'{op.GetType().Name}' is not supported by the SOLIDWORKS adapter yet.");
                 }
@@ -83,6 +95,12 @@ public sealed class SolidWorksAdapter : ICadAdapter
                 }
             }
 
+            if (recipe.Material is { } material)
+            {
+                step = "material";
+                ApplyMaterial(model, material, warnings);
+            }
+
             step = "rebuild";
             model.ClearSelection2(true);
             model.ForceRebuild3(false);
@@ -96,7 +114,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
                 warnings.Add("The part has no solid body.");
             }
 
-            return new CadBuildResult(model.GetTitle(), measured, warnings);
+            return new CadBuildResult(model.GetTitle(), measured, warnings, FeatureTree(model));
         }
         catch (COMException ex)
         {
@@ -324,6 +342,423 @@ public sealed class SolidWorksAdapter : ICadAdapter
         model.ClearSelection2(true);
     }
 
+    /// <summary>
+    /// Polygon sketched on the Front Plane (model XY, z = 0) and extruded blind along Z. Points are mapped
+    /// through the sketch transform, and the direction is set from the sketch normal, so the result does
+    /// not depend on how the template's Front Plane is oriented.
+    /// </summary>
+    private static void Extrude(ISldWorks app, ModelDoc2 model, ExtrudeProfile op, Action<string> setStep)
+    {
+        if (Math.Abs(op.ZStart) > 1e-9)
+        {
+            throw new CadException(op.Name, "Extrusions must start on the Front Plane (z = 0) in this version.");
+        }
+
+        setStep($"{op.Name}: sketch on Front Plane");
+        var plane = GetBasePlane(model, FrontPlaneIndex)
+            ?? throw new CadException($"{op.Name}: sketch", "The part template has no Front Plane (1st reference plane).");
+
+        model.ClearSelection2(true);
+        plane.Select2(false, 0);
+        var sketcher = model.SketchManager;
+        sketcher.InsertSketch(true);
+        sketcher.AddToDB = true;
+        bool reverse;
+        try
+        {
+            var toSketch = SketchMapper(app, (Sketch)sketcher.ActiveSketch);
+            var normal = Sub(toSketch(0, 0, 1), toSketch(0, 0, 0)); // model +Z in sketch coordinates
+            if (Math.Abs(Math.Abs(normal[2]) - 1) > 1e-6)
+            {
+                throw new CadException("sketch orientation", "The template's Front Plane is not square to model Z; this template is not supported.");
+            }
+
+            reverse = Math.Sign(normal[2]) != Math.Sign(op.ZEnd - op.ZStart);
+            var segments = new SketchSegment[op.Points.Count];
+            for (var i = 0; i < op.Points.Count; i++)
+            {
+                var p = op.Points[i];
+                var q = op.Points[(i + 1) % op.Points.Count];
+                var a = toSketch(Units.MmToMetres(p.X), Units.MmToMetres(p.Y), 0);
+                var b = toSketch(Units.MmToMetres(q.X), Units.MmToMetres(q.Y), 0);
+                segments[i] = sketcher.CreateLine(a[0], a[1], 0, b[0], b[1], 0)
+                    ?? throw new CadException($"{op.Name}: sketch", $"Could not draw profile segment {i}.");
+            }
+
+            MergeCoincidentEnds(model, segments);
+        }
+        finally
+        {
+            sketcher.AddToDB = false;
+        }
+
+        sketcher.InsertSketch(true);
+        var sketchFeature = (Feature)model.FeatureByPositionReverse(0);
+
+        setStep($"{op.Name}: {(op.IsCut ? "cut" : "extrude")}");
+        model.ClearSelection2(true);
+        sketchFeature.Select2(false, 0);
+        var depth = Units.MmToMetres(Math.Abs(op.ZEnd - op.ZStart));
+        var blind = (int)swEndConditions_e.swEndCondBlind;
+        var feature = op.IsCut
+            ? model.FeatureManager.FeatureCut4(
+                Sd: true, Flip: false, Dir: reverse, T1: blind, T2: blind, D1: depth, D2: 0,
+                Dchk1: false, Dchk2: false, Ddir1: false, Ddir2: false, Dang1: 0, Dang2: 0,
+                OffsetReverse1: false, OffsetReverse2: false, TranslateSurface1: false, TranslateSurface2: false,
+                NormalCut: false, UseFeatScope: true, UseAutoSelect: true, AssemblyFeatureScope: true,
+                AutoSelectComponents: true, PropagateFeatureToParts: false, T0: 0, StartOffset: 0,
+                FlipStartOffset: false, OptimizeGeometry: false)
+            : model.FeatureManager.FeatureExtrusion2(
+                Sd: true, Flip: false, Dir: reverse, T1: blind, T2: blind, D1: depth, D2: 0,
+                Dchk1: false, Dchk2: false, Ddir1: false, Ddir2: false, Dang1: 0, Dang2: 0,
+                OffsetReverse1: false, OffsetReverse2: false, TranslateSurface1: false, TranslateSurface2: false,
+                Merge: true, UseFeatScope: true, UseAutoSelect: true, T0: 0, StartOffset: 0, FlipStartOffset: false);
+        if (feature is null)
+        {
+            throw new CadException($"{op.Name}: extrude", "SOLIDWORKS could not extrude the profile.");
+        }
+
+        TryRename(feature, op.Name);
+        TryRename(sketchFeature, $"{op.Name} Sketch");
+        model.ClearSelection2(true);
+    }
+
+    private static void AddThread(ModelDoc2 model, ThreadFeature op, List<string> warnings, Action<string> setStep)
+    {
+        var r = op.DiameterMm / 2;
+        setStep($"{op.Name}: find thread start edge");
+        var startEdge = FindCircularEdge(model, r, op.StartZ)
+            ?? throw new CadException($"{op.Name}: find thread start edge", $"No circular edge of diameter {op.DiameterMm} mm at z = {op.StartZ} mm.");
+
+        if (op.Kind == ThreadKind.Cosmetic)
+        {
+            setStep($"{op.Name}: cosmetic thread");
+            model.ClearSelection2(true);
+            ((Entity)startEdge).Select4(false, null);
+            var cosmetic = model.FeatureManager.InsertCosmeticThread3(
+                -1, "", "", Units.MmToMetres(op.MinorDiameterMm), CosmeticEndBlind,
+                Units.MmToMetres(op.LengthMm), op.Callout)
+                ?? throw new CadException($"{op.Name}: cosmetic thread", "SOLIDWORKS could not add the cosmetic thread.");
+            TryRename(cosmetic, op.Name);
+            model.ClearSelection2(true);
+            return;
+        }
+
+        setStep($"{op.Name}: thread feature setup");
+        var boundingFace = FindPlaneFaceAt(model, op.BoundingFaceZ)
+            ?? throw new CadException($"{op.Name}: thread feature setup", $"No flat face at z = {op.BoundingFaceZ} mm to end the thread on.");
+        var data = model.FeatureManager.CreateDefinition((int)swFeatureNameID_e.swFmSweepThread) as ThreadFeatureData
+            ?? throw new CadException($"{op.Name}: thread feature setup", "The Thread feature is not available in this SOLIDWORKS.");
+        data.InitializeThreadData();
+        data.ThreadMethod = (int)swThreadMethod_e.swThreadMethod_Cut;
+        data.Edge = (Edge)startEdge;
+        data.EndCondition = (int)swThreadEndCondition_e.swThreadEndCondition_UpToSelection;
+        data.SetEndConditionReference(boundingFace);
+        try
+        {
+            data.Type = op.External ? "Metric Die" : "Metric Tap";
+            data.Size = $"{op.SizeLabel}x{op.PitchMm.ToString("0.0#", CultureInfo.InvariantCulture)}";
+        }
+        catch (COMException)
+        {
+            // Profile names differ between installs; diameter and pitch are overridden below anyway.
+        }
+
+        data.RightHanded = !op.LeftHanded;
+        data.DiameterOverride = true;
+        data.Diameter = Units.MmToMetres(op.DiameterMm);
+        data.PitchOverride = true;
+        data.Pitch = Units.MmToMetres(op.PitchMm);
+        var stopShort = Math.Abs(op.BoundingFaceZ - op.EndZ);
+        if (stopShort > 1e-3)
+        {
+            data.EndConditionOffset = true;
+            data.EndConditionOffsetDistance = Units.MmToMetres(stopShort);
+            data.EndConditionOffsetReverse = true; // back from the face toward the start
+        }
+
+        setStep($"{op.Name}: thread feature create");
+        var feature = model.FeatureManager.CreateFeature(data) as Feature
+            ?? throw new CadException($"{op.Name}: thread feature create",
+                "The Thread feature failed. Check SOLIDWORKS Tools > Options > File Locations > Thread Profiles points to a folder of .sldlfp thread profiles.");
+        TryRename(feature, op.Name);
+        model.ClearSelection2(true);
+
+        if (op.RunoutDepthMm > 0)
+        {
+            setStep($"{op.Name}: thread runout");
+            if (!TryThreadRunout(model, op))
+            {
+                warnings.Add("The thread runout could not be made; the thread ends square.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// The Thread feature stops dead at a flat face lying along the axis. Sketch on that face, convert its
+    /// edges and cut blind along its normal (the helix tangent) just far enough to leave the shank, so the
+    /// thread fades out like a rolled runout. Never stops the build (port of the macro's ThreadRunout).
+    /// </summary>
+    private static bool TryThreadRunout(ModelDoc2 model, ThreadFeature op)
+    {
+        Feature? sketchFeature = null;
+        try
+        {
+            var face = ThreadEndFace(model, op);
+            if (face is null)
+            {
+                return false;
+            }
+
+            model.ClearSelection2(true);
+            ((Entity)face).Select4(false, null);
+            model.SketchManager.InsertSketch(true);
+            model.ClearSelection2(true);
+            ((Entity)face).Select4(false, null);
+            model.SketchManager.SketchUseEdge3(false, false);
+            model.SketchManager.InsertSketch(true);
+            sketchFeature = (Feature)model.FeatureByPositionReverse(0);
+            model.ClearSelection2(true);
+            sketchFeature.Select2(false, 0);
+            var blind = (int)swEndConditions_e.swEndCondBlind;
+            var cut = model.FeatureManager.FeatureCut4(
+                Sd: true, Flip: false, Dir: false, T1: blind, T2: 0, D1: Units.MmToMetres(op.RunoutDepthMm), D2: 0,
+                Dchk1: false, Dchk2: false, Ddir1: false, Ddir2: false, Dang1: 0, Dang2: 0,
+                OffsetReverse1: false, OffsetReverse2: false, TranslateSurface1: false, TranslateSurface2: false,
+                NormalCut: false, UseFeatScope: true, UseAutoSelect: true, AssemblyFeatureScope: true,
+                AutoSelectComponents: true, PropagateFeatureToParts: false, T0: 0, StartOffset: 0,
+                FlipStartOffset: false, OptimizeGeometry: false);
+            if (cut is null)
+            {
+                DeleteFeature(model, sketchFeature);
+                return false;
+            }
+
+            TryRename(cut, "Thread Runout");
+            TryRename(sketchFeature, "Thread Runout Sketch");
+            model.ClearSelection2(true);
+            return true;
+        }
+        catch (COMException)
+        {
+            if (model.SketchManager.ActiveSketch is not null)
+            {
+                model.SketchManager.InsertSketch(true);
+            }
+
+            if (sketchFeature is not null)
+            {
+                DeleteFeature(model, sketchFeature);
+            }
+
+            model.ClearSelection2(true);
+            return false;
+        }
+    }
+
+    /// <summary>The flat face where the modelled thread ends: a plane along the axis, inside the thread
+    /// diameter, nearest the bounding face.</summary>
+    private static Face2? ThreadEndFace(ModelDoc2 model, ThreadFeature op)
+    {
+        var limit = Units.MmToMetres((op.DiameterMm / 2) + 0.01);
+        var target = Units.MmToMetres(op.BoundingFaceZ);
+        Face2? best = null;
+        var bestDistance = double.MaxValue;
+        foreach (var face in SolidFaces(model))
+        {
+            if (face.GetSurface() is not Surface { } surface || !surface.IsPlane())
+            {
+                continue;
+            }
+
+            var plane = (double[])surface.PlaneParams; // normal xyz, point xyz
+            if (Math.Abs(plane[2]) >= 0.5)
+            {
+                continue; // square to the axis: an end face, not the thread end
+            }
+
+            var box = (double[])face.GetBox();
+            if (Math.Abs(box[0]) <= limit && Math.Abs(box[1]) <= limit && Math.Abs(box[3]) <= limit && Math.Abs(box[4]) <= limit)
+            {
+                var distance = Math.Abs(((box[2] + box[5]) / 2) - target);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = face;
+                }
+            }
+        }
+
+        return best;
+    }
+
+    private static void AddMateReference(ModelDoc2 model, RecipeMateReference op, List<string> warnings)
+    {
+        try
+        {
+            var cylinder = FindCylindricalFace(model, op.CylinderRadiusMm);
+            var plane = op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z) : null;
+            if (cylinder is null)
+            {
+                warnings.Add($"Mate reference '{op.Name}' skipped: no cylindrical face of radius {op.CylinderRadiusMm} mm.");
+                return;
+            }
+
+            var type = (int)swMateReferenceType_e.swMateReferenceType_default;
+            var any = (int)swMateReferenceAlignment_e.swMateReferenceAlignment_Any;
+            var seating = op.SeatingAlignment == MateAlignment.AntiAligned
+                ? (int)swMateReferenceAlignment_e.swMateReferenceAlignment_AntiAligned
+                : any;
+            model.ClearSelection2(true);
+            var feature = plane is null
+                ? model.FeatureManager.InsertMateReference2(op.Name, (Entity)cylinder, type, any, false, null, type, any, false, null, type, any)
+                : model.FeatureManager.InsertMateReference2(op.Name, (Entity)plane, type, seating, false, (Entity)cylinder, type, any, false, null, type, any);
+            if (feature is null)
+            {
+                warnings.Add($"Mate reference '{op.Name}' could not be created.");
+            }
+
+            if (op.SeatingFaceZ is not null && plane is null)
+            {
+                warnings.Add($"Mate reference '{op.Name}': no flat seating face found at z = {op.SeatingFaceZ} mm; concentric only.");
+            }
+        }
+        catch (COMException ex)
+        {
+            warnings.Add($"Mate reference '{op.Name}' failed: {ex.Message}");
+        }
+        finally
+        {
+            model.ClearSelection2(true);
+        }
+    }
+
+    private const string MaterialLibrary = "SOLIDWORKS Materials";
+    private const int CosmeticEndBlind = 0; // InsertCosmeticThread3 end type: 0 = blind (as in the macro)
+
+    private static void ApplyMaterial(ModelDoc2 model, string material, List<string> warnings)
+    {
+        if (model is not PartDoc part)
+        {
+            return;
+        }
+
+        try
+        {
+            part.SetMaterialPropertyName2("", MaterialLibrary, material);
+            var applied = part.GetMaterialPropertyName2("", out _);
+            if (!string.Equals(applied, material, StringComparison.OrdinalIgnoreCase))
+            {
+                warnings.Add($"Material \"{material}\" wasn't found in the SOLIDWORKS Materials library, so no material was applied. Check the exact name (Edit Material).");
+            }
+        }
+        catch (COMException ex)
+        {
+            warnings.Add($"Material \"{material}\" could not be applied: {ex.Message}");
+        }
+    }
+
+    // ------------------------------------------------------------ topology (never select by coordinates)
+
+    private static IEnumerable<Face2> SolidFaces(ModelDoc2 model)
+    {
+        if (model is not PartDoc part || part.GetBodies2((int)swBodyType_e.swSolidBody, false) is not object[] bodies)
+        {
+            yield break;
+        }
+
+        foreach (var body in bodies.Cast<Body2>())
+        {
+            if (body.GetFaces() is object[] faces)
+            {
+                foreach (var face in faces.Cast<Face2>())
+                {
+                    yield return face;
+                }
+            }
+        }
+    }
+
+    /// <summary>Circular edge of radius rMm about the Z axis whose centre is nearest zMm.</summary>
+    private static Edge? FindCircularEdge(ModelDoc2 model, double rMm, double zMm)
+    {
+        var r = Units.MmToMetres(rMm);
+        var z = Units.MmToMetres(zMm);
+        Edge? best = null;
+        var bestDistance = double.MaxValue;
+        var seen = new HashSet<Edge>(ReferenceEqualityComparer.Instance);
+        foreach (var face in SolidFaces(model))
+        {
+            if (face.GetEdges() is not object[] edges)
+            {
+                continue;
+            }
+
+            foreach (var edge in edges.Cast<Edge>())
+            {
+                if (!seen.Add(edge) || edge.GetCurve() is not Curve { } curve || !curve.IsCircle())
+                {
+                    continue;
+                }
+
+                var c = (double[])curve.CircleParams; // centre xyz, axis xyz, radius
+                if (Math.Abs(c[6] - r) < 1e-7 && Math.Abs(c[0]) < 1e-7 && Math.Abs(c[1]) < 1e-7)
+                {
+                    var distance = Math.Abs(c[2] - z);
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        best = edge;
+                    }
+                }
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Largest flat face square to the axis at model z (mm).</summary>
+    private static Face2? FindPlaneFaceAt(ModelDoc2 model, double zMm)
+    {
+        var z = Units.MmToMetres(zMm);
+        return SolidFaces(model)
+            .Where(f => f.GetSurface() is Surface { } s && s.IsPlane()
+                && ((double[])s.PlaneParams) is var p && Math.Abs(Math.Abs(p[2]) - 1) < 1e-6 && Math.Abs(p[5] - z) < 1e-7)
+            .MaxBy(f => f.GetArea());
+    }
+
+    /// <summary>Largest cylindrical face of radius rMm.</summary>
+    private static Face2? FindCylindricalFace(ModelDoc2 model, double rMm)
+    {
+        var r = Units.MmToMetres(rMm);
+        return SolidFaces(model)
+            .Where(f => f.GetSurface() is Surface { } s && s.IsCylinder() && Math.Abs(((double[])s.CylinderParams)[6] - r) < 1e-6)
+            .MaxBy(f => f.GetArea());
+    }
+
+    private static void DeleteFeature(ModelDoc2 model, Feature feature)
+    {
+        model.ClearSelection2(true);
+        feature.Select2(false, 0);
+        if (!model.Extension.DeleteSelection2((int)swDeleteSelectionOptions_e.swDelete_Absorbed))
+        {
+            model.EditDelete();
+        }
+
+        model.ClearSelection2(true);
+    }
+
+    /// <summary>Maps model points (metres) into the active sketch's coordinates.</summary>
+    private static Func<double, double, double, double[]> SketchMapper(ISldWorks app, Sketch sketch)
+    {
+        var math = (MathUtility)app.GetMathUtility();
+        var transform = sketch.ModelToSketchTransform;
+        return (x, y, z) =>
+            (double[])((MathPoint)((MathPoint)math.CreatePoint(new[] { x, y, z })).MultiplyTransform(transform)).ArrayData;
+    }
+
+    private static double[] Sub(double[] a, double[] b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
     private static void TryRename(Feature feature, string name)
     {
         try
@@ -334,6 +769,24 @@ public sealed class SolidWorksAdapter : ICadAdapter
         {
             // A clashing name is cosmetic; keep SOLIDWORKS' default.
         }
+    }
+
+    /// <summary>Features after the origin and base planes, as "Name (type)".</summary>
+    private static List<string> FeatureTree(ModelDoc2 model)
+    {
+        var list = new List<string>();
+        var started = false;
+        for (var feature = model.FirstFeature() as Feature; feature is not null; feature = feature.GetNextFeature() as Feature)
+        {
+            var type = feature.GetTypeName2();
+            started |= type == "OriginProfileFeature";
+            if (started && type != "OriginProfileFeature")
+            {
+                list.Add($"{feature.Name} ({type})");
+            }
+        }
+
+        return list;
     }
 
     /// <summary>Volume and exact extents of all solid bodies, in mm.</summary>

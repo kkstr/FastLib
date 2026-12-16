@@ -34,7 +34,9 @@ public sealed record CadConnectionInfo(bool IsConnected, string Product, string?
 /// <param name="DocumentTitle">Title of the new, unsaved document.</param>
 /// <param name="Measured">The built solid as measured by the CAD system; null if it has no solid body.</param>
 /// <param name="Warnings">Things that did not stop the build but should be reported.</param>
-public sealed record CadBuildResult(string DocumentTitle, MeasuredGeometry? Measured, IReadOnlyList<string> Warnings);
+/// <param name="FeatureTree">The part's features after the build ("Name (type)"), so a build can be
+/// checked without looking at the CAD system.</param>
+public sealed record CadBuildResult(string DocumentTitle, MeasuredGeometry? Measured, IReadOnlyList<string> Warnings, IReadOnlyList<string> FeatureTree);
 
 /// <summary>A CAD operation failed. <see cref="Step"/> says where, for the error message.</summary>
 public sealed class CadException : Exception

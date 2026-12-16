@@ -1,0 +1,119 @@
+using FastenerStudio.Core.Recipes;
+
+namespace FastenerStudio.Core.Fasteners;
+
+/// <summary>
+/// Hex head screw / bolt as a CAD-neutral recipe. Axis = model Z; the seating face under the head is
+/// z = 0, the head grows to +Z and the shank to -Z (as the VBA macro builds it).
+/// Build order (from the macro): threaded core first, then the features that should bound it:
+/// shank -> thread (+ runout) -> tip chamfer -> head -> head chamfer -> mate reference.
+/// A cosmetic thread goes after the tip chamfer, starting at the chamfer edge.
+/// </summary>
+public static class HexHeadRecipe
+{
+    public static PartRecipe Build(FastenerEvaluation evaluation)
+    {
+        ArgumentNullException.ThrowIfNull(evaluation);
+        if (!evaluation.IsValid)
+        {
+            throw new ArgumentException("The fastener has problems: " + string.Join(" ", evaluation.Problems));
+        }
+
+        var spec = evaluation.Spec!;
+        var r = spec.D / 2;
+        var tipZ = -spec.Length;
+        var ops = new List<RecipeOperation>
+        {
+            new RevolveProfile("Shank", [new(0, 0), new(tipZ, 0), new(tipZ, r), new(0, r)]),
+        };
+
+        var minor = MetricData.ExternalMinorDiameter(spec.D, spec.Pitch);
+        var callout = HexFasteners.ThreadCallout(spec);
+        var threadEndZ = tipZ + spec.ThreadLength;
+        if (spec.ThreadMode == ThreadMode.Modelled)
+        {
+            ops.Add(new ThreadFeature("Thread", ThreadKind.Modelled, External: true, spec.Size.Label, callout,
+                spec.D, minor, spec.Pitch, spec.LeftHand, StartZ: tipZ, EndZ: threadEndZ, BoundingFaceZ: 0,
+                RunoutDepthMm: spec.IsPartiallyThreaded ? HexFasteners.RunoutDepth(spec.D, spec.Pitch) : 0));
+        }
+
+        if (spec.TipChamferOn)
+        {
+            ops.Add(ChamferEnd("Tip Chamfer", tipZ, outward: -1, r, spec.TipChamfer));
+        }
+
+        if (spec.ThreadMode == ThreadMode.Cosmetic)
+        {
+            var start = tipZ + (spec.TipChamferOn ? spec.TipChamfer : 0);
+            ops.Add(new ThreadFeature("Cosmetic Thread", ThreadKind.Cosmetic, External: true, spec.Size.Label, callout + " - 6g",
+                spec.D, minor, spec.Pitch, spec.LeftHand, StartZ: start, EndZ: threadEndZ, BoundingFaceZ: 0));
+        }
+
+        ops.Add(new ExtrudeProfile("Head", ExtrudeProfile.Hexagon(spec.AcrossFlats), 0, spec.HeadHeight));
+        if (spec.HeadChamferOn)
+        {
+            ops.Add(FaceChamfer("Head Chamfer", spec.HeadHeight, outward: 1,
+                spec.ChamferFaceFactor * spec.AcrossFlats / 2, spec.AcrossFlats / Math.Sqrt(3), spec.ChamferAngleDeg));
+        }
+
+        ops.Add(new MateReference("Fastener", SeatingFaceZ: 0, CylinderRadiusMm: r, MateAlignment.AntiAligned));
+
+        return new PartRecipe(evaluation.Description, ops, evaluation.Properties, Expected(spec), spec.Material);
+    }
+
+    /// <summary>
+    /// Extents always; volume only when exact (no modelled thread, whose helix volume is not computed,
+    /// and no head chamfer, which cuts the hex corners).
+    /// </summary>
+    public static ExpectedGeometry Expected(HexFastenerSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        var r = spec.D / 2;
+        var bounds = new Box3(-spec.AcrossFlats / Math.Sqrt(3), -spec.AcrossFlats / 2, -spec.Length,
+                              spec.AcrossFlats / Math.Sqrt(3), spec.AcrossFlats / 2, spec.HeadHeight);
+        double? volume = null;
+        if (spec.ThreadMode != ThreadMode.Modelled && !spec.HeadChamferOn)
+        {
+            var hexArea = Math.Sqrt(3) / 2 * spec.AcrossFlats * spec.AcrossFlats;
+            var v = (Math.PI * r * r * spec.Length) + (hexArea * spec.HeadHeight);
+            if (spec.TipChamferOn)
+            {
+                var c = spec.TipChamfer; // 45° ring removed between the cone and the cylinder
+                v -= Math.PI * ((r * r * c) - ((Math.Pow(r, 3) - Math.Pow(r - c, 3)) / 3));
+            }
+
+            volume = v;
+        }
+
+        return new ExpectedGeometry(volume, bounds);
+    }
+
+    /// <summary>45° chamfer of depth c on the edge where an end face at zFace (outward = ±1 out through it)
+    /// meets a cylinder of radius rCyl. Port of the macro's ChamferEnd.</summary>
+    internal static RevolveProfile ChamferEnd(string name, double zFace, int outward, double rCyl, double c)
+    {
+        var e = Math.Min(0.1 * rCyl, 0.5 * (rCyl - c));
+        var margin = 1 + (0.5 * rCyl);
+        return new RevolveProfile(name,
+        [
+            new(zFace + (outward * e), rCyl - c - e),
+            new(zFace + (outward * e), rCyl + margin),
+            new(zFace - (outward * (c + margin)), rCyl + margin),
+        ], IsCut: true);
+    }
+
+    /// <summary>Chamfer round a face at zFace: keeps a flat face of radius r0 and removes everything outside
+    /// a cone at angleDeg from the face out to rMax. Port of the macro's FaceChamfer.</summary>
+    internal static RevolveProfile FaceChamfer(string name, double zFace, int outward, double r0, double rMax, double angleDeg)
+    {
+        const double e = 0.1;
+        const double margin = 0.5;
+        var tan = Math.Tan(angleDeg * Math.PI / 180);
+        return new RevolveProfile(name,
+        [
+            new(zFace + (outward * e), r0 - (e / tan)),
+            new(zFace + (outward * e), rMax + margin),
+            new(zFace - (outward * (rMax + margin - r0) * tan), rMax + margin),
+        ], IsCut: true);
+    }
+}

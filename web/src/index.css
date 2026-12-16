@@ -95,3 +95,66 @@ tr.fail td {
   color: var(--bad);
   font-weight: 600;
 }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.grid .wide {
+  grid-column: span 2;
+}
+.grid select,
+.grid input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+}
+
+.checks {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+label.inline {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+label.inline input {
+  width: auto;
+}
+
+details {
+  margin: 0.5rem 0;
+}
+summary {
+  cursor: pointer;
+}
+tr.muted td {
+  color: var(--muted);
+}
+td input {
+  width: 6rem;
+}
+
+.summary {
+  margin: 0.75rem 0;
+}
+.summary button {
+  margin-top: 0.5rem;
+}
+
+ol.tree {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.diagnostics {
+  margin-top: 1.5rem;
+}
+.diagnostics section {
+  margin-top: 0.5rem;
+}

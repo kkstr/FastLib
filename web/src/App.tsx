@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type BuildResult, type CadStatus } from './api'
+import { CheckTable } from './CheckTable'
+import { FastenerPanel } from './FastenerPanel'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -64,7 +66,12 @@ export default function App() {
         )}
       </section>
 
-      <TestCylinder connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} />
+      <FastenerPanel connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} />
+
+      <details className="diagnostics">
+        <summary>Diagnostics</summary>
+        <TestCylinder connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} />
+      </details>
     </main>
   )
 }
@@ -124,21 +131,7 @@ function TestCylinder(props: {
           {result.warnings.map((w) => (
             <p key={w} className="status idle">{w}</p>
           ))}
-          <table>
-            <thead>
-              <tr><th>Check</th><th>Expected</th><th>Measured</th><th /></tr>
-            </thead>
-            <tbody>
-              {result.checks.map((c) => (
-                <tr key={c.name} className={c.pass ? '' : 'fail'}>
-                  <td>{c.name}</td>
-                  <td>{c.expected}</td>
-                  <td>{c.actual}</td>
-                  <td>{c.pass ? 'OK' : 'FAIL'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <CheckTable checks={result.checks} />
         </div>
       )}
     </section>

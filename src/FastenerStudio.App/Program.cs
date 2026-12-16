@@ -3,7 +3,9 @@ using System.Net;
 using System.Reflection;
 using FastenerStudio.App;
 using FastenerStudio.Cad.SolidWorks;
+using System.Text.Json.Serialization;
 using FastenerStudio.Core.Cad;
+using FastenerStudio.Core.Fasteners;
 using FastenerStudio.Core.Recipes;
 using Microsoft.Extensions.FileProviders;
 
@@ -17,6 +19,7 @@ builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<CadWorker>();
 builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
 
@@ -60,6 +63,57 @@ api.MapPost("/cad/test-cylinder", async (CylinderRequest request, CadWorker cad)
     }
 });
 
+// ---- Fasteners: every value the UI shows comes from the core.
+
+api.MapGet("/fasteners/types", () => FastenerTypes.All.Select(t => new
+{
+    t.Id,
+    t.Label,
+    t.Name,
+    t.CoarseStandard,
+    t.FineStandard,
+    t.Grades,
+    t.DefaultGrade,
+    t.PartiallyThreaded,
+    Sizes = FastenerTypes.SizesFor(t).Select(s => s.Label),
+}));
+
+api.MapGet("/fasteners/{typeId}/{size}/options", (string typeId, string size) =>
+    HexFasteners.Options(typeId, size) is { } options ? Results.Ok(options) : Results.NotFound());
+
+api.MapPost("/fasteners/evaluate", (FastenerRequest request) => Results.Ok(Summary(HexFasteners.Evaluate(request))));
+
+api.MapPost("/fasteners/build", async (FastenerRequest request, CadWorker cad) =>
+{
+    var evaluation = HexFasteners.Evaluate(request);
+    if (!evaluation.IsValid)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["fastener"] = [.. evaluation.Problems] });
+    }
+
+    var recipe = HexHeadRecipe.Build(evaluation);
+    try
+    {
+        var result = await cad.Invoke(a => a.Build(recipe));
+        var checks = recipe.Expected is not null && result.Measured is not null
+            ? GeometryCheck.Compare(recipe.Expected, result.Measured)
+            : [];
+        return Results.Ok(new
+        {
+            document = result.DocumentTitle,
+            fileName = evaluation.FileStem + ".SLDPRT",
+            checks,
+            warnings = result.Warnings,
+            measuredVolumeMm3 = result.Measured?.VolumeMm3,
+            featureTree = result.FeatureTree,
+        });
+    }
+    catch (CadException ex)
+    {
+        return CadProblem(ex);
+    }
+});
+
 api.MapFallback(() => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles });
 
@@ -91,5 +145,22 @@ static IResult CadProblem(CadException ex) => Results.Problem(
     title: string.IsNullOrEmpty(ex.Step) ? "CAD operation failed" : $"CAD operation failed at: {ex.Step}",
     detail: ex.Message,
     statusCode: StatusCodes.Status502BadGateway);
+
+static object Summary(FastenerEvaluation e) => new
+{
+    valid = e.IsValid,
+    e.Problems,
+    e.Suggestion,
+    e.Standard,
+    fileName = e.IsValid || e.FileStem.Length > 0 ? e.FileStem + ".SLDPRT" : "",
+    e.Description,
+    e.IsCustom,
+    e.Dimensions,
+    e.Properties,
+    grade = e.Spec?.Grade,
+    material = e.Spec?.Material,
+    length = e.Spec?.Length,
+    pitch = e.Spec?.Pitch,
+};
 
 internal sealed record CylinderRequest(double DiameterMm, double LengthMm);
