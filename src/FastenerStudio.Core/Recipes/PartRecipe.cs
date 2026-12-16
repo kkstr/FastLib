@@ -1,0 +1,59 @@
+namespace FastenerStudio.Core.Recipes;
+
+/// <summary>
+/// CAD-neutral description of one part: ordered operations in millimetres, about model Z
+/// as the part axis. CAD adapters turn this into a native part; nothing here knows about any CAD API.
+/// </summary>
+/// <param name="Name">Display name, e.g. "Test cylinder".</param>
+/// <param name="Operations">Built in order.</param>
+/// <param name="Properties">Custom properties to write to the part (name to value).</param>
+/// <param name="Expected">What the finished solid should measure, when the builder can compute it.
+/// Used to self-check a CAD build.</param>
+public sealed record PartRecipe(
+    string Name,
+    IReadOnlyList<RecipeOperation> Operations,
+    IReadOnlyDictionary<string, string> Properties,
+    ExpectedGeometry? Expected = null)
+{
+    /// <summary>Structural problems that would make any CAD build fail. Empty when valid.</summary>
+    public IReadOnlyList<string> Validate()
+    {
+        var errors = new List<string>();
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            errors.Add("Recipe has no name.");
+        }
+
+        if (Operations.Count == 0)
+        {
+            errors.Add("Recipe has no operations.");
+        }
+
+        foreach (var duplicate in Operations.GroupBy(o => o.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            errors.Add($"Operation name '{duplicate.Key}' is used more than once.");
+        }
+
+        foreach (var op in Operations)
+        {
+            errors.AddRange(op.Validate().Select(e => $"{op.Name}: {e}"));
+        }
+
+        return errors;
+    }
+}
+
+/// <summary>One step of a recipe. Names become feature names in the CAD tree, so keep them unique.</summary>
+public abstract record RecipeOperation(string Name)
+{
+    public abstract IReadOnlyList<string> Validate();
+}
+
+/// <summary>A point of a revolve profile: Z along the part axis, R the radius (R &gt;= 0), in mm.</summary>
+public readonly record struct ProfilePoint(double Z, double R);
+
+/// <summary>Expected solid after the build, in mm / mm³.</summary>
+public sealed record ExpectedGeometry(double VolumeMm3, Box3 BoundsMm);
+
+/// <summary>Axis-aligned box in mm.</summary>
+public readonly record struct Box3(double MinX, double MinY, double MinZ, double MaxX, double MaxY, double MaxZ);

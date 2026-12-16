@@ -14,8 +14,17 @@ It replaces three working SOLIDWORKS VBA macros:
 
 ## Status
 
-Stage 0 (scaffold) done: the solution builds, the server answers on localhost, the web page shows the
-connection. See the build stages in [CLAUDE.md](CLAUDE.md).
+Stage 1: the program opens the browser, connects to SOLIDWORKS and builds a test cylinder, checking the
+result against the expected geometry. See the build stages in [CLAUDE.md](CLAUDE.md).
+
+## Running it
+
+```
+dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile
+```
+
+or build a single exe with `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
+and run `publish\FastenerStudio.exe`. It opens the page in your default browser.
 
 ## Architecture
 

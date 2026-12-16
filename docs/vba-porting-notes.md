@@ -80,6 +80,16 @@ iterations. They are the spec. This file records what they do and the lessons th
 - Materials by SOLIDWORKS library name; warn (don't fail) if the name isn't found.
 - Appearances: set colour per body and per face with transparency 0, or some show see-through.
 - Revolve profiles are drawn on the Right Plane; fastener axis is model Z.
+  The macro probes which way sketch X runs along model Z (`EnsureSide`, a throw-away cut). The C# adapter
+  reads it from `Sketch.ModelToSketchTransform` instead (`SketchXPerModelZ`) - no probe feature.
+
+## C# adapter lessons (new app)
+- `Marshal.GetActiveObject` does not exist in .NET 5+; `ComInterop.GetActiveObject` calls
+  `CLSIDFromProgID` + `GetActiveObject` directly. ProgID `SldWorks.Application` (version-independent).
+- Interop DLLs are referenced with `EmbedInteropTypes=true`: use interfaces (`ISldWorks`, `ModelDoc2`),
+  not coclasses. The compiler checks every API name and signature, so a clean build means the calls exist.
+- `RevisionNumber()` "34.2.1" = SOLIDWORKS 2026 SP2.1 (major + 1992).
+- Exact extents: `Body2.GetExtremePoint(dir)`; `GetBodyBox` can be loose on curved bodies.
 
 ## Naming
 - Fastener file stem includes type/standard, size, **pitch always**, length and grade

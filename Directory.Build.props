@@ -8,6 +8,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
+    <!-- PDBs inside the DLL/exe: stack traces keep line numbers, publish stays one file -->
+    <DebugType>embedded</DebugType>
     <Company>FastenerStudio</Company>
     <Product>FastenerStudio</Product>
     <Version>0.1.0</Version>

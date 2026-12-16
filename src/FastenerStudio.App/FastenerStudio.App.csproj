@@ -4,11 +4,47 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>FastenerStudio</AssemblyName>
     <RootNamespace>FastenerStudio.App</RootNamespace>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+    <!-- One exe: dotnet publish src/FastenerStudio.App -c Release -r win-x64 -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+    <WebDir>$(MSBuildThisFileDirectory)..\..\web\</WebDir>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FastenerStudio.Core\FastenerStudio.Core.csproj" />
     <ProjectReference Include="..\FastenerStudio.Cad.SolidWorks\FastenerStudio.Cad.SolidWorks.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.16" />
+  </ItemGroup>
+
+  <!-- Build the web UI (only when its sources changed) and embed web/dist as wwwroot.
+       Skip with -p:SkipWebBuild=true (e.g. when only the C# changed and dist is current). -->
+  <Target Name="NpmInstall" Condition="'$(SkipWebBuild)' != 'true'"
+          Inputs="$(WebDir)package-lock.json" Outputs="$(WebDir)node_modules\.package-lock.json">
+    <Exec Command="npm ci --no-fund --no-audit" WorkingDirectory="$(WebDir)" />
+  </Target>
+
+  <Target Name="BuildWeb" DependsOnTargets="NpmInstall" BeforeTargets="PrepareForBuild"
+          Condition="'$(SkipWebBuild)' != 'true'"
+          Inputs="@(WebSource)" Outputs="$(WebDir)dist\index.html">
+    <Exec Command="npm run build" WorkingDirectory="$(WebDir)" />
+  </Target>
+
+  <ItemGroup>
+    <WebSource Include="$(WebDir)src\**\*;$(WebDir)public\**\*;$(WebDir)index.html;$(WebDir)package.json;$(WebDir)vite.config.ts;$(WebDir)tsconfig*.json" />
+  </ItemGroup>
+
+  <Target Name="EmbedWeb" AfterTargets="BuildWeb" BeforeTargets="PrepareForBuild">
+    <ItemGroup>
+      <_WebDist Include="$(WebDir)dist\**\*" />
+      <EmbeddedResource Include="@(_WebDist)" Link="wwwroot\%(_WebDist.RecursiveDir)%(_WebDist.Filename)%(_WebDist.Extension)" />
+    </ItemGroup>
+    <Warning Condition="!Exists('$(WebDir)dist\index.html')" Text="web/dist is missing: the exe will serve the API only. Run 'npm run build' in web/." />
+  </Target>
 
 </Project>

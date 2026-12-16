@@ -1,20 +1,52 @@
+using FastenerStudio.Core.Recipes;
+
 namespace FastenerStudio.Core.Cad;
 
 /// <summary>
-/// One CAD system (SOLIDWORKS, Inventor, ...). Owns all unit, plane, template,
-/// material and property-name differences. Grows stage by stage (see CLAUDE.md).
+/// One CAD system (SOLIDWORKS, Inventor, ...). Owns all unit, plane, template, material and
+/// property-name differences. Calls are made from a single thread; implementations need not be thread-safe.
 /// </summary>
 public interface ICadAdapter
 {
     /// <summary>Short display name, e.g. "SOLIDWORKS".</summary>
     string Name { get; }
 
-    /// <summary>Attaches to (or starts) the CAD system and reports what it is.</summary>
+    /// <summary>Attaches to a running CAD session if there is one. Never starts the CAD system.</summary>
+    CadConnectionInfo GetStatus();
+
+    /// <summary>Attaches to the CAD system, starting it if it is not running (can take a minute).</summary>
     CadConnectionInfo Connect();
+
+    /// <summary>
+    /// Builds the recipe as a new document and leaves it open and unsaved (saving is always an
+    /// explicit user choice).
+    /// </summary>
+    /// <exception cref="CadException">The CAD system is not connected or a step failed.</exception>
+    CadBuildResult Build(PartRecipe recipe);
 }
 
 /// <param name="IsConnected">True when the CAD system answered.</param>
 /// <param name="Product">e.g. "SOLIDWORKS".</param>
-/// <param name="Version">Version as reported by the CAD system, or null when not connected.</param>
-/// <param name="Message">Human-readable status or error for the UI.</param>
+/// <param name="Version">Version for display, e.g. "2026 SP2.1"; null when not connected.</param>
+/// <param name="Message">Human-readable status for the UI.</param>
 public sealed record CadConnectionInfo(bool IsConnected, string Product, string? Version, string Message);
+
+/// <param name="DocumentTitle">Title of the new, unsaved document.</param>
+/// <param name="Measured">The built solid as measured by the CAD system; null if it has no solid body.</param>
+/// <param name="Warnings">Things that did not stop the build but should be reported.</param>
+public sealed record CadBuildResult(string DocumentTitle, MeasuredGeometry? Measured, IReadOnlyList<string> Warnings);
+
+/// <summary>A CAD operation failed. <see cref="Step"/> says where, for the error message.</summary>
+public sealed class CadException : Exception
+{
+    public CadException(string step, string message, Exception? innerException = null)
+        : base(message, innerException) => Step = step;
+
+    public CadException() : this("", "CAD operation failed.") { }
+
+    public CadException(string message) : this("", message) { }
+
+    public CadException(string message, Exception innerException) : this("", message, innerException) { }
+
+    public string Step { get; }
+}
