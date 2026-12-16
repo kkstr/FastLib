@@ -12,6 +12,10 @@ public interface ICadAdapter
     /// <summary>Short display name, e.g. "SOLIDWORKS".</summary>
     string Name { get; }
 
+    /// <summary>The CAD system's logo as a PNG, shown on the drawing to say which system it is for; null when
+    /// there is none. Read from the local install. Safe to call from any thread.</summary>
+    byte[]? Logo() => null;
+
     /// <summary>Attaches to a running CAD session if there is one. Never starts the CAD system.</summary>
     CadConnectionInfo GetStatus();
 

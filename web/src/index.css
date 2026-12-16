@@ -429,7 +429,7 @@ progress {
   color: var(--muted);
 }
 .sheet .paper {
-  fill: #fff;
+  fill: #e6e6da; /* the SOLIDWORKS drawing sheet */
 }
 .sheet path {
   fill: none;
@@ -611,6 +611,10 @@ progress {
   .sheet-area {
     position: static;
     display: block;
+  }
+  /* Paper is paper: print on white, as SOLIDWORKS does */
+  .sheet .paper {
+    fill: #fff;
   }
   .sheet {
     width: 420mm;

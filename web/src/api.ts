@@ -74,6 +74,7 @@ export type DrawingSheet = {
   height: number
   scale: string
   paths: { style: 'Visible' | 'Hidden' | 'Centre' | 'Thin' | 'Dimension' | 'Arrow' | 'Section' | 'Frame'; data: string }[]
+  logoBox: { x: number; y: number; width: number; height: number }
   texts: { x: number; y: number; text: string; size: number; anchor: 'start' | 'middle' | 'end'; rotate: number; bold: boolean }[]
 }
 

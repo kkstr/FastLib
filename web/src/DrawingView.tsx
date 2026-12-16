@@ -65,6 +65,15 @@ export function DrawingView({ sheet, empty }: { sheet: DrawingSheet | null; empt
               </pattern>
             </defs>
             <rect className="paper" width={sheet.width} height={sheet.height} />
+            {/* The CAD system's own logo, in the template's box over the title */}
+            <image
+              href="/api/cad/logo"
+              x={sheet.logoBox.x + sheet.logoBox.width * 0.1}
+              y={sheet.logoBox.y + sheet.logoBox.height * 0.15}
+              width={sheet.logoBox.width * 0.8}
+              height={sheet.logoBox.height * 0.7}
+              preserveAspectRatio="xMidYMid meet"
+            />
             {sheet.paths.map((p, i) => (
               <path key={i} className={p.style.toLowerCase()} d={p.data} style={p.style === 'Section' ? { fill: `url(#${hatch})` } : undefined} />
             ))}

@@ -81,6 +81,18 @@ api.MapGet("/icons/{name}", (string name, SolidWorksIcons icons, HttpContext con
     return Results.Bytes(png, "image/png");
 });
 
+// The connected CAD system's logo, for the box on the drawing sheet
+api.MapGet("/cad/logo", (ICadAdapter adapter, HttpContext context) =>
+{
+    if (adapter.Logo() is not { } png)
+    {
+        return Results.NotFound();
+    }
+
+    context.Response.Headers.CacheControl = "max-age=3600";
+    return Results.Bytes(png, "image/png");
+});
+
 api.MapGet("/settings", (UserSettingsStore store) => store.Load());
 
 // Never saves on its own: only this explicit call saves, and it asks before overwriting.
