@@ -2,6 +2,7 @@ using FastenerStudio.Core.Batch;
 using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Fasteners;
 using FastenerStudio.Core.Preview;
+using FastenerStudio.Core.Profiles;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.Core.Tests;
@@ -12,7 +13,7 @@ public sealed class BatchTests : IDisposable
 
     public void Dispose()
     {
-        foreach (var file in Directory.GetFiles(_folder))
+        foreach (var file in Directory.GetFiles(_folder, "*", SearchOption.AllDirectories))
         {
             File.SetAttributes(file, FileAttributes.Normal);
         }
@@ -63,10 +64,10 @@ public sealed class BatchTests : IDisposable
         Assert.Equal(["ISO4017_M5x0.8x10_8.8.SLDPRT", "ISO4017_M5x0.8x12_8.8.SLDPRT"], items.Take(2).Select(i => i.Label));
         Assert.Equal("ISO4017_M6x1.0x60_8.8.SLDPRT", items[^1].Label);
         Assert.Equal(10 + 11, items.Count);
-        Assert.All(items, i => Assert.True(i.Evaluation.IsValid));
+        Assert.All(items, i => Assert.True(i.IsValid));
         // the template's own pitch, length and overrides are not used
         var custom = BatchPlanner.Plan(Request("iso4017", "M6", "M6", dims: new() { ["k"] = 9 }));
-        Assert.All(custom, i => Assert.False(i.Evaluation.IsCustom));
+        Assert.All(custom, i => Assert.False(i.Fastener!.IsCustom));
     }
 
     [Fact]
@@ -86,7 +87,7 @@ public sealed class BatchTests : IDisposable
         var all = BatchPlanner.Plan(Request("iso7089"));
         Assert.Equal(FastenerTypes.SizesFor(FastenerTypes.Find("iso7089")!).Count, all.Count);
         Assert.Equal(3, BatchPlanner.Plan(Request("iso7089", "M10", "M6")).Count);
-        Assert.Equal(2, BatchPlanner.Plan(Request("iso2338", "2", "2.5")).Select(i => i.Evaluation.Pin!.D).Distinct().Count());
+        Assert.Equal(2, BatchPlanner.Plan(Request("iso2338", "2", "2.5")).Select(i => i.Fastener!.Pin!.D).Distinct().Count());
     }
 
     [Fact]
@@ -147,7 +148,7 @@ public sealed class BatchTests : IDisposable
     public async Task Invalid_combinations_are_reported_without_building()
     {
         // an M3 cone point set screw 3 mm long has no room for its socket
-        var tooShort = new BatchItem("short", FastenerCatalog.Evaluate(new FastenerRequest("iso4027", "M3", Length: 3)));
+        var tooShort = BatchItem.For(FastenerCatalog.Evaluate(new FastenerRequest("iso4027", "M3", Length: 3)), "short");
         var cad = new FakeCad();
         var progress = await Run(cad, [tooShort, Washer()]);
         Assert.Equal((1, 1), (progress.Counts.Invalid, progress.Counts.Created));
@@ -183,6 +184,47 @@ public sealed class BatchTests : IDisposable
         Assert.Equal(new BatchWarning("no material", 2), Assert.Single(progress.Warnings));
     }
 
+    [Fact]
+    public async Task Profiles_go_into_standard_and_type_folders_and_can_be_tested()
+    {
+        var items = ProfileBatchPlanner.Plan(new ProfileBatchRequest("AU_SHS", TestMembers: true)).Take(3).ToList();
+        var cad = new FakeCad();
+        var progress = await Run(cad, items);
+        Assert.Equal((3, 3), (progress.Counts.Created, cad.MemberTests));
+        Assert.Equal(3, Directory.GetFiles(Path.Combine(_folder, "AS-NZS", "SHS"), "*.SLDLFP").Length);
+        Assert.Empty(cad.Open);
+
+        var again = await Run(cad, items);
+        Assert.Equal((3, 3), (again.Counts.Skipped, cad.Builds));
+    }
+
+    [Fact]
+    public async Task A_profile_that_fails_a_check_is_reported()
+    {
+        var item = ProfileBatchPlanner.Plan(new ProfileBatchRequest("AU_SHS", TestMembers: true))[0];
+        var wrongSketch = await Run(new FakeCad { VolumeFactor = 1.1 }, [item]);
+        Assert.Contains("Geometry check failed", wrongSketch.Problems[0].Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(BatchRunner.PathFor(_folder, item)));
+
+        var wrongMember = await Run(new FakeCad { MemberVolumeFactor = 1.1 }, [item]);
+        Assert.Contains("Saved, but failed the structural member test", wrongMember.Problems[0].Message, StringComparison.Ordinal);
+        Assert.True(File.Exists(BatchRunner.PathFor(_folder, item)));
+    }
+
+    [Fact]
+    public void A_profile_batch_covers_the_chosen_scope_with_one_file_each()
+    {
+        var type = ProfileBatchPlanner.Plan(new ProfileBatchRequest("AU_SHS", Grade: "C450L0"));
+        Assert.Equal(ProfileCatalogue.Find("AU_SHS")!.Sizes.Count, type.Count);
+        var region = ProfileBatchPlanner.Plan(new ProfileBatchRequest("AU_SHS", ProfileBatchScope.Region));
+        Assert.Equal(ProfileCatalogue.Types.Where(t => t.Region == "Australia (AS/NZS)").Sum(t => t.Sizes.Count), region.Count);
+        var all = ProfileBatchPlanner.Plan(new ProfileBatchRequest("AU_SHS", ProfileBatchScope.All));
+        Assert.Equal(1446, all.Count);
+        Assert.All(all, i => Assert.True(i.IsValid));
+        // no two sizes may land on the same file
+        Assert.Empty(all.GroupBy(i => i.Label, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key));
+    }
+
     /// <summary>Builds "documents" that measure exactly as expected (times VolumeFactor) and saves text files.</summary>
     private sealed class FakeCad : ICadAdapter
     {
@@ -206,6 +248,20 @@ public sealed class BatchTests : IDisposable
 
         public CadConnectionInfo Connect() => GetStatus();
 
+        public double MemberVolumeFactor { get; init; } = 1;
+
+        public int MemberTests { get; private set; }
+
+        private ExpectedSketch? _lastSketch;
+
+        public CadMemberTest TestWeldmentProfile(string path)
+        {
+            MemberTests++;
+            Assert.True(File.Exists(path));
+            Assert.Empty(Open); // tested after the saved part is closed
+            return new(_lastSketch!.AreaMm2 * CadMemberTest.LengthMm * MemberVolumeFactor, null);
+        }
+
         public CadBuildResult Build(PartRecipe recipe)
         {
             var title = $"Part{++Builds}";
@@ -213,6 +269,15 @@ public sealed class BatchTests : IDisposable
             if (Fail)
             {
                 throw new CadException("step", "broke") { DocumentTitle = title };
+            }
+
+            if (recipe.ExpectedSketch is { } sketch)
+            {
+                _lastSketch = sketch;
+                return new CadBuildResult(title, null, [], [])
+                {
+                    Sketch = new MeasuredSketch(sketch.Curves, sketch.LengthMm * VolumeFactor, sketch.ConstructionLengthMm),
+                };
             }
 
             var expected = recipe.Expected!;

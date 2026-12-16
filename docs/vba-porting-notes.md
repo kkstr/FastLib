@@ -126,6 +126,15 @@ iterations. They are the spec. This file records what they do and the lessons th
 - Cosmetic threads are sub-features of the feature that owns the edge, not top-level tree items.
 - Name every sketch the code creates (`<feature> Sketch`), including the runout's convert-entities sketch.
 
+- Weldment profiles (`.SLDLFP`): draw one sketch on the Front Plane, select it, `Extension.SaveAs` with the
+  `.sldlfp` name. No "Material" link property. The structural member test
+  (`InsertWeldmentFeature`, `CreateStructuralMemberGroup`, `InsertStructuralWeldment5`) works with the saved
+  file still open; `StructuralMemberGroup.Segments` and the group list take `DispatchWrapper[]`.
+- Check a profile sketch by curve count and total length (`SketchSegment.GetLength`), and the saved file by
+  member volume = exact area x length.
+- Merging sketch points: read each point's position once. Reading through COM inside the pair loop is slow
+  on T-slot and strut outlines.
+
 ## Naming
 - Fastener file stem includes type/standard, size, **pitch always**, length and grade
   (see `FileStem` in the macro) - keep identical so existing libraries stay compatible.

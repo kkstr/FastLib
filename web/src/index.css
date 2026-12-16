@@ -254,3 +254,44 @@ button.link {
 .batch progress {
   width: 100%;
 }
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: inherit;
+}
+.tabs button[aria-current] {
+  border-bottom-color: currentColor;
+  font-weight: 600;
+}
+
+.section-view {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.section-view path,
+.section-view circle {
+  vector-effect: non-scaling-stroke;
+}
+.section-view .material {
+  fill: color-mix(in srgb, currentColor 22%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+.section-view .construction {
+  fill: none;
+  stroke: var(--muted);
+  stroke-dasharray: 5 4;
+}
+.section-view .pierce {
+  fill: #0969da;
+}

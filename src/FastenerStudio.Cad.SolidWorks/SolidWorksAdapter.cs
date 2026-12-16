@@ -21,7 +21,9 @@ public sealed class SolidWorksAdapter : ICadAdapter
 {
     private const string ProgId = "SldWorks.Application";
     private const int FrontPlaneIndex = 1; // 1 = Front, 2 = Top, 3 = Right in every template language
+    private const int TopPlaneIndex = 2;
     private const int RightPlaneIndex = 3;
+    private const string LibraryExtension = ".SLDLFP"; // weldment profiles are library feature parts
     private const double PointMatchMetres = 1e-9;
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(3);
 
@@ -61,6 +63,8 @@ public sealed class SolidWorksAdapter : ICadAdapter
         Session("save", () => SaveInSession(documentTitle, path, overwrite));
 
     public PreviewMesh GetMesh(string documentTitle) => Session("mesh", () => MeshInSession(documentTitle));
+
+    public CadMemberTest TestWeldmentProfile(string path) => Session("test structural member", () => TestProfileInSession(path));
 
     public bool IsOpen(string path) => Session("check open files",
         () => Attach(startIfNotRunning: false)?.GetOpenDocumentByName(System.IO.Path.GetFullPath(path)) is not null);
@@ -164,6 +168,9 @@ public sealed class SolidWorksAdapter : ICadAdapter
                     case ThreadFeature thread:
                         AddThread(model, thread, warnings, s => step = s);
                         break;
+                    case ProfileSketch sketch:
+                        DrawSketch(app, model, sketch, s => step = s);
+                        break;
                     case RecipeMateReference mate:
                         step = $"{mate.Name}: mate reference";
                         AddMateReference(model, mate, warnings);
@@ -202,19 +209,28 @@ public sealed class SolidWorksAdapter : ICadAdapter
             quiet.Dispose();
             model.ClearSelection2(true);
             model.ForceRebuild3(false);
-            model.ShowNamedView2("*Isometric", (int)swStandardViews_e.swIsometricView);
+            if (recipe.ExpectedSketch is null)
+            {
+                model.ShowNamedView2("*Isometric", (int)swStandardViews_e.swIsometricView);
+            }
+            else
+            {
+                model.ShowNamedView2("*Front", (int)swStandardViews_e.swFrontView);
+            }
+
             model.ViewZoomtofit2();
 
             step = "measure";
             var measured = Measure(model);
-            if (measured is null)
+            var profile = recipe.ExpectedSketch is null ? null : MeasureSketch(model, recipe.Operations.OfType<ProfileSketch>().First().Name);
+            if (measured is null && recipe.ExpectedSketch is null)
             {
                 warnings.Add("The part has no solid body.");
             }
 
             var title = model.GetTitle();
             _built.Add((app.GetProcessID(), title));
-            return new CadBuildResult(title, measured, warnings, FeatureTree(model));
+            return new CadBuildResult(title, measured, warnings, FeatureTree(model)) { Sketch = profile };
         }
         catch (COMException ex)
         {
@@ -230,7 +246,8 @@ public sealed class SolidWorksAdapter : ICadAdapter
     /// name. SOLIDWORKS can't have two documents of one name, so a repeat gets " (2)".</summary>
     private static string NameDocument(ISldWorks app, ModelDoc2 model, string stem)
     {
-        static string Bare(string title) => title.EndsWith(".SLDPRT", StringComparison.OrdinalIgnoreCase) ? title[..^7] : title;
+        static string Bare(string title) => title.EndsWith(".SLDPRT", StringComparison.OrdinalIgnoreCase)
+            || title.EndsWith(LibraryExtension, StringComparison.OrdinalIgnoreCase) ? title[..^7] : title;
 
         var taken = (app.GetDocuments() as object[] ?? []).OfType<ModelDoc2>()
             .Select(d => Bare(d.GetTitle())).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -284,9 +301,20 @@ public sealed class SolidWorksAdapter : ICadAdapter
             }
         }
 
+        var library = fileName.EndsWith(LibraryExtension, StringComparison.OrdinalIgnoreCase);
         try
         {
             int errors = 0, saveWarnings = 0;
+            if (library)
+            {
+                // The selected sketch becomes the library feature, as when saving a profile by hand.
+                model.ClearSelection2(true);
+                if ((model as PartDoc)?.FeatureByName(ProfileRecipeSketch) is not Feature profile || !profile.Select2(false, 0))
+                {
+                    return new(CadSaveStatus.Failed, $"The '{ProfileRecipeSketch}' sketch is missing, so it can't be saved as a profile.");
+                }
+            }
+
             var saved = model.Extension.SaveAs(fullPath, (int)swSaveAsVersion_e.swSaveAsCurrentVersion,
                 (int)swSaveAsOptions_e.swSaveAsOptions_Silent, null, ref errors, ref saveWarnings);
             if (!saved)
@@ -295,10 +323,21 @@ public sealed class SolidWorksAdapter : ICadAdapter
                     $"Save failed (SOLIDWORKS error code {errors}). If the folder is in a PDM vault, check the file isn't checked out to someone else.");
             }
 
-            // Material link property, as the macro does after saving (needs the file name).
-            model.Extension.CustomPropertyManager[""].Add3("Material", (int)swCustomInfoType_e.swCustomInfoText,
-                $"\"SW-Material@{fileName}\"", (int)swCustomPropertyAddOption_e.swCustomPropertyReplaceValue);
-            model.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref errors, ref saveWarnings);
+            if (library)
+            {
+                model.ClearSelection2(true);
+                if (!File.Exists(fullPath))
+                {
+                    return new(CadSaveStatus.Failed, $"SOLIDWORKS reported the save but the file isn't there: {fullPath}");
+                }
+            }
+            else
+            {
+                // Material link property, as the macro does after saving (needs the file name).
+                model.Extension.CustomPropertyManager[""].Add3("Material", (int)swCustomInfoType_e.swCustomInfoText,
+                    $"\"SW-Material@{fileName}\"", (int)swCustomPropertyAddOption_e.swCustomPropertyReplaceValue);
+                model.Save3((int)swSaveAsOptions_e.swSaveAsOptions_Silent, ref errors, ref saveWarnings);
+            }
 
             var processId = app.GetProcessID();
             _built.Remove((processId, documentTitle));
@@ -626,6 +665,146 @@ public sealed class SolidWorksAdapter : ICadAdapter
         return null;
     }
 
+    /// <summary>
+    /// A weldment profile: one sketch on the Front Plane holding every loop (construction ones included)
+    /// and the pierce points. Model points are mapped through the sketch transform.
+    /// </summary>
+    private static void DrawSketch(ISldWorks app, ModelDoc2 model, ProfileSketch op, Action<string> setStep)
+    {
+        setStep($"{op.Name}: sketch on Front Plane");
+        var plane = GetBasePlane(model, FrontPlaneIndex)
+            ?? throw new CadException($"{op.Name}: sketch", "The part template has no Front Plane (1st reference plane).");
+
+        model.ClearSelection2(true);
+        plane.Select2(false, 0);
+        var sketcher = model.SketchManager;
+        sketcher.InsertSketch(true);
+        sketcher.AddToDB = true;
+        try
+        {
+            var toSketch = SketchMapper(app, (Sketch)sketcher.ActiveSketch);
+            double[] At(PlanePoint p) => toSketch(Units.MmToMetres(p.X), Units.MmToMetres(p.Y), 0);
+            foreach (var loop in op.Loops)
+            {
+                var segments = new SketchSegment[loop.Curves.Count];
+                for (var i = 0; i < loop.Curves.Count; i++)
+                {
+                    SketchSegment? segment;
+                    switch (loop.Curves[i])
+                    {
+                        case SketchCircleCurve circle:
+                            var c = At(circle.Centre);
+                            segment = sketcher.CreateCircleByRadius(c[0], c[1], 0, Units.MmToMetres(circle.Radius));
+                            break;
+                        case SketchArcCurve arc:
+                            double[] from = At(arc.From), to = At(arc.To), mid = At(arc.Mid);
+                            segment = sketcher.Create3PointArc(from[0], from[1], 0, to[0], to[1], 0, mid[0], mid[1], 0);
+                            break;
+                        case SketchLineCurve line:
+                            double[] a = At(line.From), b = At(line.To);
+                            segment = sketcher.CreateLine(a[0], a[1], 0, b[0], b[1], 0);
+                            break;
+                        default:
+                            throw new CadException($"{op.Name}: sketch", "Unknown sketch curve.");
+                    }
+
+                    segments[i] = segment ?? throw new CadException($"{op.Name}: sketch", "Could not draw part of the profile.");
+                    if (loop.Construction)
+                    {
+                        segments[i].ConstructionGeometry = true;
+                    }
+                }
+
+                MergeCoincidentEnds(model, segments);
+            }
+
+            foreach (var point in op.Points)
+            {
+                var p = At(point);
+                sketcher.CreatePoint(p[0], p[1], 0);
+            }
+        }
+        finally
+        {
+            sketcher.AddToDB = false;
+        }
+
+        sketcher.InsertSketch(true);
+        TryRename((Feature)model.FeatureByPositionReverse(0), op.Name);
+        model.ClearSelection2(true);
+    }
+
+    private static MeasuredSketch? MeasureSketch(ModelDoc2 model, string name)
+    {
+        if ((model as PartDoc)?.FeatureByName(name) is not Feature feature || feature.GetSpecificFeature2() is not Sketch sketch
+            || sketch.GetSketchSegments() is not object[] segments)
+        {
+            return null;
+        }
+
+        double outline = 0, construction = 0;
+        foreach (var segment in segments.Cast<SketchSegment>())
+        {
+            var length = Units.MetresToMm(segment.GetLength());
+            if (segment.ConstructionGeometry)
+            {
+                construction += length;
+            }
+            else
+            {
+                outline += length;
+            }
+        }
+
+        return new MeasuredSketch(segments.Length, outline, construction);
+    }
+
+    /// <summary>Inserts the saved profile on a 100 mm line in a scratch part (port of TestProfile).</summary>
+    private static CadMemberTest TestProfileInSession(string path)
+    {
+        var app = Attach(startIfNotRunning: false)
+            ?? throw new CadException("connect", "SOLIDWORKS is not running. Connect first.");
+        var model = app.NewDocument(FindPartTemplate(app), 0, 0, 0) as ModelDoc2
+            ?? throw new CadException("test structural member", "SOLIDWORKS could not create a scratch part.");
+        try
+        {
+            var plane = GetBasePlane(model, TopPlaneIndex)
+                ?? throw new CadException("test structural member", "The part template has no Top Plane (2nd reference plane).");
+            model.ClearSelection2(true);
+            plane.Select2(false, 0);
+            var sketcher = model.SketchManager;
+            sketcher.InsertSketch(true);
+            sketcher.AddToDB = true;
+            var line = sketcher.CreateLine(0, 0, 0, Units.MmToMetres(CadMemberTest.LengthMm), 0, 0);
+            sketcher.AddToDB = false;
+            sketcher.InsertSketch(true);
+            if (line is null)
+            {
+                throw new CadException("test structural member", "Could not draw the path line.");
+            }
+
+            model.ClearSelection2(true);
+            model.FeatureManager.InsertWeldmentFeature();
+            var group = (StructuralMemberGroup)model.FeatureManager.CreateStructuralMemberGroup();
+            group.Segments = new DispatchWrapper[] { new(line) };
+            var groups = new DispatchWrapper[] { new(group) };
+            var member = model.FeatureManager.InsertStructuralWeldment5(path, 1, false, groups, "")
+                ?? model.FeatureManager.InsertStructuralWeldment4(path, 1, false, groups);
+            if (member is null)
+            {
+                return new CadMemberTest(null, "SOLIDWORKS wouldn't insert it as a structural member");
+            }
+
+            return Measure(model) is { } measured
+                ? new CadMemberTest(measured.VolumeMm3, null)
+                : new CadMemberTest(null, "the structural member made no solid body");
+        }
+        finally
+        {
+            app.CloseDoc(model.GetTitle());
+        }
+    }
+
     /// <summary>Joins segment ends that sit on the same point so the profile is one closed loop.</summary>
     private static void MergeCoincidentEnds(ModelDoc2 model, SketchSegment[] segments)
     {
@@ -644,17 +823,18 @@ public sealed class SolidWorksAdapter : ICadAdapter
             }
         }
 
+        // Read each position once: a COM call per comparison is slow on many-cornered profiles.
+        var at = ends.Select(e => (e.Point.X, e.Point.Y)).ToArray();
         for (var a = 0; a < ends.Count; a++)
         {
             for (var b = a + 1; b < ends.Count; b++)
             {
-                var (segA, p) = ends[a];
-                var (segB, q) = ends[b];
-                if (segA != segB && Math.Abs(p.X - q.X) < PointMatchMetres && Math.Abs(p.Y - q.Y) < PointMatchMetres)
+                if (ends[a].Segment != ends[b].Segment && Math.Abs(at[a].X - at[b].X) < PointMatchMetres
+                    && Math.Abs(at[a].Y - at[b].Y) < PointMatchMetres)
                 {
                     model.ClearSelection2(true);
-                    p.Select4(false, null);
-                    q.Select4(true, null);
+                    ends[a].Point.Select4(false, null);
+                    ends[b].Point.Select4(true, null);
                     model.SketchAddConstraints("sgMERGEPOINTS");
                 }
             }
@@ -985,6 +1165,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
         }
     }
 
+    private const string ProfileRecipeSketch = Core.Profiles.ProfileRecipe.SketchName;
     private const string MaterialLibrary = "SOLIDWORKS Materials";
     private const int CosmeticEndBlind = 0; // InsertCosmeticThread3 end type: 0 = blind (as in the macro)
 

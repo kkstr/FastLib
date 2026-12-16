@@ -10,6 +10,7 @@ import {
   type ThreadMode,
 } from './api'
 import { BatchPanel } from './BatchPanel'
+import type { Batch } from './batch'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { SavePanel } from './SavePanel'
@@ -34,7 +35,7 @@ const optionsFor = (type: FastenerType) => [
 ]
 
 /** Screws, bolts, nuts and washers. Every list and value comes from the server (core). */
-export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: (b: Busy) => void }) {
+export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: (b: Busy) => void; batch: Batch }) {
   const [types, setTypes] = useState<FastenerType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<FastenerRequest>({
@@ -336,7 +337,14 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
             {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
           </p>
           {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
-          <SavePanel documentTitle={result.document} fileName={result.fileName} />
+          <SavePanel
+            key={result.document}
+            label="Save to folder"
+            placeholder="C:\Fasteners"
+            remembered="outputFolder"
+            fileName={result.fileName}
+            save={(folder, overwrite) => api.save(result.document, folder, result.fileName, overwrite)}
+          />
           <CheckTable checks={result.checks} />
           <details>
             <summary>Feature tree</summary>
@@ -345,7 +353,7 @@ export function FastenerPanel(props: { connected: boolean; busy: Busy; setBusy: 
         </div>
       )}
 
-      <BatchPanel type={type} request={request} connected={props.connected} busy={props.busy} setBusy={props.setBusy} />
+      <BatchPanel type={type} request={request} connected={props.connected} busy={props.busy} batch={props.batch} />
     </section>
   )
 }

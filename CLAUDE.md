@@ -53,7 +53,8 @@ Browser (React + TypeScript + three.js)  <--HTTP/JSON on localhost-->  FastenerS
    recipe builder per family, SOLIDWORKS adapter operations. Order: hex screw/bolt -> nuts -> washers
    -> socket head / button / countersunk -> set screws -> nyloc -> pins.
 4. **Batch** (library generation with progress, skip/replace existing, PDM read-only handling).
-5. **Bearings** (from `BearingGenerator.bas`), then **weldment profiles** (`ProfileGenerator.bas`).
+5. **Weldment profiles** (`ProfileGenerator.bas`), then **bearings** (`BearingGenerator.bas`).
+   Order swapped by the owner (2026-12-16): bearings need more work from the owner first.
 6. **Second CAD adapter** (Inventor is the cheapest next one).
 
 ## Conventions
@@ -147,7 +148,15 @@ reference/vba/                     original macros = the spec (read-only)
   6 s per cosmetic socket screw, 8.5 s per modelled-thread screw on the dev machine.
 - New parts are titled with the macro's file name (`FileStem`) while still unsaved; a repeat gets " (2)".
   Test cylinders keep "PartN".
-- Next: stage 5 (bearings, then weldment profiles).
+- **Stage 5, weldment profiles: built and API-verified 2026-12-16**, not yet checked by the owner. All 88
+  types / 1446 sizes, custom dimensions, grades, section properties, cross-section preview, save as
+  `.SLDLFP` to `<folder>\<standard>\<type>\`, structural member test, batch (type / standard / everything).
+  Every shape was built, saved and inserted as a structural member (volume = area x 100 mm).
+  Core: `Profiles/`; the catalogue is `Profiles/catalogue.txt`, extracted from the macro (a test keeps them
+  identical, so size changes are made in both). App: `ProfileApi`. Web: `ProfilePanel`.
+  **Not ported** (ask the owner if wanted): CSV import/export of own sizes, and the experimental
+  "one file per type with configurations" option.
+- **Bearings are on hold** until the owner says (unbuilt groundwork is on local branch `stage-5-bearings`).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

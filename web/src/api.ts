@@ -70,7 +70,53 @@ export type PreviewMesh = { positions: number[]; indices: number[]; approximate:
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
-export type UserSettings = { outputFolder: string | null; batchFolder: string | null }
+export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null }
+
+export type ProfileType = { key: string; region: string; label: string; standard: string; unit: 'mm' | 'in'; sizes: string[] }
+
+export type ProfileRequest = {
+  typeKey: string
+  size: string
+  grade?: string
+  dimensions?: Record<string, number>
+  fileName?: string
+}
+
+export type PlanePoint = { x: number; y: number }
+export type ProfilePreviewLoop = { points: PlanePoint[]; construction: boolean }
+
+export type ProfileEvaluation = {
+  isValid: boolean
+  problems: string[]
+  typeKey: string
+  size: string
+  unit: string
+  grade: string
+  grades: string[]
+  dimensions: { key: string; label: string; value: number; standardValue: number }[]
+  isCustom: boolean
+  standard: string
+  description: string
+  fileStem: string
+  defaultFileStem: string
+  regionFolder: string
+  typeFolder: string
+  areaMm2: number
+  massPerMetreKg: number | null
+  properties: { name: string; value: string }[]
+  previewLoops: ProfilePreviewLoop[]
+  piercePoints: PlanePoint[]
+}
+
+export type ProfileBuildResult = BuildResult & { fileName: string; subFolder: string; featureTree: string[] }
+export type ProfileSaveResult = SaveResult & { test: CheckResult | null }
+
+export type ProfileBatchRequest = {
+  typeKey: string
+  scope: 'Type' | 'Region' | 'All'
+  grade?: string
+  testMembers: boolean
+}
 
 export type BatchRequest = {
   template: FastenerRequest
@@ -147,6 +193,15 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/batch/start', post({ batch, folder, replaceExisting })),
   batchProgress: () => call<{ progress: BatchProgress | null }>('/api/batch'),
   batchCancel: () => call<{ progress: BatchProgress | null }>('/api/batch/cancel', post()),
+  profileTypes: () => call<ProfileType[]>('/api/profiles/types'),
+  evaluateProfile: (request: ProfileRequest) => call<ProfileEvaluation>('/api/profiles/evaluate', post(request)),
+  buildProfile: (request: ProfileRequest) => call<ProfileBuildResult>('/api/profiles/build', post(request)),
+  saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean) =>
+    call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test })),
+  profileBatchPlan: (batch: ProfileBatchRequest, folder: string) =>
+    call<BatchPlan>('/api/profiles/batch/plan', post({ batch, folder })),
+  profileBatchStart: (batch: ProfileBatchRequest, folder: string, replaceExisting: boolean) =>
+    call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
   save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean) =>
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite })),
 }

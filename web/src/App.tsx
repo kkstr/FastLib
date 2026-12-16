@@ -1,15 +1,33 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, type BuildResult, type CadStatus } from './api'
+import { useBatch } from './batch'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
+import { ProfilePanel } from './ProfilePanel'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+type Tab = 'fasteners' | 'profiles'
+const TABS: [Tab, string][] = [
+  ['fasteners', 'Fasteners'],
+  ['profiles', 'Weldment profiles'],
+]
 
 export default function App() {
   const [status, setStatus] = useState<CadStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
+  const batch = useBatch(busy, setBusy)
+  const [tab, setTab] = useState<Tab>(() => (location.hash === '#profiles' ? 'profiles' : 'fasteners'))
+  // A tab is loaded when first opened and then kept, so switching doesn't lose what was chosen.
+  const [opened, setOpened] = useState<Tab[]>([tab])
+
+  const show = (next: Tab) => {
+    setTab(next)
+    setOpened((tabs) => (tabs.includes(next) ? tabs : [...tabs, next]))
+    location.hash = next
+  }
 
   // Poll the CAD status (SOLIDWORKS can be started or closed outside this app).
   useEffect(() => {
@@ -67,7 +85,24 @@ export default function App() {
         )}
       </section>
 
-      <FastenerPanel connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} />
+      <nav className="tabs" aria-label="What to build">
+        {TABS.map(([id, label]) => (
+          <button key={id} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => show(id)}>
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {opened.includes('fasteners') && (
+        <div hidden={tab !== 'fasteners'}>
+          <FastenerPanel connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} batch={batch} />
+        </div>
+      )}
+      {opened.includes('profiles') && (
+        <div hidden={tab !== 'profiles'}>
+          <ProfilePanel connected={status?.isConnected ?? false} busy={busy} setBusy={setBusy} batch={batch} />
+        </div>
+      )}
 
       <details className="diagnostics">
         <summary>Diagnostics</summary>

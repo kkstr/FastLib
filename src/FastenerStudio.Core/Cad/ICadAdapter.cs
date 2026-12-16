@@ -38,6 +38,10 @@ public interface ICadAdapter
     /// nothing for any other document.</summary>
     void Close(string documentTitle);
 
+    /// <summary>Inserts a saved weldment profile as a structural member on a 100 mm line in a scratch part,
+    /// measures it and closes the part again without saving.</summary>
+    CadMemberTest TestWeldmentProfile(string path);
+
     /// <summary>Triangle mesh of a document this adapter built, in mm (the "exact preview").</summary>
     PreviewMesh GetMesh(string documentTitle);
 }
@@ -69,7 +73,11 @@ public sealed record CadConnectionInfo(bool IsConnected, string Product, string?
 /// <param name="Warnings">Things that did not stop the build but should be reported.</param>
 /// <param name="FeatureTree">The part's features after the build ("Name (type)"), so a build can be
 /// checked without looking at the CAD system.</param>
-public sealed record CadBuildResult(string DocumentTitle, MeasuredGeometry? Measured, IReadOnlyList<string> Warnings, IReadOnlyList<string> FeatureTree);
+public sealed record CadBuildResult(string DocumentTitle, MeasuredGeometry? Measured, IReadOnlyList<string> Warnings, IReadOnlyList<string> FeatureTree)
+{
+    /// <summary>For a sketch-only part: the profile sketch as measured.</summary>
+    public MeasuredSketch? Sketch { get; init; }
+}
 
 /// <summary>A CAD operation failed. <see cref="Step"/> says where, for the error message.</summary>
 public sealed class CadException : Exception

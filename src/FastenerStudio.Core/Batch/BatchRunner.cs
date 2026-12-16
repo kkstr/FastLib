@@ -1,5 +1,4 @@
 using FastenerStudio.Core.Cad;
-using FastenerStudio.Core.Fasteners;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.Core.Batch;
@@ -42,7 +41,7 @@ public static class BatchRunner
     {
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(item);
-        return Path.Combine(folder, item.Evaluation.FileStem + ".SLDPRT");
+        return Path.Combine(folder, item.SubFolder, item.FileName);
     }
 
     /// <summary>Call on the CAD thread.</summary>
@@ -50,9 +49,8 @@ public static class BatchRunner
     {
         ArgumentNullException.ThrowIfNull(cad);
         ArgumentNullException.ThrowIfNull(item);
-        var evaluation = item.Evaluation;
         var path = PathFor(folder, item);
-        var exists = evaluation.FileStem.Length > 0 && File.Exists(path);
+        var exists = item.FileName.Length > 0 && File.Exists(path);
 
         BatchItemResult Result(BatchOutcome outcome, string message = "", IReadOnlyList<string>? warnings = null) =>
             new(item.Label, outcome, message, warnings);
@@ -62,12 +60,11 @@ public static class BatchRunner
             return Result(BatchOutcome.SkippedExists);
         }
 
-        if (!evaluation.IsValid)
+        if (!item.IsValid)
         {
-            return Result(BatchOutcome.Invalid, string.Join(" ", evaluation.Problems));
+            return Result(BatchOutcome.Invalid, string.Join(" ", item.Problems));
         }
 
-        string? document = null;
         try
         {
             if (exists)
@@ -83,33 +80,70 @@ public static class BatchRunner
                 }
             }
 
-            var recipe = FastenerCatalog.BuildRecipe(evaluation);
-            var built = cad.Build(recipe);
-            document = built.DocumentTitle;
-            if (GeometryProblem(recipe, built) is { } problem)
+            var recipe = item.CreateRecipe();
+            var result = BuildAndSave(cad, recipe, path, replaceExisting, exists, Result);
+
+            // Only once the new file is saved and closed
+            if (item.TestMember && recipe.ExpectedSketch is { } sketch &&
+                result.Outcome is BatchOutcome.Created or BatchOutcome.Replaced)
             {
-                return Result(BatchOutcome.Failed, problem, built.Warnings);
+                var check = cad.TestWeldmentProfile(path).Check(sketch);
+                if (!check.Pass)
+                {
+                    return result with
+                    {
+                        Outcome = BatchOutcome.Failed,
+                        Message = $"Saved, but failed the structural member test (expected {check.Expected}, got {check.Actual}).",
+                    };
+                }
             }
 
-            var saved = cad.Save(document, path, replaceExisting);
-            document = saved.DocumentTitle ?? document;
-            return saved.Status switch
-            {
-                CadSaveStatus.Saved => Result(exists ? BatchOutcome.Replaced : BatchOutcome.Created, warnings: built.Warnings),
-                CadSaveStatus.Exists => Result(BatchOutcome.SkippedExists, warnings: built.Warnings),
-                CadSaveStatus.ReadOnly => Result(BatchOutcome.ReadOnly, saved.Message, built.Warnings),
-                _ => Result(BatchOutcome.Failed, saved.Message, built.Warnings),
-            };
+            return result;
         }
         catch (CadException ex)
         {
-            document ??= ex.DocumentTitle;
             var message = ex.Step.Length > 0 ? $"{ex.Step}: {ex.Message}" : ex.Message;
             return Result(BatchOutcome.Failed, message) with { ConnectionLost = !cad.GetStatus().IsConnected };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return Result(BatchOutcome.Failed, ex.Message);
+        }
+    }
+
+    /// <summary>Builds one document and closes it again, whatever happens.</summary>
+    private static BatchItemResult BuildAndSave(ICadAdapter cad, PartRecipe recipe, string path, bool replaceExisting,
+        bool exists, Func<BatchOutcome, string, IReadOnlyList<string>?, BatchItemResult> result)
+    {
+        string? document = null;
+        try
+        {
+            var built = cad.Build(recipe);
+            document = built.DocumentTitle;
+            if (GeometryProblem(recipe, built) is { } problem)
+            {
+                return result(BatchOutcome.Failed, problem, built.Warnings);
+            }
+
+            if (Path.GetDirectoryName(path) is { Length: > 0 } target)
+            {
+                Directory.CreateDirectory(target);
+            }
+
+            var saved = cad.Save(document, path, replaceExisting);
+            document = saved.DocumentTitle ?? document;
+            return saved.Status switch
+            {
+                CadSaveStatus.Saved => result(exists ? BatchOutcome.Replaced : BatchOutcome.Created, "", built.Warnings),
+                CadSaveStatus.Exists => result(BatchOutcome.SkippedExists, "", built.Warnings),
+                CadSaveStatus.ReadOnly => result(BatchOutcome.ReadOnly, saved.Message, built.Warnings),
+                _ => result(BatchOutcome.Failed, saved.Message, built.Warnings),
+            };
+        }
+        catch (CadException ex)
+        {
+            document ??= ex.DocumentTitle;
+            throw;
         }
         finally
         {
@@ -122,18 +156,30 @@ public static class BatchRunner
 
     private static string? GeometryProblem(PartRecipe recipe, CadBuildResult built)
     {
-        if (recipe.Expected is null)
+        IReadOnlyList<CheckResult> checks;
+        if (recipe.ExpectedSketch is { } sketch)
+        {
+            if (built.Sketch is null)
+            {
+                return "The part has no profile sketch. Not saved.";
+            }
+
+            checks = GeometryCheck.Compare(sketch, built.Sketch);
+        }
+        else if (recipe.Expected is null)
         {
             return null;
         }
-
-        if (built.Measured is null)
+        else if (built.Measured is null)
         {
             return "The part has no solid body. Not saved.";
         }
+        else
+        {
+            checks = GeometryCheck.Compare(recipe.Expected, built.Measured);
+        }
 
-        var wrong = GeometryCheck.Compare(recipe.Expected, built.Measured).Where(c => !c.Pass)
-            .Select(c => $"{c.Name} expected {c.Expected}, got {c.Actual}").ToList();
+        var wrong = checks.Where(c => !c.Pass).Select(c => $"{c.Name} expected {c.Expected}, got {c.Actual}").ToList();
         return wrong.Count == 0 ? null : $"Geometry check failed ({string.Join("; ", wrong)}). Not saved.";
     }
 

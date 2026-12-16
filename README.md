@@ -18,7 +18,9 @@ It replaces three working SOLIDWORKS VBA macros:
   expected geometry, with a 3D preview and explicit saving.
 - **Batch:** generate a library of one fastener type (size range, standard lengths, optional fine pitches,
   skip or replace existing, read-only files left alone).
-- **Next:** bearings, then weldment profiles. See the build stages in [CLAUDE.md](CLAUDE.md).
+- **Weldment profiles:** the whole catalogue (88 types, 1446 sizes) with cross-section preview, custom
+  dimensions, save as `.SLDLFP` into standard / type folders, structural member test and batch.
+- **Next:** bearings. See the build stages in [CLAUDE.md](CLAUDE.md).
 
 ## Running it
 
