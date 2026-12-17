@@ -122,6 +122,11 @@ iterations. They are the spec. This file records what they do and the lessons th
   2026-12-17). The adapter names it "Default" and gives it **only the circular edge on the seating face**,
   as the owner's working parts have it: dropped on a hole edge that gives concentric + coincident (peg in
   hole). A part without such an edge (a pin) gets its cylinder. Parts saved before this need building again.
+- **`InsertMateReference2` ticks "Create mates only when names match"** (SOLIDWORKS 2026; the owner found it
+  ticked), and there is no argument, property or user setting for that box. Such a reference mates to
+  nothing on a plate. SOLIDWORKS' own command leaves it unticked, so the adapter preselects the edge and
+  runs `swCommands_MateReference` then `swCommands_PmOK` (about 2 s a part, no pauses needed). The new part
+  must be the active document, with screen updates back on. A ticked box doesn't carry over to the next one.
 - **A modelled thread up to the head destroys that edge** (the M10 x 40 ISO 4017 was left with a cylinder
   and a face). The recipe puts a 0.1 mm "Mate Step" back under the head, 0.01 mm proud of the shank: at
   exactly the shank radius the thread's surface (about 0.001 mm proud) still left the circle broken.
