@@ -173,7 +173,7 @@ export default function App() {
             {busy === 'connect' && ` Starting ${cad.name} can take a minute.`}
           </span>
           <span className="spacer" />
-          <span>{busy === 'build' ? 'Building…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
+          <span>{busy === 'build' ? 'Building…' : busy === 'scan' ? 'Scanning the assembly…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
           <span>{look === 'solidworks' ? 'MMGS' : 'mm'}</span>
         </footer>
       </div>

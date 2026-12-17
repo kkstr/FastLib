@@ -24,6 +24,13 @@ public interface ICadAdapter
     /// <summary>Can cut a real helical thread; otherwise a modelled thread is built as a cosmetic one.</summary>
     bool SupportsModelledThreads => true;
 
+    /// <summary>Can read the components of an open assembly (<see cref="ScanAssembly"/>).</summary>
+    bool SupportsAssemblyScan => false;
+
+    /// <summary>Describes the components of the assembly in front, changing nothing.</summary>
+    /// <exception cref="CadException">No assembly is in front, or this CAD system can't be read.</exception>
+    AssemblyScan ScanAssembly() => throw new CadException("scan assembly", $"Scanning an assembly isn't available for {Name} yet.");
+
     /// <summary>The CAD system's logo as a PNG, shown on the drawing to say which system it is for; null when
     /// there is none. Read from the local install. Safe to call from any thread.</summary>
     byte[]? Logo() => null;

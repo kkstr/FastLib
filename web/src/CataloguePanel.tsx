@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, type BearingBuildResult, type CatalogueDetail, type CatalogueItem, type CatalogueMatches, type CatalogueModel, type CatalogueQuery, type CatalogueSort, type CatalogueState } from './api'
+import { api, type BearingBuildResult, type CatalogueDetail, type CatalogueItem, type CatalogueMatches, type CatalogueModel, type CatalogueQuery, type CatalogueSort, type CatalogueState, type FoundBearing, type IdentifiedBearings } from './api'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { DrawingView } from './DrawingView'
+import { useCad } from './cad'
 import { useForCad } from './forCad'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
+import { ScanResults } from './ScanResults'
+import { skfPage } from './skf'
 import { FeatureTree, Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -59,9 +62,6 @@ const query = (f: Filters): CatalogueQuery => ({
   popularOnly: f.popularOnly,
 })
 
-/** SKF's own page for a bearing. */
-const skfPage = (designation: string) => `https://www.skf.com/group/productinfo/productid-${encodeURIComponent(designation)}`
-
 // The catalogue writes decimals with a comma; the page uses a point, as the list does
 const printed = (value: string) => value.replace(/(\d),(\d)/g, '$1.$2')
 
@@ -85,7 +85,10 @@ export function CataloguePanel(props: {
   const [matches, setMatches] = useState<CatalogueMatches | null>(null)
   const [detail, setDetail] = useState<CatalogueDetail | null>(null)
   const [model, setModel] = useState<CatalogueModel | null>(null)
-  const [drawing, setDrawing] = useState(false) // the graphics area shows the list, or the chosen bearing's drawing
+  const [view, setView] = useState<'list' | 'drawing' | 'scan'>('list') // what the graphics area shows
+  const drawing = view === 'drawing'
+  const cad = useCad()
+  const [scan, setScan] = useForCad<IdentifiedBearings>()
   const [result, setResult] = useForCad<BearingBuildResult>()
   const [buildError, setBuildError] = useForCad<string>()
   const chosenRef = useRef('')
@@ -129,7 +132,8 @@ export function CataloguePanel(props: {
       setCatalogue(await api.readCatalogue(pdf))
       setDetail(null)
       setModel(null)
-      setDrawing(false)
+      setView('list')
+      setScan(null)
     } catch (e) {
       setError(message(e))
     } finally {
@@ -156,6 +160,27 @@ export function CataloguePanel(props: {
       },
       () => {}, // no bore, outside diameter and width to build from
     )
+  }
+
+  const scanAssembly = async () => {
+    setError(null)
+    props.setBusy('scan')
+    try {
+      setScan(await api.scanAssembly())
+      setView('scan')
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      props.setBusy(null)
+    }
+  }
+
+  const listSize = (found: FoundBearing) => {
+    const s = found.size!
+    const around = (v: number) => ({ min: String(Math.round((v - 0.05) * 1000) / 1000), max: String(Math.round((v + 0.05) * 1000) / 1000) })
+    const [d, outside, width] = [around(s.bore), around(s.outside), around(s.width)]
+    update({ ...EMPTY, boreMin: d.min, boreMax: d.max, outsideMin: outside.min, outsideMax: outside.max, widthMin: width.min, widthMax: width.max })
+    setView('list')
   }
 
   const build = async () => {
@@ -328,9 +353,19 @@ export function CataloguePanel(props: {
             }}
           />
         </RibbonGroup>
+        <RibbonGroup label="Assembly">
+          <RibbonButton
+            icon="ASSEMBLIES_FASTENER_STACK"
+            label={props.busy === 'scan' ? 'Scanning…' : 'Scan'}
+            title={cad.assemblyScan ? 'Find the bearings in the assembly open in ' + cad.name : `Scanning isn’t available for ${cad.name} yet`}
+            pressed={view === 'scan'}
+            disabled={!loaded || !cad.assemblyScan || !props.connected || props.busy !== null}
+            onClick={() => void scanAssembly()}
+          />
+        </RibbonGroup>
         <RibbonGroup label="Create">
-          <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list" pressed={!drawing} onClick={() => setDrawing(false)} />
-          <RibbonButton icon="DIMENSIONS_HORIZ" label="Drawing" title="Show the chosen bearing’s drawing" pressed={drawing} disabled={model === null} onClick={() => setDrawing(true)} />
+          <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list" pressed={view === 'list'} onClick={() => setView('list')} />
+          <RibbonButton icon="DIMENSIONS_HORIZ" label="Drawing" title="Show the chosen bearing’s drawing" pressed={drawing} disabled={model === null} onClick={() => setView('drawing')} />
           <RibbonButton
             icon="FEATURES_EXTRUDE_BOSS"
             label={props.busy === 'build' ? 'Building…' : 'Build Part'}
@@ -345,7 +380,9 @@ export function CataloguePanel(props: {
       {drawing && model && <DrawingView sheet={model.sheet} />}
       {result && <FeatureTree name={result.document} features={result.featureTree} />}
       <div className="results" hidden={drawing && model !== null}>
-        {!loaded ? (
+        {view === 'scan' && scan ? (
+          <ScanResults scan={scan} chosen={detail?.bearing} select={select} listSize={listSize} />
+        ) : !loaded ? (
           <p className="sheet-empty">{catalogue === null ? 'Loading…' : 'No catalogue read yet.'}</p>
         ) : (
           <>

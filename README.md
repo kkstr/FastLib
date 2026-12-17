@@ -54,6 +54,12 @@ bearings, cam rollers and followers, needle bearings, roller thrust bearings and
 shapes. Balls, rollers and cages are not modelled. A few hundred (combined needle bearings, double row
 tapered and some others) are built as their boundary ring only. The page says what each model leaves out or had to estimate.
 
+**Finding the bearings in an assembly:** with the assembly open in SOLIDWORKS, press **Scan** on the SKF page.
+It reads each component without changing anything and lists the bearings, how many there are and a link to
+each on skf.com. A part built by this program is known by its properties; another by a designation in its file
+name, checked against its measured size. Failing that, anything round with a bearing's exact bore, outside
+diameter and width is listed as possible, for you to check.
+
 What is read stays on your computer (`%APPDATA%\FastenerStudio\bearings\skf-catalogue.json`): neither the
 catalogue nor its figures are part of the program or this repository.
 

@@ -18,7 +18,7 @@ namespace FastenerStudio.Cad.SolidWorks;
 /// found by feature order, sketches use AddToDB with coincident ends merged explicitly, nothing is
 /// selected by screen coordinates, and nothing is saved automatically.
 /// </summary>
-public sealed class SolidWorksAdapter : ICadAdapter
+public sealed partial class SolidWorksAdapter : ICadAdapter
 {
     private readonly SolidWorksIcons _art = new();
 

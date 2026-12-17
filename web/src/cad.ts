@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { CadSystem } from './api'
 
 /** What the page starts with, until the program says which CAD systems it has. */
-export const SOLIDWORKS: CadSystem = { id: 'solidworks', name: 'SOLIDWORKS', partExtension: '.SLDPRT', profiles: true, modelledThreads: true }
+export const SOLIDWORKS: CadSystem = { id: 'solidworks', name: 'SOLIDWORKS', partExtension: '.SLDPRT', profiles: true, modelledThreads: true, assemblyScan: true }
 
 /** What the page is dressed as. NX is a look only: it has no adapter, so its parts are built in SOLIDWORKS. */
 export type Look = 'solidworks' | 'inventor' | 'nx'
