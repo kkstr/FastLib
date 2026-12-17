@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   api,
   type FastenerBuildResult,
@@ -18,6 +18,7 @@ import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
+import type { TypeChooser } from './typeChooser'
 import { DesignChecker, Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -54,7 +55,7 @@ const DEFAULTS: FastenerRequest = {
   washerFace: false,
 }
 
-/** One tab's screws, nuts, washers or pins. Every list and value comes from the server (core). */
+/** One page's screws, nuts, washers or pins. Every list and value comes from the server (core). */
 export function FastenerPanel(props: {
   active: boolean
   /** Which of the core's type groups this tab offers, and the type it starts on. */
@@ -65,6 +66,9 @@ export function FastenerPanel(props: {
   busy: Busy
   setBusy: (b: Busy) => void
   batch: Batch
+  ref?: Ref<TypeChooser>
+  /** Buttons for the ribbon before this page's types. */
+  ribbonStart?: ReactNode
 }) {
   const cad = useCad()
   const start: FastenerRequest = { ...DEFAULTS, typeId: props.startType, size: props.startSize }
@@ -123,6 +127,7 @@ export function FastenerPanel(props: {
     const size = !next || next.sizes.includes(request.size) ? request.size : next.sizes.includes(other) ? other : next.sizes[0]
     update({ typeId, size, grade: undefined, length: undefined, pitch: undefined, dimensions: undefined })
   }
+  useImperativeHandle(props.ref, () => ({ choose: changeType }))
 
   const setDimension = (key: string, text: string) => {
     const dims = { ...request.dimensions }
@@ -302,6 +307,7 @@ export function FastenerPanel(props: {
   return (
     <Workspace panel={panel} panelRef={panelRef}>
       <Ribbon active={props.active}>
+        {props.ribbonStart}
         {props.groups.map((group) => {
           const offered = types.filter((t) => t.group === group)
           return (

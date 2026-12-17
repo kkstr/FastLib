@@ -13,6 +13,9 @@ public sealed record TitleBlock(string Title, string Number, string Material, st
 /// <summary>A view before it is placed: draws itself about its own origin, at whatever scale it is given.</summary>
 internal sealed record ViewPlan(Action<View> Draw);
 
+/// <summary>A table beside the views: each row a name and its value (empty for a line of words).</summary>
+internal sealed record SheetTable(string Heading, string Unit, IReadOnlyList<(string Label, string Value)> Rows);
+
 /// <summary>
 /// The owner's A3 drawing template (AS 1100): border with zone references, the number / projection block top
 /// left and the title block along the bottom. Positions are millimetres, measured off the template.
@@ -20,6 +23,9 @@ internal sealed record ViewPlan(Action<View> Draw);
 /// </summary>
 internal static class SheetLayout
 {
+    // Every drawing made here is a first issue
+    private const string Revision = "0";
+
     private static readonly (double Value, string Label)[] Scales =
     [
         (20, "20:1"), (10, "10:1"), (5, "5:1"), (2, "2:1"), (1, "1:1"), (0.5, "1:2"), (0.2, "1:5"),
@@ -39,16 +45,18 @@ internal static class SheetLayout
     private const double AreaHeight = 190;
     public const double AreaWidth = 396;
 
-    // Notes go under the views, left of the logo box and over the title: two columns, so the views lose nothing
-    private const double NotesTop = 223.5;
-    private const double NoteStep = 3.7;
-    private const int NotesPerColumn = 7;
-    private const double NoteColumn = 139;
+    // Tables stand at the right of the sheet, over the box for the logo; the views keep left of them
+    private const double TableX = 326;
+    private const double TableWidth = 80;
+    private const double TableTop = 14;
+    private const double TableBottom = 220;
+    private const double TableRow = 6.5;
+    public const double AreaBesideTables = TableX - 16;
 
     /// <summary>Views are laid left to right on a shared centre line (third angle: the view from the left goes
     /// on the left), at the largest standard scale that fits.</summary>
     public static DrawingSheet Compose(
-        TitleBlock title, IReadOnlyList<ViewPlan> views, double areaWidth = AreaWidth, IReadOnlyList<string>? notes = null)
+        TitleBlock title, IReadOnlyList<ViewPlan> views, double areaWidth = AreaWidth)
     {
 
         // Each scale is tried by drawing the views aside and measuring them, dimensions and all
@@ -85,23 +93,50 @@ internal static class SheetLayout
         Border(sheet);
         Header(sheet, title);
         Title(sheet, title, label);
-        if (notes is not null)
-        {
-            Notes(sheet, notes);
-        }
-
         return new DrawingSheet(SheetBuilder.Width, SheetBuilder.Height, label, sheet.Paths, sheet.Texts, LogoBox);
     }
 
-    private static void Notes(SheetBuilder sheet, IReadOnlyList<string> notes)
+    /// <summary>The tables down the right of a sheet composed <see cref="AreaBesideTables"/> wide: a heading and its
+    /// unit, then a line for each name and value. Rows close up when there are many.</summary>
+    public static DrawingSheet WithTables(DrawingSheet sheet, IReadOnlyList<SheetTable> tables)
     {
-        sheet.Text(13, NotesTop, "NOTES", 3.2, "start", bold: true);
-        for (var i = 0; i < Math.Min(notes.Count, 2 * NotesPerColumn); i++)
+        var lines = tables.Sum(t => t.Rows.Count + 1);
+        var room = TableBottom - TableTop;
+        var gap = lines * TableRow > room - (6 * (tables.Count - 1)) ? 3.0 : 6.0;
+        var row = Math.Min(TableRow, (room - (gap * (tables.Count - 1))) / lines);
+        var (size, baseline) = (3.4 * row / TableRow, 4.6 * row / TableRow);
+
+        var drawn = new SheetBuilder();
+        var y = TableTop;
+        foreach (var table in tables)
         {
-            var x = 13 + (NoteColumn * (i / NotesPerColumn));
-            var y = NotesTop + 4.2 + (NoteStep * (i % NotesPerColumn));
-            sheet.Fit(x, y, notes[i], 2.6, NoteColumn - 3);
+            var height = (table.Rows.Count + 1) * row;
+            drawn.Rectangle(LineStyle.Frame, TableX, y, TableWidth, height);
+            var unit = table.Unit.Length > 0;
+            drawn.Fit(TableX + 2, y + baseline, table.Heading, size * 0.94, TableWidth - (unit ? 14 : 4), bold: true);
+            if (unit)
+            {
+                drawn.Text(TableX + TableWidth - 2, y + baseline, table.Unit, size * 0.94, "end", bold: true);
+            }
+
+            for (var i = 0; i < table.Rows.Count; i++)
+            {
+                var (label, value) = table.Rows[i];
+                var top = y + ((i + 1) * row);
+                drawn.Line(LineStyle.Dimension, TableX, top, TableX + TableWidth, top);
+                // The value takes the room it needs, the name the rest
+                var taken = value.Length > 0 ? Math.Min(34, SheetBuilder.TextWidth(value, size) + 4) : 0;
+                drawn.Fit(TableX + 2, top + baseline, label, size, TableWidth - 4 - taken);
+                if (value.Length > 0)
+                {
+                    drawn.Fit(TableX + TableWidth - 2, top + baseline, value, size, 32, anchor: "end");
+                }
+            }
+
+            y += height + gap;
         }
+
+        return sheet with { Paths = [.. sheet.Paths, .. drawn.Paths], Texts = [.. sheet.Texts, .. drawn.Texts] };
     }
 
     private static void Border(SheetBuilder sheet)
@@ -157,6 +192,7 @@ internal static class SheetLayout
         sheet.Text(11.2, 15, "DRAWING/PART NUMBER", 3.8, "start");
         sheet.Fit(42.2, 22.6, title.Number, 4, 62, bold: true, anchor: "middle");
         sheet.Text(75.4, 14.6, "REV No.", 3.6, "start");
+        sheet.Text(83.15, 22.6, Revision, 4, "middle", bold: true);
         ThirdAngle(sheet);
         sheet.Text(125.6, 14.4, "DO NOT SCALE", 3.6, "start");
         sheet.Text(125.6, 18.8, "REMOVE SHARP EDGES", 3.6, "start");
@@ -243,5 +279,6 @@ internal static class SheetLayout
         Words(353.7, 275, "DRAWING/PART NUMBER", 3.6, "middle");
         sheet.Fit(353.7, 283.5, title.Number, 4.6, 72, bold: true, anchor: "middle");
         Words(400.85, 275, "REV No.", 3.6, "middle");
+        sheet.Text(400.85, 283.5, Revision, 4.6, "middle", bold: true);
     }
 }

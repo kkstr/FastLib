@@ -4,6 +4,7 @@ import type { Batch } from './batch'
 import { useCad } from './cad'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
+import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -14,18 +15,11 @@ export function MiscBatchPanel(props: { type: MiscType; request: MiscRequest; co
   const { progress, setProgress, running } = props.batch
   const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
-  const [folder, setFolder] = useState('')
+  const [folder, setFolder] = useRememberedFolder('batchFolder')
   const [range, setRange] = useState<{ typeId: string; from: string; to: string } | null>(null)
   const [replace, setReplace] = useState(false)
   const [plan, setPlan] = useState<BatchPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    api.settings().then(
-      (s) => setFolder((f) => f || s.batchFolder || ''),
-      () => {},
-    )
-  }, [])
 
   // Every size of the type until a range is chosen; a new type starts again with all of them
   const sizes = type.sizes.map((s) => s.key)

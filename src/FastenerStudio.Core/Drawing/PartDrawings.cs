@@ -11,6 +11,15 @@ public static class BearingDrawingSheet
     public static DrawingSheet Build(BearingEvaluation evaluation)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
+        if (evaluation.Detailed)
+        {
+            var (detail, model) = BearingDetail.Build(evaluation);
+            // No notes, as on every drawing but a catalogue bearing's: the title says it is representative
+            return CatalogueDrawingSheet.Views(detail, model, new TitleBlock(evaluation.Description, evaluation.FileStem,
+                evaluation.Material, TitleData.NotApplicable, TitleData.NotApplicable,
+                TitleData.Weight(null, model.Recipe.Expected!.VolumeMm3 ?? 0, evaluation.Material)), null);
+        }
+
         var recipe = BearingRecipe.Build(evaluation);
         var envelope = recipe.Operations.OfType<RevolveProfile>().First();
         var (ri, ro, h, r) = (evaluation.Bore / 2, evaluation.Outside / 2, evaluation.Width / 2, evaluation.CornerRadius);

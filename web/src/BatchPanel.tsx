@@ -4,6 +4,7 @@ import type { Batch } from './batch'
 import { useCad } from './cad'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
+import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -21,7 +22,7 @@ export function BatchPanel(props: {
   const { progress, setProgress, running } = props.batch
   const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
-  const [folder, setFolder] = useState('')
+  const [folder, setFolder] = useRememberedFolder('batchFolder')
   const [range, setRange] = useState({ typeId: '', from: '', to: '' })
   const [includeFine, setIncludeFine] = useState(false)
   const [replace, setReplace] = useState(false)
@@ -31,13 +32,6 @@ export function BatchPanel(props: {
   // The size range belongs to the type it was chosen for.
   const { from, to } = range.typeId === type.id ? range : { from: '', to: '' }
   const fine = includeFine && type.fineStandard !== null
-
-  useEffect(() => {
-    api.settings().then(
-      (s) => setFolder((f) => f || s.batchFolder || ''),
-      () => {},
-    )
-  }, [])
 
   const batch = (): BatchRequest => ({ template: request, includeFine: fine, fromSize: from || undefined, toSize: to || undefined })
 

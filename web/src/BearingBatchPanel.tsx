@@ -4,6 +4,7 @@ import type { Batch } from './batch'
 import { useCad } from './cad'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
+import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -20,29 +21,22 @@ export function BearingBatchPanel(props: {
   const { progress, setProgress, running } = props.batch
   const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
-  const [folder, setFolder] = useState('')
+  const [folder, setFolder] = useRememberedFolder('bearingFolder')
   const [whole, setWhole] = useState(false)
   const [replace, setReplace] = useState(false)
   const [plan, setPlan] = useState<BatchPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const { supplier, typeId, series, closure, material } = request
+  const { supplier, typeId, series, closure, material, detailed } = request
 
-  useEffect(() => {
-    api.settings().then(
-      (s) => setFolder((f) => f || s.bearingFolder || ''),
-      () => {},
-    )
-  }, [])
-
-  const batch = (): BearingBatchRequest => ({ supplier, typeId, series: whole ? undefined : series, closure, material })
+  const batch = (): BearingBatchRequest => ({ supplier, typeId, series: whole ? undefined : series, closure, material, detailed })
 
   // What the batch would do, kept up to date while the panel is open
   useEffect(() => {
     if (!open || running) return
     let active = true
     const timer = setTimeout(() => {
-      const wanted = { supplier, typeId, series: whole ? undefined : series, closure, material }
+      const wanted = { supplier, typeId, series: whole ? undefined : series, closure, material, detailed }
       api.bearingBatchPlan(wanted, folder).then(
         (p) => {
           if (active) setPlan(p)
@@ -56,7 +50,7 @@ export function BearingBatchPanel(props: {
       active = false
       clearTimeout(timer)
     }
-  }, [open, running, supplier, typeId, series, closure, material, whole, folder, progress?.done, cad])
+  }, [open, running, supplier, typeId, series, closure, material, detailed, whole, folder, progress?.done, cad])
 
   const existing = plan?.folder ? plan.folder.replaceable + plan.folder.readOnly : 0
   const count = plan?.folder ? plan.folder.new + (replace ? plan.folder.replaceable : 0) : 0
@@ -80,7 +74,7 @@ export function BearingBatchPanel(props: {
     <details className="group batch" open={open || running} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Batch: build a series</summary>
       <div className="group-body">
-        <p className="hint">Standard sizes only, with the seals and material chosen above, saved to one folder.</p>
+        <p className="hint">Standard sizes only, with the seals, material and detail chosen above, saved to one folder.</p>
         <Field icon="CONFIGURATION_TABLE" label="Sizes">
           <select aria-label="Sizes" value={whole ? 'type' : 'series'} disabled={running} onChange={(e) => setWhole(e.target.value === 'type')}>
             <option value="series">Every size of this series</option>

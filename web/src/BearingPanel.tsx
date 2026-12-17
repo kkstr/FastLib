@@ -10,6 +10,7 @@ import type { Batch } from './batch'
 import { BearingBatchPanel } from './BearingBatchPanel'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
+import { useCad } from './cad'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { useForCad } from './forCad'
@@ -44,6 +45,7 @@ export function BearingPanel(props: {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<BearingRequest>(() => defaults(supplier))
   const panelRef = useRef<HTMLElement>(null)
+  const cad = useCad()
   const [result, setResult] = useForCad<BearingBuildResult>()
   const [buildError, setBuildError] = useForCad<string>()
 
@@ -95,7 +97,7 @@ export function BearingPanel(props: {
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
   const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
 
-  const reset = () => update({ ...defaults(supplier), material: undefined })
+  const reset = () => update({ ...defaults(supplier), material: undefined, detailed: undefined })
 
   const panel = (
     <>
@@ -134,6 +136,16 @@ export function BearingPanel(props: {
             onChange={(e) => update({ material: e.target.value || undefined })}
           />
         </Field>
+        <label className="check">
+          <input type="checkbox" checked={request.detailed === true} onChange={(e) => update({ detailed: e.target.checked || undefined })} />
+          Higher detail (balls or rollers, cage, seals)
+        </label>
+        {request.detailed && (
+          <p className="hint">
+            ISO gives only the outside sizes: the inside is representative, not {page.name}’s design.
+            {cad.bearingInternals ? '' : ` In ${cad.name}, only the rings and seals are built for now.`}
+          </p>
+        )}
       </Group>
 
       <Group title="Properties written to the part" closed>

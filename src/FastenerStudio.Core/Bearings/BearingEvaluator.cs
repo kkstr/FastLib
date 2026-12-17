@@ -7,9 +7,11 @@ namespace FastenerStudio.Core.Bearings;
 /// <param name="Series">A <see cref="BearingSeries.Key"/>.</param>
 /// <param name="BoreCode">00 to 20.</param>
 /// <param name="Closure">A <see cref="BearingClosure.Id"/>.</param>
+/// <param name="Detailed">With rings, balls or rollers, cage and seals (<see cref="BearingDetail"/>) in place of
+/// the plain envelope.</param>
 /// <remarks>There are no sizes to choose: a bearing is only made in its ISO boundary dimensions.</remarks>
 public sealed record BearingRequest(string Supplier, string TypeId, string Series, int BoreCode, string Closure = "open",
-    string? Material = null);
+    string? Material = null, bool Detailed = false);
 
 /// <summary>Everything about one bearing: what to show, what to build, what to write into the part.</summary>
 public sealed record BearingEvaluation
@@ -30,6 +32,8 @@ public sealed record BearingEvaluation
     public double Outside { get; init; }
     public double Width { get; init; }
     public double CornerRadius { get; init; }
+    public string Closure { get; init; } = "open";
+    public bool Detailed { get; init; }
     public IReadOnlyDictionary<string, string> Properties { get; init; } = new Dictionary<string, string>();
 }
 
@@ -75,8 +79,8 @@ public static class BearingEvaluator
         // Supplier first: both suppliers call it 6204, and SOLIDWORKS can't open two files of one name.
         var stem = supplier.Name + "_"
             + designation.Replace("NU ", "NU", StringComparison.Ordinal).Replace(" B", "-B", StringComparison.Ordinal)
-            + "_SIMPLE";
-        var description = $"{type.DescriptionName} {designation} {Short(bore)}x{Short(outside)}x{Short(width)} (SIMPLIFIED)";
+            + (request.Detailed ? "_DETAIL" : "_SIMPLE"); // both can be open, and neither saves over the other
+        var description = $"{type.DescriptionName} {designation} {Short(bore)}x{Short(outside)}x{Short(width)} ({(request.Detailed ? "REPRESENTATIVE" : "SIMPLIFIED")})";
         var material = string.IsNullOrWhiteSpace(request.Material) ? DefaultMaterial : request.Material.Trim();
         List<string> deviations = [];
         if (!material.Equals(DefaultMaterial, StringComparison.OrdinalIgnoreCase))
@@ -102,7 +106,7 @@ public static class BearingEvaluator
             properties["Seals"] = closure.Property;
         }
 
-        properties["Model"] = "Simplified envelope";
+        properties["Model"] = request.Detailed ? "Representative detail" : "Simplified envelope";
         properties["PartNo"] = stem;
 
         return new BearingEvaluation
@@ -119,6 +123,8 @@ public static class BearingEvaluator
             Outside = outside,
             Width = width,
             CornerRadius = radius,
+            Closure = closure.Id,
+            Detailed = request.Detailed,
             Properties = properties,
         };
     }

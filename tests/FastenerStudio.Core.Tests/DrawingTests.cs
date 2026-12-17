@@ -222,6 +222,8 @@ public class DrawingTests
                 {
                     var e = BearingEvaluator.Evaluate(new("skf", type.Id, series.Key, size.BoreCode));
                     sheets.Add((e.FileStem, BearingDrawingSheet.Build(e)));
+                    e = BearingEvaluator.Evaluate(new("skf", type.Id, series.Key, size.BoreCode, Detailed: true));
+                    sheets.Add((e.FileStem, BearingDrawingSheet.Build(e)));
                 }
             }
         }
@@ -262,6 +264,19 @@ public class DrawingTests
         Assert.Equal("20:1", small.Scale);
         Assert.Equal("1:1", big.Scale);
         AssertOnSheet(big, "M24 x 200");
+    }
+
+    [Fact]
+    public void BothRevisionBoxesSayRevisionZero()
+    {
+        var sheet = FastenerDrawing.Build(FastenerCatalog.Evaluate(new FastenerRequest("iso4017", "M10") { Length = 40 }));
+
+        foreach (var heading in sheet.Texts.Where(t => t.Text == "REV No."))
+        {
+            Assert.Contains(sheet.Texts, t => t.Text == "0" && t.Y > heading.Y && t.Y - heading.Y < 10 && Math.Abs(t.X - heading.X) < 15);
+        }
+
+        Assert.Equal(2, sheet.Texts.Count(t => t.Text == "REV No."));
     }
 
     [Fact]

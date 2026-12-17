@@ -22,8 +22,8 @@ It replaces three working SOLIDWORKS VBA macros:
 - **Weldment profiles:** the whole catalogue (88 types, 1446 sizes) with cross-section drawing, custom
   dimensions, save as `.SLDLFP` into standard / type folders, structural member test and batch.
 - **Bearings (framework):** SKF and NSK pages for the four bearing types as simplified envelopes, with mate
-  references and batch, in their ISO sizes only. Catalogue figures, balls, rollers, cages and seals come with
-  the bearings built from your SKF catalogue (below).
+  references and batch, in their ISO sizes only, with an option for representative balls, rollers, cages and
+  seals. Catalogue figures come with the SKF catalogue list (below).
 - **Inventor:** fasteners, misc hardware and bearings build as `.ipt` parts.
   Threads are cosmetic there and weldment profiles are SOLIDWORKS only
   ([notes](docs/inventor-porting-notes.md)).
@@ -42,9 +42,9 @@ and run `publish\FastenerStudio.exe`. It opens the page in your default browser.
 
 ## Searching the SKF catalogue
 
-On the SKF page, press **Read the catalogue PDF** and choose your copy of SKF's *Rolling bearings* catalogue.
-It takes about half a minute. You can then filter every bearing in it by style, size, designation and sealing,
-see its table figures, and open its page on skf.com.
+The SKF page lists the bearings of SKF's *Rolling bearings* catalogue, where the program was built with that data
+(below). You can filter them by style, size, designation and sealing, see their table figures, and open their
+pages on skf.com.
 
 Pick a bearing and press **Drawing** or **Build Part**. Ball and roller bearings with two rings of equal width
 (deep groove, angular contact, self-aligning, cylindrical, spherical, toroidal and more) are built with their
@@ -61,8 +61,9 @@ Two **build options**, both off until ticked:
 
 The catalogue prints neither, so both are estimates that fit its outside figures, not SKF's designs.
 
-The drawing carries **notes** from the bearing's catalogue line: load ratings, fatigue limit, speeds, mass,
-corner and mounting dimensions, calculation factors and the PDF page, and says what is only representative.
+The drawing carries **tables** from the bearing's catalogue line down its right side: load ratings, fatigue
+limit, speeds, mass, corner and mounting dimensions, calculation factors and the PDF page, and which dimensions are
+not SKF's.
 
 **Finding the bearings in an assembly:** with the assembly open in SOLIDWORKS, press **Scan** on the SKF page.
 It reads each component without changing anything and lists the bearings, how many there are and a link to
@@ -70,10 +71,12 @@ each on skf.com. A part built by this program is known by its properties; anothe
 name, checked against its measured size. Failing that, anything round with a bearing's exact bore, outside
 diameter and width is listed as possible, for you to check.
 
-What is read is saved on your computer as `%APPDATA%\FastenerStudio\bearings\skf-catalogue.csv`, and the PDF
-is not needed again. To build that data into your own copy of the program, so another PC needs no PDF, put
-the file at `data/skf-catalogue.csv` before building. Git ignores it: neither the catalogue nor its figures are
-part of this repository, and a program built with them should not be published.
+The catalogue data is built in from `data/skf-catalogue.csv`, where that file exists when you build. Git ignores
+it: neither the catalogue nor its figures are part of this repository, and a program built with them should not
+be published. (A catalogue read by an earlier version, in `%APPDATA%\FastenerStudio\bearings`, is used instead.)
+
+The **Simplified** SKF page and the NSK page build standard sizes from ISO dimensions, as a plain envelope or,
+with **Higher detail** ticked, with rings, balls or rollers, cage and seals. The inside is representative.
 
 ## Architecture
 

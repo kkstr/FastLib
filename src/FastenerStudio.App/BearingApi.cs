@@ -39,7 +39,7 @@ internal static class BearingApi
                 return Invalid(evaluation);
             }
 
-            var recipe = BearingRecipe.Build(evaluation);
+            var recipe = BearingRecipe.Build(evaluation, cad.SupportsBearingInternals);
             try
             {
                 var result = await cad.Invoke(a => a.Build(recipe));
@@ -51,7 +51,9 @@ internal static class BearingApi
                     document = result.DocumentTitle,
                     fileName = evaluation.FileStem + cad.PartExtension,
                     checks,
-                    warnings = result.Warnings,
+                    warnings = evaluation.Detailed && !cad.SupportsBearingInternals
+                        ? [.. result.Warnings, $"Balls or rollers and the cage can’t be built in {cad.AdapterName} yet: rings and seals only."]
+                        : result.Warnings,
                     featureTree = result.FeatureTree,
                 });
             }
@@ -63,7 +65,7 @@ internal static class BearingApi
 
         api.MapPost("/bearings/batch/plan", (BearingPlanRequest request, CadWorker cad) =>
         {
-            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch), cad);
+            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, cad.SupportsBearingInternals), cad);
             var folder = ApiSupport.CleanFolder(request.Folder);
             var state = folder is not null && Directory.Exists(folder) ? Core.Batch.BatchPlanner.Inspect(items, folder) : null;
             return Results.Ok(new
@@ -80,7 +82,7 @@ internal static class BearingApi
             UserSettingsStore store) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
-            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch), cad);
+            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, cad.SupportsBearingInternals), cad);
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, items, folder, request.ReplaceExisting);
             if (started)
             {
