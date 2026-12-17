@@ -53,6 +53,10 @@ SOLIDWORKS or Inventor is still needed to build parts.
 Add `-Public` for a setup that will be handed out: it leaves out the SKF catalogue figures (below) and the debug
 data, and builds into `publish\public\`.
 
+A PC without SOLIDWORKS, Inventor or NX has none of their logos, icons or colours. To build them into your own
+setup, run `installer\save-art.ps1` once on a PC that has them (it saves them to `data\art\`, which git ignores),
+then build. A public setup leaves them out: they are their makers' artwork.
+
 To release on GitHub, raise `Version` in `Directory.Build.props`, merge it, then on `main` run
 `powershell -ExecutionPolicy Bypass -File installer\release.ps1` (add `-Draft` to look it over before it is public).
 It builds the public setup and attaches it to a new release; GitHub adds the source.

@@ -56,6 +56,9 @@ public sealed partial class InventorIcons
         ["WELDMENT_STRUCT_MEMBER"] = "framegen_insertprofile",
     };
 
+    /// <summary>Every icon name the page uses.</summary>
+    public static IEnumerable<string> Known => Names.Keys;
+
     private readonly Lock _lock = new();
     private readonly Lazy<IReadOnlyList<(ResourceReader Reader, string Folder, HashSet<string> Keys)>> _sets = new(Open);
 

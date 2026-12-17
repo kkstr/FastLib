@@ -13,6 +13,13 @@ using FastenerStudio.Core.Recipes;
 using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.FileProviders;
 
+// Not a run of the program: save this computer's CAD artwork for builds to carry (installer\save-art.ps1)
+if (args is ["--save-art", var artFolder])
+{
+    BakedArt.Save(artFolder);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Local only: never listen on a network interface. Port 0 = pick a free port.
@@ -129,9 +136,9 @@ api.MapGet("/icons/{name}", (string name, string? look, SolidWorksIcons solidWor
 {
     var (bytes, type) = look switch
     {
-        "nx" => (nx.Png(name), "image/png"),
-        "inventor" => (inventor.Icon(name), "image/x-icon"),
-        _ => (solidWorks.Png(name), "image/png"),
+        "nx" => (BakedArt.Read($"icons/nx/{name}.png") ?? nx.Png(name), "image/png"),
+        "inventor" => (BakedArt.Read($"icons/inventor/{name}.ico") ?? inventor.Icon(name), "image/x-icon"),
+        _ => (BakedArt.Read($"icons/solidworks/{name}.png") ?? solidWorks.Png(name), "image/png"),
     };
     if (bytes is null)
     {
@@ -145,7 +152,7 @@ api.MapGet("/icons/{name}", (string name, string? look, SolidWorksIcons solidWor
 // The chosen CAD system's logo, for the box on the drawing sheet
 api.MapGet("/cad/logo", (CadWorker cad, CadLogos logos, HttpContext context) =>
 {
-    if ((cad.Logo() ?? logos.Png(cad.Id)) is not { } png)
+    if ((BakedArt.Read($"sheet/{cad.Id}.png") ?? cad.Logo() ?? logos.Png(cad.Id)) is not { } png)
     {
         return Results.NotFound();
     }
@@ -157,7 +164,7 @@ api.MapGet("/cad/logo", (CadWorker cad, CadLogos logos, HttpContext context) =>
 // Application icons by system, for the title bar in their looks
 api.MapGet("/cad/logo/{system}", (string system, CadLogos logos, HttpContext context) =>
 {
-    if (logos.Png(system) is not { } png)
+    if ((BakedArt.Read($"logos/{system}.png") ?? logos.Png(system)) is not { } png)
     {
         return Results.NotFound();
     }
@@ -168,7 +175,7 @@ api.MapGet("/cad/logo/{system}", (string system, CadLogos logos, HttpContext con
 
 // The colours of a look's menus, as that CAD system's own theme has them
 api.MapGet("/theme/{look}", (string look, CadThemes themes) =>
-    themes.Css(look) is { } css ? Results.Text(css, "text/css") : Results.NotFound());
+    (BakedArt.Text($"themes/{look}.css") ?? themes.Css(look)) is { } css ? Results.Text(css, "text/css") : Results.NotFound());
 
 api.MapGet("/settings", (UserSettingsStore store) => store.Load());
 
