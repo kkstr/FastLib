@@ -831,6 +831,11 @@ progress {
 .status-bar .spacer {
   flex: 1;
 }
+.status-bar button {
+  padding: 0 0.6rem;
+  font-size: inherit;
+  line-height: 1.5;
+}
 .lamp {
   width: 0.7rem;
   height: 0.7rem;

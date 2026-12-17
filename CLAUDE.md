@@ -277,6 +277,9 @@ reference/vba/                     original macros = the spec (read-only)
   named folders. Save folders has **Browse** (Windows' folder picker, saved at once). The picker and Explorer are
   brought in front of the browser (`App/FolderPicker`; the app uses WinForms for this only), else the buttons
   seem to do nothing (owner).
+  - It has its own **Manage** tab, last in the strip (owner: it was repeated on every ribbon). That tab changes
+    the ribbon only; the part page stays on screen. While nothing is connected the status bar also has a
+    Connect button.
 - The misc hardware types are two ribbon groups, **Circlips** and **Seals** (owner; `MiscType.Group`), then Pins.
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
