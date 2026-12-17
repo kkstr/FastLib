@@ -73,6 +73,19 @@ public class NskCatalogueTests
     }
 
     [Fact]
+    public void ANameIsTheSameWithOrWithoutItsSpace()
+    {
+        var index = new CatalogueIndex(new BearingCatalogue(
+        [
+            new("3.1", "Test", [new("d", "mm", ""), new("D", "mm", ""), new("B", "mm", "")],
+                [new CatalogueRow(1, [new CatalogueDesignation("7001 B", false, 0)], ["20", "50", "16"])]),
+        ]), "NSK");
+
+        Assert.Equal("7001 B", index.Named("7001B", 20, 50, 16)?.Bearing.Designation);
+        Assert.Null(index.Named("7001C", 20, 50, 16));
+    }
+
+    [Fact]
     public void APageThatIsNoTableIsPassedOver()
     {
         Assert.Null(NskReader.Read(1, [new TextCell("Introduction", 40, 100, 600)]).Problem);

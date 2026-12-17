@@ -162,7 +162,7 @@ export function CataloguePanel(props: {
     setError(null)
     props.setBusy('scan')
     try {
-      setScan(await api.scanAssembly())
+      setScan(await list.scan())
       setView('scan')
     } catch (e) {
       setError(message(e))
@@ -344,18 +344,16 @@ export function CataloguePanel(props: {
     <Workspace panel={panel}>
       <Ribbon active={active}>
         {ribbonStart}
-        {list.canScan && (
-          <RibbonGroup label="Assembly">
-            <RibbonButton
-              icon="ASSEMBLIES_FASTENER_STACK"
-              label={props.busy === 'scan' ? 'Scanning…' : 'Scan'}
-              title={cad.assemblyScan ? 'Find the bearings in the assembly open in ' + cad.name : `Scanning isn’t available for ${cad.name} yet`}
-              pressed={view === 'scan'}
-              disabled={!loaded || !cad.assemblyScan || !props.connected || props.busy !== null}
-              onClick={() => void scanAssembly()}
-            />
-          </RibbonGroup>
-        )}
+        <RibbonGroup label="Assembly">
+          <RibbonButton
+            icon="ASSEMBLIES_FASTENER_STACK"
+            label={props.busy === 'scan' ? 'Scanning…' : 'Scan'}
+            title={cad.assemblyScan ? `Find ${list.name}’s bearings in the assembly open in ${cad.name}` : `Scanning isn’t available for ${cad.name} yet`}
+            pressed={view === 'scan'}
+            disabled={!loaded || !cad.assemblyScan || !props.connected || props.busy !== null}
+            onClick={() => void scanAssembly()}
+          />
+        </RibbonGroup>
         <RibbonGroup label="Create">
           <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list" pressed={view === 'list'} onClick={() => setView('list')} />
           <RibbonButton icon="DIMENSIONS_HORIZ" label="Drawing" title="Show the chosen bearing’s drawing" pressed={drawing} disabled={model === null} onClick={() => setView('drawing')} />
@@ -373,9 +371,9 @@ export function CataloguePanel(props: {
       {drawing && model && <DrawingView sheet={model.sheet} />}
       <div className="results" hidden={drawing && model !== null}>
         {view === 'scan' && scan ? (
-          <ScanResults scan={scan} chosen={detail?.bearing} select={select} listSize={listSize} />
+          <ScanResults list={list} scan={scan} chosen={detail?.bearing} select={select} listSize={listSize} />
         ) : !loaded ? (
-          <p className="sheet-empty">{catalogue === null ? 'Loading…' : 'This copy was built without the catalogue (data/{list.supplier}-catalogue.csv).'}</p>
+          <p className="sheet-empty">{catalogue === null ? 'Loading…' : `This copy was built without the catalogue (data/${list.supplier}-catalogue.csv).`}</p>
         ) : (
           <>
             {matches && (

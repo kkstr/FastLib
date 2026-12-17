@@ -286,7 +286,9 @@ public static partial class CatalogueDrawingSheet
 
         Add("RATINGS", "", ratings);
 
-        Add("FACTORS", "", given.Where(f => f.Symbol is "kr" or "f0" or "e" or "Y" or "Y0" or "Y1" or "Y2" or "k1" or "k2" or "A")
+        // Factors are plain numbers: NSK also has a length it calls A
+        Add("FACTORS", "", given
+            .Where(f => f.Symbol is "kr" or "f0" or "e" or "Y" or "Y0" or "Y1" or "Y2" or "Y3" or "k1" or "k2" or "A" && f.Unit is not ("mm" or "mm/in."))
             .Select(f => (f.Symbol is "kr" or "f0" ? $"{f.Label} {f.Symbol}" : $"Factor {f.Symbol}", f.Value)));
 
         // What the model shows that the figures don't give
@@ -301,6 +303,6 @@ public static partial class CatalogueDrawingSheet
     private static partial Regex Decimal();
 
     // Shoulder, fillet and clearance sizes around the bearing: da min, Da max, db1 max, ra max, Ca min, Ea...
-    [GeneratedRegex(@"^([dDCBS][abH]\d?( (min|max))?|r[abc] max|E[ab]( (min|max))?|Ha min)$")]
+    [GeneratedRegex(@"^([dDCBS][abHs]\d?( (min|max))?|r[abc] max|E[ab]( (min|max))?|Ha min)$")]
     private static partial Regex Abutment();
 }

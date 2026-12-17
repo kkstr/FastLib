@@ -11,7 +11,8 @@ public static class BearingDrawingSheet
 {
     /// <param name="catalogue">The same bearing in its supplier's catalogue, where the program holds it: its
     /// figures go in the tables. Without it they give the standard sizes and say the rest is not held.</param>
-    public static DrawingSheet Build(BearingEvaluation evaluation, CatalogueDetail? catalogue = null)
+    /// <param name="held">Whether the program holds the supplier's catalogue at all.</param>
+    public static DrawingSheet Build(BearingEvaluation evaluation, CatalogueDetail? catalogue = null, bool held = false)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
         var supplier = BearingSupplier.Find(evaluation.Supplier)?.Name ?? "";
@@ -23,7 +24,7 @@ public static class BearingDrawingSheet
                 TitleData.NotApplicable, TitleData.NotApplicable,
                 TitleData.Weight(catalogue?.Bearing.Mass, model.Recipe.Expected!.VolumeMm3 ?? 0, evaluation.Material));
             return CatalogueDrawingSheet.Views(detail, model, block,
-                CatalogueDrawingSheet.Tables(figures, supplier, CatalogueDrawingSheet.Representative(model), Unrated(evaluation)));
+                CatalogueDrawingSheet.Tables(figures, supplier, CatalogueDrawingSheet.Representative(model), Unrated(held)));
         }
 
         var recipe = BearingRecipe.Build(evaluation);
@@ -71,12 +72,12 @@ public static class BearingDrawingSheet
             TitleData.NotApplicable, TitleData.NotApplicable,
             catalogue?.Bearing.Mass is { } mass ? TitleData.Weight(mass, 0, evaluation.Material) : TitleData.Weight(evaluation, envelope));
         return SheetLayout.WithTables(SheetLayout.Compose(title, [end, section], SheetLayout.AreaBesideTables),
-            CatalogueDrawingSheet.Tables(figures, supplier, [("Shape", "Simplified ring")], Unrated(evaluation)));
+            CatalogueDrawingSheet.Tables(figures, supplier, [("Shape", "Simplified ring")], Unrated(held)));
     }
 
-    // SKF's catalogue often has the bearing only with more letters after it, each with its own ratings
-    private static string Unrated(BearingEvaluation e) =>
-        e.Supplier == "skf" ? "No catalogue line of exactly this name" : "Load ratings, speeds, mass: not held";
+    // A catalogue often has the bearing only with more letters after it, each with its own ratings
+    private static string Unrated(bool held) =>
+        held ? "No catalogue line of exactly this name" : "Load ratings, speeds, mass: not held";
 
     // What the ISO size and the designation alone say
     private static CatalogueDetail Standard(BearingEvaluation e)

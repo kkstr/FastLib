@@ -94,10 +94,11 @@ NSK's catalogue covers its ball, cylindrical, tapered, spherical and thrust bear
 NSK's tables give no shoulder diameters for most, so the rings' insides are estimated. A copy built without NSK's
 data lists the standard ISO sizes under NSK's designations, without load ratings, speeds or masses.
 
-**Finding the bearings in an assembly:** with the assembly open in SOLIDWORKS, press **Scan** on SKF's list.
-It reads each component without changing anything and lists the bearings, how many there are and a link to
-each on skf.com. A part built by this program is known by its properties; another by a designation in its file
-name, checked against its measured size. Failing that, anything round with a bearing's exact bore, outside
+**Finding the bearings in an assembly:** with the assembly open in SOLIDWORKS, press **Scan** on SKF's or
+NSK's list. It reads each component without changing anything and lists that supplier's bearings and how many
+there are (SKF's with a link to each on skf.com). A part built by this program is known by its properties;
+another by a designation in its file name, checked against its measured size. A bearing from the other supplier
+is shown as this one's equivalent. Failing all that, anything round with a bearing's exact bore, outside
 diameter and width is listed as possible, for you to check.
 
 The catalogue data is built in from `data/skf-catalogue.csv` and `data/nsk-catalogue.csv`, where those files exist

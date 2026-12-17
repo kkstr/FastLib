@@ -87,10 +87,13 @@ internal static class CatalogueApi
                         sheet = CatalogueDrawingSheet.Build(detail, model),
                     }));
 
-        // Which of the open assembly's components are bearings in the SKF catalogue. Reads only.
-        api.MapPost("/skf/scan", async (CatalogueStore store, CadWorker cad) =>
+        // Which of the open assembly's components are this supplier's bearings. Reads only.
+        api.MapPost("/{supplier:regex(^(skf|nsk)$)}/scan", async (string supplier, CatalogueStore store, CadWorker cad) =>
         {
-            if (store.Index("skf") is not { } catalogue)
+            var finder = store.Index(supplier) is { } catalogue ? new BearingIdentifier(catalogue)
+                : supplier == "nsk" ? new BearingIdentifier(standard.Value.Items, "NSK")
+                : null;
+            if (finder is null)
             {
                 return Results.Problem(title: "No catalogue", detail: "This copy was built without the SKF catalogue.",
                     statusCode: StatusCodes.Status400BadRequest);
@@ -99,7 +102,7 @@ internal static class CatalogueApi
             try
             {
                 var scan = await cad.Invoke(a => a.ScanAssembly());
-                return Results.Ok(new BearingIdentifier(catalogue).Identify(scan));
+                return Results.Ok(finder.Identify(scan));
             }
             catch (CadException ex)
             {

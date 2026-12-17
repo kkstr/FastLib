@@ -366,7 +366,10 @@ reference/vba/                     original macros = the spec (read-only)
   - **One Bearings tab** (2026-12-17, owner's request; `BearingsPage`): SKF and NSK are tabs at the start of its
     ribbon, each with **Catalogue** and **Simplified**, laid out alike (`web/src/bearingLists.ts`). Which of the two is showing stays when the supplier changes (owner: SKF then looked to have no Seals group). NSK's list is
     its catalogue (below), or in a build without it the standard ISO sizes under its designations
-    (`Core/Bearings/StandardList`, no ratings, speeds or masses). No Scan for NSK; never fill figures from memory. A bearing picked from either list is built with rings.
+    (`Core/Bearings/StandardList`, no ratings, speeds or masses). Never fill figures from memory. A bearing picked from either list is built with rings.
+  - **SKF is the benchmark** (2026-12-18, owner: the two suppliers operate the same way): what one list, scan,
+    panel or drawing does, the other does too. NSK differs only where its data does (no ▶, no one-side seals) and
+    has no product link: no per-bearing nsk.com address is confirmed, so don't invent one.
   - "Clear filters" is in the Filter box, not on the ribbon (owner).
   - The list shows how many match above it, and its columns keep their widths as filters change (owner).
   - **NSK catalogue** (2026-12-17; owner gave the PDF: "treat it the same as the skf one"): read with
@@ -430,7 +433,8 @@ reference/vba/                     original macros = the spec (read-only)
     seals): `Drawing/EndElevation` removes hidden lines by depth (rings, seals, cage, rolling elements), seen
     from the -Z end of the section. A thrust bearing's washer therefore hides everything behind it.
   - **Stage 3, reverse search: built 2026-12-17, checked on a test assembly**, not yet on the owner's own.
-    SKF page > Scan reads the assembly in front (nothing changed, saved or resolved). Core:
+    Either supplier's list > Scan reads the assembly in front (nothing changed, saved or resolved), and matches
+    that supplier's bearings (NSK added 2026-12-18; another's becomes its equivalent, with a note). Core:
     `Cad/AssemblyScan` (what an adapter describes), `Bearings/Catalogue/BearingIdentifier`: by "Designation"
     property, else a designation in the file name checked against measured size, else size alone (marked
     unsure); an assembly is looked into first, then measured whole (multi-part supplier models).
