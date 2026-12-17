@@ -103,6 +103,10 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
   new release, and never change the `UpgradeCode`. Built where `data/skf-catalogue.csv` exists, it holds SKF's
   figures: in-house only. **For a public release use `-Public`** (-> `publish\public\`; figures and debug
   data with local paths left out, and checked). Unsigned.
+- Release: `installer\release.ps1` (owner's request, 2026-12-17): from a clean, pushed `main` it builds the public
+  setup and creates the GitHub release `v<Version>`; it refuses a version already released. Run it only when the
+  owner asks for a release. GitHub Actions can't build the setup (no interop DLLs). The setup carries the licences
+  of what it bundles (`licences\`); add any new dependency's there.
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.

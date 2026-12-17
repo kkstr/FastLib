@@ -40,6 +40,24 @@ if ($Public) {
     }
 }
 
+# The licences of everything packed with the program, from the packages themselves (PdfPig's has none, so
+# its own are kept here)
+$licences = (New-Item -ItemType Directory -Force (Join-Path $app 'licences')).FullName
+Copy-Item (Join-Path $root 'LICENSE') (Join-Path $licences 'FastenerStudio-LICENSE.txt')
+Copy-Item (Join-Path $PSScriptRoot 'licences\*') $licences
+foreach ($name in 'react', 'react-dom', 'scheduler') {
+    Copy-Item (Join-Path $root "web\node_modules\$name\LICENSE") (Join-Path $licences "$name-LICENSE.txt")
+}
+$packages = $env:NUGET_PACKAGES
+if (-not $packages) { $packages = Join-Path $env:USERPROFILE '.nuget\packages' }
+$config = Get-Content (Join-Path $app 'FastenerStudio.runtimeconfig.json') -Raw | ConvertFrom-Json
+foreach ($framework in $config.runtimeOptions.includedFrameworks) {
+    $pack = Join-Path $packages "$($framework.name).runtime.win-x64\$($framework.version)".ToLower()
+    $found = @(Get-ChildItem $pack -File | Where-Object Name -Match '^(LICENSE|THIRD-PARTY)')
+    if ($found.Count -eq 0) { throw "No licence found for $($framework.name)." }
+    foreach ($file in $found) { Copy-Item $file.FullName (Join-Path $licences "$($framework.name)-$($file.BaseName).txt") }
+}
+
 dotnet build (Join-Path $PSScriptRoot 'FastenerStudio.wixproj') -c Release -p:ProductVersion=$version -p:AppDir=$app `
     -o $out
 if ($LASTEXITCODE -ne 0) { throw 'Building the installer failed.' }
