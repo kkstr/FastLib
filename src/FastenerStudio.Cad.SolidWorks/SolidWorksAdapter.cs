@@ -6,6 +6,7 @@ using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Preview;
 using FastenerStudio.Core.Recipes;
 using SolidWorks.Interop.sldworks;
+using SolidWorks.Interop.swcommands;
 using SolidWorks.Interop.swconst;
 using RecipeMateReference = FastenerStudio.Core.Recipes.MateReference;
 
@@ -154,7 +155,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
             var separateBodies = new List<(Feature Feature, SeparateBody Style)>();
             using var quiet = new QuietUpdates(app, model);
-            var hasMateReference = false;
+            RecipeMateReference? mateReference = null;
             foreach (var op in recipe.Operations)
             {
                 switch (op)
@@ -181,15 +182,9 @@ public sealed class SolidWorksAdapter : ICadAdapter
                         DrawSketch(app, model, sketch, s => step = s);
                         break;
                     case RecipeMateReference mate:
-                        step = $"{mate.Name}: mate reference";
                         // One per part (the first): an edge mate only fixes the axis and the face, so a
-                        // bearing's one serves shaft and housing alike.
-                        if (!hasMateReference)
-                        {
-                            hasMateReference = true;
-                            AddMateReference(model, mate, recipe.Axis, warnings);
-                        }
-
+                        // bearing's one serves shaft and housing alike. Made below, once the part is finished.
+                        mateReference ??= mate;
                         break;
                     default:
                         throw new CadException(op.Name, $"'{op.GetType().Name}' is not supported by the SOLIDWORKS adapter yet.");
@@ -225,6 +220,12 @@ public sealed class SolidWorksAdapter : ICadAdapter
             quiet.Dispose();
             model.ClearSelection2(true);
             model.ForceRebuild3(false);
+            if (mateReference is not null)
+            {
+                step = "mate reference"; // SOLIDWORKS' own command: it needs the screen updates back on
+                AddMateReference(app, model, mateReference, recipe.Axis, warnings);
+            }
+
             if (recipe.ExpectedSketch is null)
             {
                 model.ShowNamedView2("*Isometric", (int)swStandardViews_e.swIsometricView);
@@ -1147,71 +1148,48 @@ public sealed class SolidWorksAdapter : ICadAdapter
         return best;
     }
 
-    /// <summary>SOLIDWORKS' own name for a mate reference. One with any other name only mates to a
-    /// reference of the same name on the other part, so it does nothing on a plate or a shaft.</summary>
-    private const string MateReferenceName = "Default";
-
     /// <summary>
     /// A mate reference that works on plain geometry: "Default", holding only the circular edge where the
     /// part seats, so dropping it on a hole edge gives concentric and coincident (the owner's working parts
     /// are made this way). A part with no such edge (a pin) gets its cylinder, and the seating face if it
     /// has one.
+    /// <para>Made with SOLIDWORKS' own Mate Reference command (select, run, OK), not InsertMateReference2:
+    /// the API's references have "Create mates only when names match" ticked, with no argument or property to
+    /// clear it, and then nothing mates to a plate. The command's are unticked.</para>
     /// </summary>
-    private static void AddMateReference(ModelDoc2 model, RecipeMateReference op, PartAxis axis, List<string> warnings)
+    private static void AddMateReference(ISldWorks app, ModelDoc2 model, RecipeMateReference op, PartAxis axis, List<string> warnings)
     {
         try
         {
             var edge = op.SeatingFaceZ is { } seat ? FindSeatingEdge(model, seat, op.CylinderRadiusMm, axis) : null;
             var cylinder = edge is null ? FindCylindricalFace(model, op.CylinderRadiusMm) : null;
             var plane = edge is null && op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z, axis) : null;
-
-            var any = (int)swMateReferenceAlignment_e.swMateReferenceAlignment_Any;
-            var seating = op.SeatingAlignment == MateAlignment.AntiAligned
-                ? (int)swMateReferenceAlignment_e.swMateReferenceAlignment_AntiAligned
-                : any;
-            var entities = new List<(Entity Entity, int Alignment)>();
-            if (edge is not null)
-            {
-                entities.Add(((Entity)edge, any));
-            }
-
-            if (cylinder is not null)
-            {
-                entities.Add(((Entity)cylinder, any));
-            }
-
-            if (plane is not null)
-            {
-                entities.Add(((Entity)plane, seating));
-            }
-
+            var entities = new[] { (Entity?)edge, (Entity?)cylinder, (Entity?)plane }.OfType<Entity>().ToList();
             if (entities.Count == 0)
             {
                 warnings.Add("Mate reference skipped: the part has no seating edge or cylindrical face to use.");
                 return;
             }
 
-            var type = (int)swMateReferenceType_e.swMateReferenceType_default;
-            Feature? Insert()
+            // The command works on whatever is in front, which may no longer be this part.
+            var errors = 0;
+            app.ActivateDoc3(model.GetTitle(), false, (int)swRebuildOnActivation_e.swDontRebuildActiveDoc, ref errors);
+            if (app.ActiveDoc is not ModelDoc2 active || active.GetTitle() != model.GetTitle())
             {
-                model.ClearSelection2(true);
-                (Entity? Entity, int Alignment) At(int i) => i < entities.Count ? entities[i] : (null, any);
-                var (first, second, third) = (At(0), At(1), At(2));
-                return (Feature?)model.FeatureManager.InsertMateReference2(MateReferenceName,
-                    first.Entity, type, first.Alignment, false,
-                    second.Entity, type, second.Alignment, false,
-                    third.Entity, type, third.Alignment);
+                warnings.Add("Mate reference skipped: the new part could not be brought to the front.");
+                return;
             }
 
-            var feature = Insert();
-            if (feature is null)
+            model.ClearSelection2(true);
+            for (var i = 0; i < entities.Count; i++)
             {
-                // Seen once in about eight identical M30 builds: the call returns nothing. Rebuild, try again.
-                model.ForceRebuild3(false);
-                feature = Insert();
+                entities[i].Select4(i > 0, null); // in the order picked: primary, secondary
             }
 
-            if (feature is null)
+            app.RunCommand((int)swCommands_e.swCommands_MateReference, "");
+            app.RunCommand((int)swCommands_e.swCommands_PmOK, "");
+
+            if (CountMateReferenceEntities(model) != entities.Count)
             {
                 warnings.Add("Mate reference could not be created.");
             }
@@ -1228,6 +1206,21 @@ public sealed class SolidWorksAdapter : ICadAdapter
         {
             model.ClearSelection2(true);
         }
+    }
+
+    /// <summary>Entities held by the part's mate references: 0 when there is none.</summary>
+    private static int CountMateReferenceEntities(ModelDoc2 model)
+    {
+        var count = 0;
+        for (var feature = model.FirstFeature() as Feature; feature is not null; feature = feature.GetNextFeature() as Feature)
+        {
+            if (feature.GetSpecificFeature2() is IMateReference reference)
+            {
+                count += reference.ReferenceEntityCount;
+            }
+        }
+
+        return count;
     }
 
     private const string ProfileRecipeSketch = Core.Profiles.ProfileRecipe.SketchName;

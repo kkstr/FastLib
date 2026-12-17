@@ -16,6 +16,10 @@
       <HintPath>$(SolidWorksApiDir)\SolidWorks.Interop.sldworks.dll</HintPath>
       <EmbedInteropTypes>true</EmbedInteropTypes>
     </Reference>
+    <Reference Include="SolidWorks.Interop.swcommands">
+      <HintPath>$(SolidWorksApiDir)\SolidWorks.Interop.swcommands.dll</HintPath>
+      <EmbedInteropTypes>true</EmbedInteropTypes>
+    </Reference>
     <Reference Include="SolidWorks.Interop.swconst">
       <HintPath>$(SolidWorksApiDir)\SolidWorks.Interop.swconst.dll</HintPath>
       <EmbedInteropTypes>true</EmbedInteropTypes>

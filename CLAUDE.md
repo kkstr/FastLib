@@ -121,6 +121,8 @@ reference/vba/                     original macros = the spec (read-only)
   (not the macro's "Fastener" / "Shaft" / "Housing": a named one only mates to the same name, so nothing
   happened on a plate). One per part. Inventor keeps its named Insert iMates. A screw with a modelled thread
   up to its head gets a 0.1 mm "Mate Step" there (owner's method, 0.01 mm proud), or the thread cuts the edge.
+  They are made with SOLIDWORKS' Mate Reference command, not the API: `InsertMateReference2` ticks "Create
+  mates only when names match" and nothing can untick it (about 2 s more per part).
 
 ## Current status
 - Stage 1 **done - owner-verified in SOLIDWORKS (2026-12-16)**. Stage 2 skipped (direct path worked).
