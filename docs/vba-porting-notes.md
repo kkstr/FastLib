@@ -117,6 +117,11 @@ iterations. They are the spec. This file records what they do and the lessons th
   works while another unsaved part is titled with that name; replacing a *file* that is open does not.
 - `InsertMateReference2` returned nothing once in about eight identical M30 builds (cause unknown);
   the adapter rebuilds and tries once more before warning.
+- **A mate reference with its own name only mates to the same name on the other part.** The macro's
+  "Fastener" (and "Shaft" / "Housing") therefore snapped bolt to nut but did nothing on a plate (owner,
+  2026-12-17). The adapter names it "Default" and puts the circular edge on the seating face first:
+  dropped on a hole edge that gives concentric + coincident (peg in hole). The cylinder (concentric) and
+  the seating face (coincident) follow as fallbacks. Parts saved before this need building again.
 - A SOLIDWORKS started over COM answers calls before it has finished loading and is not yet findable by
   `GetActiveObject` from another process: wait for `StartupProcessCompleted` after starting it.
 - **Never hold COM references between calls** (`ISldWorks`, documents, features): an outside reference can

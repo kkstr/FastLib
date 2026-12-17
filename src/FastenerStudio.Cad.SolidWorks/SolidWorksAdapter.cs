@@ -154,6 +154,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
             var separateBodies = new List<(Feature Feature, SeparateBody Style)>();
             using var quiet = new QuietUpdates(app, model);
+            var hasMateReference = false;
             foreach (var op in recipe.Operations)
             {
                 switch (op)
@@ -181,7 +182,14 @@ public sealed class SolidWorksAdapter : ICadAdapter
                         break;
                     case RecipeMateReference mate:
                         step = $"{mate.Name}: mate reference";
-                        AddMateReference(model, mate, recipe.Axis, warnings);
+                        // One per part (the first): an edge mate only fixes the axis and the face, so a
+                        // bearing's one serves shaft and housing alike.
+                        if (!hasMateReference)
+                        {
+                            hasMateReference = true;
+                            AddMateReference(model, mate, recipe.Axis, warnings);
+                        }
+
                         break;
                     default:
                         throw new CadException(op.Name, $"'{op.GetType().Name}' is not supported by the SOLIDWORKS adapter yet.");
@@ -1139,34 +1147,60 @@ public sealed class SolidWorksAdapter : ICadAdapter
         return best;
     }
 
+    /// <summary>SOLIDWORKS' own name for a mate reference. One with any other name only mates to a
+    /// reference of the same name on the other part, so it does nothing on a plate or a shaft.</summary>
+    private const string MateReferenceName = "Default";
+
+    /// <summary>
+    /// A mate reference that works on plain geometry. SOLIDWORKS tries the entities of a "Default" reference
+    /// in turn: the circular edge where the part seats (dropped on a hole edge: concentric and coincident),
+    /// else the cylinder (concentric), else the seating face (coincident). A part with no such edge (a pin)
+    /// gets the cylinder and the face it has.
+    /// </summary>
     private static void AddMateReference(ModelDoc2 model, RecipeMateReference op, PartAxis axis, List<string> warnings)
     {
         try
         {
+            var edge = op.SeatingFaceZ is { } seat ? FindSeatingEdge(model, seat, op.CylinderRadiusMm, axis) : null;
             var cylinder = FindCylindricalFace(model, op.CylinderRadiusMm);
             var plane = op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z, axis) : null;
-            if (cylinder is null)
-            {
-                warnings.Add($"Mate reference '{op.Name}' skipped: no cylindrical face of radius {op.CylinderRadiusMm} mm.");
-                return;
-            }
 
-            var type = (int)swMateReferenceType_e.swMateReferenceType_default;
             var any = (int)swMateReferenceAlignment_e.swMateReferenceAlignment_Any;
             var seating = op.SeatingAlignment == MateAlignment.AntiAligned
                 ? (int)swMateReferenceAlignment_e.swMateReferenceAlignment_AntiAligned
                 : any;
+            var entities = new List<(Entity Entity, int Alignment)>();
+            if (edge is not null)
+            {
+                entities.Add(((Entity)edge, any));
+            }
+
+            if (cylinder is not null)
+            {
+                entities.Add(((Entity)cylinder, any));
+            }
+
+            if (plane is not null)
+            {
+                entities.Add(((Entity)plane, seating));
+            }
+
+            if (entities.Count == 0)
+            {
+                warnings.Add("Mate reference skipped: the part has no seating edge or cylindrical face to use.");
+                return;
+            }
+
+            var type = (int)swMateReferenceType_e.swMateReferenceType_default;
             Feature? Insert()
             {
                 model.ClearSelection2(true);
-                if (plane is null)
-                {
-                    return (Feature?)model.FeatureManager.InsertMateReference2(op.Name, (Entity)cylinder, type, any, false, null, type, any, false, null, type, any);
-                }
-
-                return (Feature?)(op.CylinderFirst
-                    ? model.FeatureManager.InsertMateReference2(op.Name, (Entity)cylinder, type, any, false, (Entity)plane, type, seating, false, null, type, any)
-                    : model.FeatureManager.InsertMateReference2(op.Name, (Entity)plane, type, seating, false, (Entity)cylinder, type, any, false, null, type, any));
+                (Entity? Entity, int Alignment) At(int i) => i < entities.Count ? entities[i] : (null, any);
+                var (first, second, third) = (At(0), At(1), At(2));
+                return (Feature?)model.FeatureManager.InsertMateReference2(MateReferenceName,
+                    first.Entity, type, first.Alignment, false,
+                    second.Entity, type, second.Alignment, false,
+                    third.Entity, type, third.Alignment);
             }
 
             var feature = Insert();
@@ -1179,17 +1213,16 @@ public sealed class SolidWorksAdapter : ICadAdapter
 
             if (feature is null)
             {
-                warnings.Add($"Mate reference '{op.Name}' could not be created.");
+                warnings.Add("Mate reference could not be created.");
             }
-
-            if (op.SeatingFaceZ is not null && plane is null)
+            else if (op.SeatingFaceZ is not null && edge is null)
             {
-                warnings.Add($"Mate reference '{op.Name}': no flat seating face found {op.SeatingFaceZ} mm along the axis; concentric only.");
+                warnings.Add($"Mate reference: no circular edge found {op.SeatingFaceZ} mm along the axis, so dropping the part on a hole won't seat it.");
             }
         }
         catch (COMException ex)
         {
-            warnings.Add($"Mate reference '{op.Name}' failed: {ex.Message}");
+            warnings.Add($"Mate reference failed: {ex.Message}");
         }
         finally
         {
@@ -1275,6 +1308,42 @@ public sealed class SolidWorksAdapter : ICadAdapter
                         bestDistance = distance;
                         best = edge;
                     }
+                }
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>The circular edge about the part axis, this far along it (mm), nearest the radius given: the
+    /// shank under a head, the countersink of a nut, the bore of a washer.</summary>
+    private static Edge? FindSeatingEdge(ModelDoc2 model, double zMm, double nearRadiusMm, PartAxis axis)
+    {
+        var (along, across) = axis == PartAxis.Y ? (1, 2) : (2, 1); // CircleParams: centre xyz, axis xyz, radius
+        var z = Units.MmToMetres(zMm);
+        var r = Units.MmToMetres(nearRadiusMm);
+        Edge? best = null;
+        var bestDistance = double.MaxValue;
+        foreach (var face in SolidFaces(model))
+        {
+            if (face.GetEdges() is not object[] edges)
+            {
+                continue;
+            }
+
+            foreach (var edge in edges.Cast<Edge>())
+            {
+                if (edge.GetCurve() is not Curve { } curve || !curve.IsCircle())
+                {
+                    continue;
+                }
+
+                var c = (double[])curve.CircleParams;
+                if (Math.Abs(c[0]) < 1e-7 && Math.Abs(c[across]) < 1e-7 && Math.Abs(c[along] - z) < 1e-7
+                    && Math.Abs(Math.Abs(c[3 + along]) - 1) < 1e-6 && Math.Abs(c[6] - r) < bestDistance)
+                {
+                    bestDistance = Math.Abs(c[6] - r);
+                    best = edge;
                 }
             }
         }
