@@ -87,6 +87,10 @@ public sealed record FastenerType(
     double MinDiameter = 0,
     string? FullyThreadedAlternativeId = null)
 {
+    /// <summary>The same part hardened, where that is a standard of its own: the page offers it as a tick box on
+    /// this type, not as a second type.</summary>
+    public string? HardenedId { get; init; }
+
     /// <summary>For the ribbon button.</summary>
     public string ShortName => ShortNames.GetValueOrDefault(Id, Name);
 
@@ -249,7 +253,7 @@ public static class FastenerTypes
         new("iso7040", "Nylon insert lock nut", "NYLON INSERT LOCK NUT", "ISO 7040", "ISO 10512",
             FastenerFamily.NylocNut, NylocGrades, "8", PartiallyThreaded: false),
         new("iso2338", "Dowel pin", "DOWEL PIN", "ISO 2338", null,
-            FastenerFamily.DowelPin, PinGrades, "St", PartiallyThreaded: false),
+            FastenerFamily.DowelPin, PinGrades, "St", PartiallyThreaded: false) { HardenedId = "iso8734" },
         new("iso8734", "Dowel pin, hardened", "DOWEL PIN HARDENED", "ISO 8734", null,
             FastenerFamily.DowelPin, HardPinGrades, "A-St", PartiallyThreaded: false) { MaxDiameter = 20 },
     ];

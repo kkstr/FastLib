@@ -10,6 +10,19 @@ public class PinTests
         FastenerCatalog.Evaluate(new FastenerRequest(type, size, Length: length, Grade: grade, Dimensions: dims));
 
     [Fact]
+    public void TheHardenedPinIsATickBoxOnThePlainOne()
+    {
+        var pair = Assert.Single(FastenerTypes.All, t => t.HardenedId is not null);
+        var hardened = FastenerTypes.Find(pair.HardenedId!)!;
+
+        Assert.Equal(("iso2338", "iso8734"), (pair.Id, hardened.Id));
+        Assert.Equal(pair.Family, hardened.Family);
+        Assert.Subset(
+            FastenerTypes.SizesFor(pair).Select(s => s.Label).ToHashSet(),
+            FastenerTypes.SizesFor(hardened).Select(s => s.Label).ToHashSet());
+    }
+
+    [Fact]
     public void Sizes_match_the_macro_and_hardened_pins_stop_at_20()
     {
         var plain = FastenerTypes.SizesFor(FastenerTypes.Find("iso2338")!);
