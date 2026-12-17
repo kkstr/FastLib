@@ -170,7 +170,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
 
                         break;
                     case PatternedRevolve patterned:
-                        patternAxis ??= AxisOfPatterns(model, recipe.Axis, s => step = s);
+                        patternAxis ??= AxisOfPatterns(model, recipe.Axis, "Bearing Axis", s => step = s);
                         foreach (var instance in Pattern(app, model, patterned, patternAxis, recipe.Axis, s => step = s))
                         {
                             if (patterned.Element.Body is { } look)
@@ -182,6 +182,10 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
                         break;
                     case ExtrudeProfile extrude:
                         Extrude(app, model, extrude, s => step = s);
+                        break;
+                    case ToothCut teeth:
+                        patternAxis ??= AxisOfPatterns(model, recipe.Axis, "Gear Axis", s => step = s);
+                        CutTeeth(app, model, teeth, patternAxis, s => step = s);
                         break;
                     case ExtrudeSketch sketched:
                         Extrude(app, model, sketched.Name, false, 0, sketched.Depth,
@@ -259,7 +263,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
             model.ViewZoomtofit2();
 
             step = "measure";
-            var measured = Measure(model);
+            var measured = InCommand(app, () => Measure(model));
             var profile = recipe.ExpectedSketch is null ? null : MeasureSketch(model, recipe.Operations.OfType<ProfileSketch>().First().Name);
             if (measured is null && recipe.ExpectedSketch is null)
             {
@@ -277,6 +281,22 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
         catch (CadException ex) when (ex.DocumentTitle is null && partTitle is not null)
         {
             throw new CadException(ex.Step, ex.Message, ex) { DocumentTitle = partTitle };
+        }
+    }
+
+    /// <summary>Work that makes many calls into SOLIDWORKS, done as one command: it doesn't redraw or update
+    /// between them, which makes them many times quicker on a part with many faces (a gear: 14 s down to 0.4).</summary>
+    private static T InCommand<T>(ISldWorks app, Func<T> work)
+    {
+        var before = app.CommandInProgress;
+        app.CommandInProgress = true;
+        try
+        {
+            return work();
+        }
+        finally
+        {
+            app.CommandInProgress = before;
         }
     }
 
@@ -662,7 +682,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
     }
 
     /// <summary>A reference axis along the part axis, for patterns to turn about.</summary>
-    private static Feature AxisOfPatterns(ModelDoc2 model, PartAxis axis, Action<string> setStep)
+    private static Feature AxisOfPatterns(ModelDoc2 model, PartAxis axis, string name, Action<string> setStep)
     {
         setStep("pattern axis");
 
@@ -683,7 +703,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
         }
 
         var feature = (Feature)model.FeatureByPositionReverse(0);
-        TryRename(feature, "Bearing Axis");
+        TryRename(feature, name);
         model.ClearSelection2(true);
         return feature;
     }
@@ -714,10 +734,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
             body.Select2(true, data);
         }
 
-        var pattern = model.FeatureManager.FeatureCircularPattern5(
-            Number: op.Count, Spacing: 2 * Math.PI, FlipDirection: false, DName: "NULL", GeometryPattern: false,
-            EqualSpacing: true, VaryInstance: false, SyncSubAssemblies: false, BDir2: false, BSymmetric: false,
-            Number2: 1, Spacing2: 0, DName2: "NULL", EqualSpacing2: false)
+        var pattern = CircularPattern(model, op.Count)
             ?? throw new CadException($"{op.Name}: pattern", "SOLIDWORKS could not make the pattern.");
         TryRename(pattern, op.Name);
         model.ClearSelection2(true);
@@ -972,7 +989,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
     /// oriented. SOLIDWORKS extrudes a boss along the sketch normal by default but a cut against it, while
     /// the start offset of a cut is measured along the normal.
     /// </summary>
-    private static void Extrude(ISldWorks app, ModelDoc2 model, ExtrudeProfile op, Action<string> setStep) =>
+    private static Feature Extrude(ISldWorks app, ModelDoc2 model, ExtrudeProfile op, Action<string> setStep) =>
         Extrude(app, model, op.Name, op.IsCut, op.ZStart, op.ZEnd, (sketcher, toSketch) =>
         {
             var segments = new SketchSegment[op.Points.Count];
@@ -997,7 +1014,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
 
     /// <summary>The sketch drawn by <paramref name="draw"/> (given model points mapped to sketch points), then
     /// the boss or cut.</summary>
-    private static void Extrude(ISldWorks app, ModelDoc2 model, string name, bool isCut, double zStart, double zEnd,
+    private static Feature Extrude(ISldWorks app, ModelDoc2 model, string name, bool isCut, double zStart, double zEnd,
         Action<SketchManager, Func<double, double, double, double[]>> draw, Action<string> setStep)
     {
         var op = new { Name = name, IsCut = isCut, ZStart = zStart, ZEnd = zEnd };
@@ -1067,7 +1084,111 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
         TryRename(feature, op.Name);
         TryRename(sketchFeature, $"{op.Name} Sketch");
         model.ClearSelection2(true);
+        return feature;
     }
+
+    /// <summary>One tooth space cut through the blank, then repeated round the axis (a worm of one start has the
+    /// one).</summary>
+    private static void CutTeeth(ISldWorks app, ModelDoc2 model, ToothCut op, Feature axisFeature, Action<string> setStep)
+    {
+        var first = op.Count > 1 ? $"{op.Name} Space" : op.Name;
+        var seed = op.TwistDegrees == 0
+            ? Extrude(app, model, first, true, 0, op.Depth,
+                (sketcher, toSketch) => DrawLoops(model, sketcher, toSketch, op.Name, [op.Space]), setStep)
+            : TwistedCut(app, model, op, first, setStep);
+        if (op.Count == 1)
+        {
+            return;
+        }
+
+        setStep($"{op.Name}: pattern");
+        model.ClearSelection2(true);
+        axisFeature.Select2(false, 1);
+        seed.Select2(true, 4); // mark 4: a feature to repeat
+        // A geometry pattern copies the faces instead of solving each tooth again: the teeth are all alike
+        var pattern = CircularPattern(model, op.Count, geometry: true)
+            ?? throw new CadException($"{op.Name}: pattern", "SOLIDWORKS could not make the pattern.");
+        TryRename(pattern, op.Name);
+        model.ClearSelection2(true);
+    }
+
+    /// <summary>The tooth space swept along the axis, turning as it goes: a helical gear, a worm wheel or the
+    /// thread of a worm. The path is a line on the Right Plane, along model Z.</summary>
+    private static Feature TwistedCut(ISldWorks app, ModelDoc2 model, ToothCut op, string name, Action<string> setStep)
+    {
+        var sketcher = model.SketchManager;
+        Feature SketchOn(int planeIndex, string what, Action<Func<double, double, double, double[]>> draw)
+        {
+            setStep($"{name}: {what} sketch");
+            var plane = GetBasePlane(model, planeIndex)
+                ?? throw new CadException($"{name}: sketch", "The part template is missing a base plane.");
+            model.ClearSelection2(true);
+            plane.Select2(false, 0);
+            sketcher.InsertSketch(true);
+            sketcher.AddToDB = true;
+            try
+            {
+                draw(SketchMapper(app, (Sketch)sketcher.ActiveSketch));
+            }
+            finally
+            {
+                sketcher.AddToDB = false;
+            }
+
+            sketcher.InsertSketch(true);
+            var feature = (Feature)model.FeatureByPositionReverse(0);
+            TryRename(feature, $"{name} {what}");
+            return feature;
+        }
+
+        var profile = SketchOn(FrontPlaneIndex, "Sketch", toSketch => DrawLoops(model, sketcher, toSketch, name, [op.Space]));
+        var path = SketchOn(RightPlaneIndex, "Path", toSketch =>
+        {
+            var (from, to) = (toSketch(0, 0, 0), toSketch(0, 0, Units.MmToMetres(op.Depth)));
+            _ = sketcher.CreateLine(from[0], from[1], 0, to[0], to[1], 0)
+                ?? throw new CadException($"{name}: path", "Could not draw the path line.");
+        });
+
+        setStep($"{name}: swept cut");
+        model.ClearSelection2(true);
+        profile.Select2(false, 1);
+        path.Select2(true, 4);
+        var sweep = model.FeatureManager.InsertCutSwept5(
+            Propagate: false, Alignment: false, TwistCtrlOption: (short)swTwistControlType_e.swTwistControlConstantTwistAlongPath,
+            KeepTangency: false, BAdvancedSmoothing: false, StartMatchingType: 0, EndMatchingType: 0, IsThinBody: false,
+            Thickness1: 0, Thickness2: 0, ThinType: 0, PathAlign: 0, UseFeatScope: true, UseAutoSelect: true,
+            TwistAngle: Math.Abs(op.TwistDegrees) * Math.PI / 180, BMergeSmoothFaces: true, AssemblyFeatureScope: false,
+            AutoSelectComponents: false, PropagateFeatureToParts: false, CircularProfile: false, CircularProfileDiameter: 0,
+            Direction: 0)
+            ?? throw new CadException($"{name}: swept cut", "SOLIDWORKS could not sweep the tooth space.");
+
+        // The call ignores the sign of the twist (it always winds right-handed): a left hand is set afterwards
+        if (op.TwistDegrees < 0)
+        {
+            setStep($"{name}: reverse the twist");
+            var data = (SweepFeatureData)sweep.GetDefinition();
+            if (!data.AccessSelections(model, null))
+            {
+                throw new CadException($"{name}: swept cut", "SOLIDWORKS would not open the sweep to make it left-handed.");
+            }
+
+            data.D1ReverseTwistDir = true;
+            if (!sweep.ModifyDefinition(data, model, null))
+            {
+                data.ReleaseSelectionAccess();
+                throw new CadException($"{name}: swept cut", "SOLIDWORKS could not make the sweep left-handed.");
+            }
+        }
+
+        TryRename(sweep, name);
+        model.ClearSelection2(true);
+        return sweep;
+    }
+
+    private static Feature? CircularPattern(ModelDoc2 model, int count, bool geometry = false) => model.FeatureManager.FeatureCircularPattern5(
+        Number: count, Spacing: 2 * Math.PI, FlipDirection: false, DName: "NULL", GeometryPattern: geometry,
+        EqualSpacing: true, VaryInstance: false, SyncSubAssemblies: false, BDir2: false, BSymmetric: false,
+        Number2: 1, Spacing2: 0, DName2: "NULL", EqualSpacing2: false);
 
     private static void AddThread(ModelDoc2 model, ThreadFeature op, List<string> warnings, Action<string> setStep)
     {
@@ -1257,10 +1378,13 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
     {
         try
         {
-            var edge = op.SeatingFaceZ is { } seat ? FindSeatingEdge(model, seat, op.CylinderRadiusMm, axis) : null;
-            var cylinder = edge is null ? FindCylindricalFace(model, op.CylinderRadiusMm) : null;
-            var plane = edge is null && op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z, axis) : null;
-            var entities = new[] { (Entity?)edge, (Entity?)cylinder, (Entity?)plane }.OfType<Entity>().ToList();
+            var (edge, entities) = InCommand(app, () =>
+            {
+                var seating = op.SeatingFaceZ is { } seat ? FindSeatingEdge(model, seat, op.CylinderRadiusMm, axis) : null;
+                var cylinder = seating is null ? FindCylindricalFace(model, op.CylinderRadiusMm) : null;
+                var plane = seating is null && op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z, axis) : null;
+                return (seating, new[] { (Entity?)seating, (Entity?)cylinder, (Entity?)plane }.OfType<Entity>().ToList());
+            });
             if (entities.Count == 0)
             {
                 warnings.Add("Mate reference skipped: the part has no seating edge or cylindrical face to use.");

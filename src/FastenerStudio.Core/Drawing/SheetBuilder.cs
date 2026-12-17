@@ -95,7 +95,7 @@ internal sealed class SheetBuilder
 
     /// <summary>Text shrunk, if need be, to fit a box this wide.</summary>
     public void Fit(double x, double y, string text, double size, double width, bool bold = false, string anchor = "start") =>
-        Text(x, y, text, Math.Min(size, width / Math.Max(1, text.Length * 0.62)), anchor, bold: bold);
+        Text(x, y, text, Math.Min(size, width / Math.Max(1, text.Length * (bold ? 0.68 : 0.62))), anchor, bold: bold);
 
     public static double TextWidth(string text, double size) => text.Length * size * 0.56;
 

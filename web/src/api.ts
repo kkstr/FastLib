@@ -13,7 +13,7 @@ export type CadStatus = {
 /** A material of the CAD system's library: the name requests use, and what that system calls it. */
 export type CadMaterial = { name: string; label: string }
 
-export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean; assemblyScan: boolean; bearingInternals: boolean }
+export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean; assemblyScan: boolean; bearingInternals: boolean; gearTeeth: boolean }
 
 export type CheckResult = { name: string; expected: string; actual: string; pass: boolean }
 
@@ -210,6 +210,36 @@ export type BearingBuildResult = BuildResult & { fileName: string; featureTree: 
 
 export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string; internals?: boolean; seals?: boolean }
 
+/** A value a gear asks for: typed, or picked where there are choices. */
+export type GearField = { key: string; label: string; unit: string; default: number; choices?: { value: number; label: string }[] | null }
+
+export type GearType = {
+  id: string
+  label: string
+  shortName: string
+  group: string
+  fields: GearField[]
+  materials: { id: string; label: string }[]
+  needsTeethCut: boolean
+}
+
+export type GearPage = { types: GearType[] }
+
+export type GearRequest = { typeId: string; values?: Record<string, number>; material?: string }
+
+export type GearEvaluation = {
+  valid: boolean
+  problems: string[]
+  deviations: string[]
+  designation: string
+  standard: string
+  fileName: string
+  material: string
+  cadMaterial: string
+  data: { label: string; value: string }[]
+  properties: { name: string; value: string }[]
+}
+
 export type MiscType = {
   id: string
   label: string
@@ -397,6 +427,9 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
   save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
+  gearPage: () => call<GearPage>('/api/gears'),
+  checkGear: (request: GearRequest) => call<Checked<GearEvaluation>>('/api/gears/check', post(request)),
+  buildGear: (request: GearRequest) => call<BearingBuildResult>('/api/gears/build', post(request)),
   miscPage: () => call<MiscPage>('/api/misc'),
   checkMisc: (request: MiscRequest) => call<Checked<MiscEvaluation>>('/api/misc/check', post(request)),
   buildMisc: (request: MiscRequest) => call<BearingBuildResult>('/api/misc/build', post(request)),

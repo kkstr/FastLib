@@ -72,7 +72,11 @@ public readonly record struct ProfilePoint(double Z, double R);
 
 /// <summary>Expected solid after the build, in mm / mm³. Volume is null when it can't be computed exactly
 /// (e.g. a modelled thread); the extents are always checked. Volume and extents are over all bodies.</summary>
-public sealed record ExpectedGeometry(double? VolumeMm3, Box3 BoundsMm, int Bodies = 1);
+/// <param name="VolumeTolerance">How far, as a fraction, the built volume may be out, and
+/// <paramref name="LengthTolerance"/> the extents, mm: more than the usual only where the CAD system can only
+/// approximate a surface.</param>
+public sealed record ExpectedGeometry(double? VolumeMm3, Box3 BoundsMm, int Bodies = 1,
+    double VolumeTolerance = GeometryCheck.VolumeRelativeTolerance, double LengthTolerance = GeometryCheck.LengthToleranceMm);
 
 /// <summary>Axis-aligned box in mm.</summary>
 public readonly record struct Box3(double MinX, double MinY, double MinZ, double MaxX, double MaxY, double MaxZ);

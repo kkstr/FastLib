@@ -150,6 +150,15 @@ iterations. They are the spec. This file records what they do and the lessons th
 - Merging sketch points: read each point's position once. Reading through COM inside the pair loop is slow
   on T-slot and strut outlines.
 
+## Gears (learned in the C# port; no macro)
+- A twisted tooth space is `InsertCutSwept5` along a straight path on the axis with
+  `swTwistControlConstantTwistAlongPath` and the twist in radians. **It ignores the sign of the twist** (always
+  right-handed): for a left hand, set `D1ReverseTwistDir` on the feature's `SweepFeatureData` afterwards and
+  `ModifyDefinition`.
+- The swept surface is approximated: allow about 0.1 % on volume and 0.01 mm on extents.
+- A part with hundreds of faces is very slow to walk over COM unless `ISldWorks.CommandInProgress` is true
+  (a gear's measurement: 14 s down to 0.4 s). Set it around searching and measuring, not only around building.
+
 ## Naming
 - Fastener file stem includes type/standard, size, **pitch always**, length and grade
   (see `FileStem` in the macro) - keep identical so existing libraries stay compatible.
