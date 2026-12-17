@@ -19,7 +19,9 @@ const HELP = 'https://github.com/kkstr/FastenerStudio#readme'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Tab = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings'
+type Page = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings'
+// The Manage tab changes the CommandManager only: the part page stays on the screen
+type Tab = Page | 'manage'
 
 // The tab strip over the CommandManager
 const TABS: { id: Tab; label: string }[] = [
@@ -28,6 +30,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'misc', label: 'Misc Hardware' },
   { id: 'profiles', label: 'Weldments' },
   { id: 'bearings', label: 'Bearings' },
+  { id: 'manage', label: 'Manage' },
 ]
 
 // Which of the fastener groups each fastener tab offers, and where it starts
@@ -39,9 +42,10 @@ const FASTENER_TABS = [
 export default function App() {
   const [busy, setBusy] = useState<Busy>(null)
   const batch = useBatch(busy, setBusy)
-  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => location.hash === `#${t.id}`)?.id ?? 'bolts')
-  // A tab is loaded when first opened and then kept, so switching doesn't lose what was chosen.
-  const [opened, setOpened] = useState<Tab[]>([tab])
+  const [page, setPage] = useState<Page>(() => TABS.find((t): t is { id: Page; label: string } => t.id !== 'manage' && location.hash === `#${t.id}`)?.id ?? 'bolts')
+  const [tab, setTab] = useState<Tab>(page)
+  // A page is loaded when first opened and then kept, so switching doesn't lose what was chosen.
+  const [opened, setOpened] = useState<Page[]>([page])
   const [dialog, setDialog] = useState<'folders' | 'diagnostics' | null>(null)
   const [systems, setSystems] = useState<CadSystem[]>([])
   // What the page is dressed as, remembered between runs (null until it is read). It says nothing about
@@ -57,7 +61,10 @@ export default function App() {
 
   const show = (next: Tab) => {
     setTab(next)
-    setOpened((tabs) => (tabs.includes(next) ? tabs : [...tabs, next]))
+    if (next === 'manage') return
+    setDialog(null) // its buttons are on the Manage tab
+    setPage(next)
+    setOpened((pages) => (pages.includes(next) ? pages : [...pages, next]))
     location.hash = next
   }
 
@@ -106,7 +113,7 @@ export default function App() {
           <img className="icon" src={`/api/cad/logo/${look}`} width={22} height={22} alt="" />
           <div className="title-text">
             <h1>FastenerStudio</h1>
-            <span>{TABS.find((t) => t.id === tab)!.label}</span>
+            <span>{TABS.find((t) => t.id === page)!.label}</span>
           </div>
           <div className="title-menus">
             <LookMenu look={look} onChoose={dress} />
@@ -115,7 +122,7 @@ export default function App() {
         </header>
 
         <div className="command-manager">
-          <nav className="tabs" aria-label="Part families">
+          <nav className="tabs" aria-label="Part families and settings">
             {TABS.map((t) => (
               <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
                 {t.label}
@@ -124,16 +131,18 @@ export default function App() {
           </nav>
           <div className="ribbon" role="toolbar" aria-label="Commands">
             <div className="ribbon-page" ref={setSlot} />
-            <RibbonGroup label="Manage">
-              <RibbonButton icon="STANDARD_REBUILD" title={connected ? status?.message : undefined} label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : `Connect ${cad.name}`} disabled={busy !== null || connected} onClick={() => void connect()} />
-              <RibbonStack commands={[
-                { key: 'folders', icon: 'STANDARD_OPTIONS', label: 'Save Folders', title: 'Where each kind of file is saved', pressed: dialog === 'folders', onClick: () => toggle('folders') },
-                { key: 'data', icon: 'STANDARD_OPEN', label: 'Data Folder', title: 'Open the folder with the program’s settings', onClick: () => void api.openFolder('data').catch((e: unknown) => window.alert(message(e))) },
-                { key: 'help', icon: 'STANDARD_HELP', label: 'Help', title: 'Read about the program (opens GitHub)', onClick: () => window.open(HELP, '_blank', 'noopener,noreferrer') },
-                { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', title: 'What the program finds here, this session’s builds, and a test part', pressed: dialog === 'diagnostics', onClick: () => toggle('diagnostics') },
-                { key: 'report', icon: 'STANDARD_COPY', label: copied ? 'Copied' : 'Copy Report', title: 'Copy the diagnostics as text, to paste into a message', onClick: copy },
-              ]} />
-            </RibbonGroup>
+            {tab === 'manage' && (
+              <RibbonGroup label="Manage">
+                <RibbonButton icon="STANDARD_REBUILD" title={connected ? status?.message : undefined} label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : `Connect ${cad.name}`} disabled={busy !== null || connected} onClick={() => void connect()} />
+                <RibbonStack commands={[
+                  { key: 'folders', icon: 'STANDARD_OPTIONS', label: 'Save Folders', title: 'Where each kind of file is saved', pressed: dialog === 'folders', onClick: () => toggle('folders') },
+                  { key: 'data', icon: 'STANDARD_OPEN', label: 'Data Folder', title: 'Open the folder with the program’s settings', onClick: () => void api.openFolder('data').catch((e: unknown) => window.alert(message(e))) },
+                  { key: 'help', icon: 'STANDARD_HELP', label: 'Help', title: 'Read about the program (opens GitHub)', onClick: () => window.open(HELP, '_blank', 'noopener,noreferrer') },
+                  { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', title: 'What the program finds here, this session’s builds, and a test part', pressed: dialog === 'diagnostics', onClick: () => toggle('diagnostics') },
+                  { key: 'report', icon: 'STANDARD_COPY', label: copied ? 'Copied' : 'Copy Report', title: 'Copy the diagnostics as text, to paste into a message', onClick: copy },
+                ]} />
+              </RibbonGroup>
+            )}
           </div>
         </div>
 
@@ -142,23 +151,23 @@ export default function App() {
             {FASTENER_TABS.map(
               (f) =>
                 opened.includes(f.id) && (
-                  <div key={f.id} className="page" hidden={tab !== f.id}>
+                  <div key={f.id} className="page" hidden={page !== f.id}>
                     <FastenerPanel active={tab === f.id} groups={[...f.groups]} startType={f.startType} startSize={f.startSize} {...panel} />
                   </div>
                 ),
             )}
             {opened.includes('misc') && (
-              <div className="page" hidden={tab !== 'misc'}>
+              <div className="page" hidden={page !== 'misc'}>
                 <MiscHardwarePage active={tab === 'misc'} {...panel} />
               </div>
             )}
             {opened.includes('profiles') && (
-              <div className="page" hidden={tab !== 'profiles'}>
+              <div className="page" hidden={page !== 'profiles'}>
                 <ProfilePanel active={tab === 'profiles'} {...panel} />
               </div>
             )}
             {opened.includes('bearings') && (
-              <div className="page" hidden={tab !== 'bearings'}>
+              <div className="page" hidden={page !== 'bearings'}>
                 <BearingsPage active={tab === 'bearings'} {...panel} />
               </div>
             )}
@@ -176,6 +185,10 @@ export default function App() {
             {!connected && (statusError ?? status?.message ?? 'Checking…')}
             {busy === 'connect' && ` Starting ${cad.name} can take a minute.`}
           </span>
+          {/* Connect lives on the Manage tab; here as well while there is nothing to build in */}
+          {status && !connected && tab !== 'manage' && (
+            <button type="button" disabled={busy !== null} onClick={() => void connect()}>Connect {cad.name}</button>
+          )}
           <span className="spacer" />
           <span>{busy === 'build' ? 'Building…' : busy === 'scan' ? 'Scanning the assembly…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
           <span>{look === 'solidworks' ? 'MMGS' : 'mm'}</span>
