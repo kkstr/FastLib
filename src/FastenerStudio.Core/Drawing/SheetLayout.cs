@@ -39,10 +39,18 @@ internal static class SheetLayout
     private const double AreaHeight = 190;
     public const double AreaWidth = 396;
 
+    // Notes go under the views, left of the logo box and over the title: two columns, so the views lose nothing
+    private const double NotesTop = 223.5;
+    private const double NoteStep = 3.7;
+    private const int NotesPerColumn = 7;
+    private const double NoteColumn = 139;
+
     /// <summary>Views are laid left to right on a shared centre line (third angle: the view from the left goes
     /// on the left), at the largest standard scale that fits.</summary>
-    public static DrawingSheet Compose(TitleBlock title, IReadOnlyList<ViewPlan> views, double areaWidth = AreaWidth)
+    public static DrawingSheet Compose(
+        TitleBlock title, IReadOnlyList<ViewPlan> views, double areaWidth = AreaWidth, IReadOnlyList<string>? notes = null)
     {
+
         // Each scale is tried by drawing the views aside and measuring them, dimensions and all
         (double MinX, double MinY, double MaxX, double MaxY)[] Measure(double at) => [.. views.Select(plan =>
         {
@@ -77,7 +85,23 @@ internal static class SheetLayout
         Border(sheet);
         Header(sheet, title);
         Title(sheet, title, label);
+        if (notes is not null)
+        {
+            Notes(sheet, notes);
+        }
+
         return new DrawingSheet(SheetBuilder.Width, SheetBuilder.Height, label, sheet.Paths, sheet.Texts, LogoBox);
+    }
+
+    private static void Notes(SheetBuilder sheet, IReadOnlyList<string> notes)
+    {
+        sheet.Text(13, NotesTop, "NOTES", 3.2, "start", bold: true);
+        for (var i = 0; i < Math.Min(notes.Count, 2 * NotesPerColumn); i++)
+        {
+            var x = 13 + (NoteColumn * (i / NotesPerColumn));
+            var y = NotesTop + 4.2 + (NoteStep * (i % NotesPerColumn));
+            sheet.Fit(x, y, notes[i], 2.6, NoteColumn - 3);
+        }
     }
 
     private static void Border(SheetBuilder sheet)

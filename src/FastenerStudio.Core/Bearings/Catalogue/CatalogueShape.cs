@@ -8,10 +8,15 @@ namespace FastenerStudio.Core.Bearings.Catalogue;
 /// <param name="Notes">What the model leaves out or had to estimate, to be said to the user.</param>
 public sealed record CatalogueModel(PartRecipe Recipe, bool Envelope, IReadOnlyList<string> Notes);
 
+/// <summary>What to build besides the outside.</summary>
+/// <param name="Internals">The balls or rollers, their cage and the raceways: all estimated.</param>
+/// <param name="Seals">Seals and shields with a shape, seated in a groove, in place of plain discs.</param>
+public sealed record CatalogueOptions(bool Internals = false, bool Seals = false);
+
 /// <summary>
 /// Models a catalogue bearing from the figures on its table line: the two rings, the seals or shields, the
-/// snap ring groove and ring, or whatever its style is made of. Each part is its own solid body. Balls, rollers and cages are not modelled. Axis = model Y, centred on the
-/// origin, the snap ring groove towards +Y.
+/// snap ring groove and ring, or whatever its style is made of. Each part is its own solid body. Balls, rollers and cages are
+/// modelled only when asked for. Axis = model Y, centred on the origin, the snap ring groove towards +Y.
 /// </summary>
 public static partial class CatalogueShape
 {
@@ -28,7 +33,7 @@ public static partial class CatalogueShape
 
     /// <summary>Null when the table line doesn't give a bore, an outside diameter and a width to build from.
     /// Basic is the bearing on its own, for a sleeve unit or a matched pair (<see cref="CatalogueIndex.Basic"/>).</summary>
-    public static CatalogueModel? Build(CatalogueDetail detail, CatalogueDetail? basic = null)
+    public static CatalogueModel? Build(CatalogueDetail detail, CatalogueDetail? basic = null, CatalogueOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(detail);
         var bearing = detail.Bearing;
@@ -49,7 +54,7 @@ public static partial class CatalogueShape
         {
             "5.1" or "5.2" or "5.3" or "5.4" => ThrustBall(detail, ri, ro, h, operations, notes),
             "8.1" or "8.2" => Tapered(detail, ri, ro, h, operations, notes) ? new Mates(-h, ri, h, ro) : null,
-            "8.4" or "8.5" => basic is null ? null : Pair(detail, basic, ri, ro, h, operations, notes),
+            "8.4" or "8.5" => basic is null ? null : Pair(detail, basic, ri, ro, h, options?.Internals == true, operations, notes),
             "4.2" or "9.2" or "9.3" or "10.2" or "10.3" => basic is null ? null : OnSleeve(detail, basic, ri, operations, notes),
             "2.1" or "2.2" or "2.3" or "2.4" or "2.5" or "2.6" or "2.9" or "18.2" => Insert(detail, ri, ro, operations, notes),
             "7.2" => Needle(detail, ri, ro, h, true, operations, notes),
@@ -70,6 +75,29 @@ public static partial class CatalogueShape
             shaped = true;
         }
 
+        // The insides come from the bearing on its own where the unit is one on a sleeve
+        var onSleeve = bearing.Section is "4.2" or "9.2" or "9.3" or "10.2" or "10.3";
+        var source = onSleeve && basic is not null ? basic : detail;
+        if (shaped && options?.Internals == true && bearing.Section is not ("8.4" or "8.5"))
+        {
+            var (inside, outer, half) = onSleeve && basic?.Bearing is { Bore: { } b, Outside: { } o, Width: { } w }
+                ? (b / 2, o / 2, w / 2) : (ri, ro, h);
+            AddInternals(source, inside, outer, half, operations, notes);
+        }
+
+        // A needle and cage assembly is nothing but its insides
+        if (!shaped && options?.Internals == true && bearing.Section == "7.1"
+            && AddInternals(detail, ri, ro, h, operations, notes))
+        {
+            shaped = true;
+        }
+
+        // After the insides, which want the rings' faces whole
+        if (shaped && options?.Seals == true)
+        {
+            ShapeSeals(operations, notes);
+        }
+
         if (!shaped)
         {
             var r = Math.Clamp(corner, 0, 0.4 * Math.Min(ro - ri, h));
@@ -77,9 +105,14 @@ public static partial class CatalogueShape
             notes.Add("This style is modelled as its boundary ring only.");
         }
 
+        // Cages and their pockets are made first, while nothing else is there for a pocket to cut
+        operations = [.. operations.OrderBy(o => o is PatternedRevolve { CutsFrom: not null } || o.Name.Contains("Cage", StringComparison.Ordinal) ? 0 : 1)];
+
         var bodies = operations.OfType<RevolveProfile>().ToList();
-        var volume = bodies.Sum(b => b.Volume());
-        var bounds = bodies.Select(b => b.Bounds(PartAxis.Y)).Aggregate((a, b) => new Box3(
+        var patterns = operations.OfType<PatternedRevolve>().ToList();
+        var elements = patterns.Where(p => p.CutsFrom is null).ToList();
+        var volume = bodies.Sum(b => b.Volume()) + patterns.Sum(p => p.Volume());
+        var bounds = bodies.Select(b => b.Bounds(PartAxis.Y)).Concat(elements.Select(p => p.Bounds(PartAxis.Y))).Aggregate((a, b) => new Box3(
             Math.Min(a.MinX, b.MinX), Math.Min(a.MinY, b.MinY), Math.Min(a.MinZ, b.MinZ),
             Math.Max(a.MaxX, b.MaxX), Math.Max(a.MaxY, b.MaxY), Math.Max(a.MaxZ, b.MaxZ)));
         operations.Add(new MateReference("Shaft", mates.ShaftZ, mates.ShaftR, MateAlignment.AntiAligned) { CylinderFirst = true });
@@ -90,7 +123,7 @@ public static partial class CatalogueShape
             "SKF " + bearing.Designation,
             operations,
             Properties(detail, stem, shaped),
-            new ExpectedGeometry(volume, bounds, bodies.Count),
+            new ExpectedGeometry(volume, bounds, bodies.Count + elements.Sum(p => p.Count)),
             BearingEvaluator.DefaultMaterial)
         {
             FileStem = stem,

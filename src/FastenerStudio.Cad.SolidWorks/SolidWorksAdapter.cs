@@ -156,6 +156,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
             var separateBodies = new List<(Feature Feature, SeparateBody Style)>();
             using var quiet = new QuietUpdates(app, model);
             RecipeMateReference? mateReference = null;
+            Feature? patternAxis = null;
             foreach (var op in recipe.Operations)
             {
                 switch (op)
@@ -165,6 +166,17 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
                         if (revolve.Body is { } style)
                         {
                             separateBodies.Add((made, style));
+                        }
+
+                        break;
+                    case PatternedRevolve patterned:
+                        patternAxis ??= AxisOfPatterns(model, recipe.Axis, s => step = s);
+                        foreach (var instance in Pattern(app, model, patterned, patternAxis, recipe.Axis, s => step = s))
+                        {
+                            if (patterned.Element.Body is { } look)
+                            {
+                                separateBodies.Add((instance, look));
+                            }
                         }
 
                         break;
@@ -189,6 +201,15 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
                     default:
                         throw new CadException(op.Name, $"'{op.GetType().Name}' is not supported by the SOLIDWORKS adapter yet.");
                 }
+            }
+
+            if (patternAxis is not null)
+            {
+                step = "hide the pattern axis";
+                model.ClearSelection2(true);
+                patternAxis.Select2(false, 0);
+                model.BlankRefGeom();
+                model.ClearSelection2(true);
             }
 
             step = "custom properties";
@@ -545,7 +566,8 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
     /// and revolves it 360°. Which way sketch X runs along model Z is read from the sketch transform,
     /// so the solid always lands on +Z as the recipe says.
     /// </summary>
-    private static Feature Revolve(ISldWorks app, ModelDoc2 model, RevolveProfile op, PartAxis axis, Action<string> setStep)
+    private static Feature Revolve(ISldWorks app, ModelDoc2 model, RevolveProfile op, PartAxis axis, Action<string> setStep,
+        PatternedRevolve? placed = null)
     {
         // A plane holding the part axis: Right Plane for Z (fasteners), Front Plane for Y (bearings).
         var (planeIndex, planeName) = axis == PartAxis.Z ? (RightPlaneIndex, "Right Plane") : (FrontPlaneIndex, "Front Plane");
@@ -572,26 +594,32 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
                         $"The template's {planeName} does not contain the model {axis} axis; this template is not supported.");
             }
 
+            // A ball or roller is drawn about its own axis, which is placed in the same plane as the part's
+            (double X, double Y) Of(ProfilePoint p)
+            {
+                var at = placed?.Meridian(p) ?? p;
+                return At(at.Z, at.R);
+            }
+
             var zFar = op.Points.MaxBy(p => Math.Abs(p.Z)).Z;
             if (Math.Abs(zFar) < 1e-3)
             {
                 zFar = 1;
             }
 
-            var origin = At(0, 0);
-            var far = At(zFar, 0);
+            var origin = Of(new(placed is null ? 0 : op.Points.Min(p => p.Z), 0));
+            var far = Of(new(placed is null ? zFar : op.Points.Max(p => p.Z), 0));
             _ = sketcher.CreateCenterLine(origin.X, origin.Y, 0, far.X, far.Y, 0)
                 ?? throw new CadException($"{op.Name}: sketch", "Could not draw the axis centreline.");
 
             var segments = new SketchSegment[op.Points.Count];
             for (var i = 0; i < op.Points.Count; i++)
             {
-                var from = At(op.Points[i].Z, op.Points[i].R);
-                var next = op.Points[(i + 1) % op.Points.Count];
-                var to = At(next.Z, next.R);
+                var from = Of(op.Points[i]);
+                var to = Of(op.Points[(i + 1) % op.Points.Count]);
                 if (op.Arcs?.FirstOrDefault(a => a.Index == i) is { } arc)
                 {
-                    var mid = At(arc.Mid.Z, arc.Mid.R);
+                    var mid = Of(arc.Mid);
                     segments[i] = sketcher.Create3PointArc(from.X, from.Y, 0, to.X, to.Y, 0, mid.X, mid.Y, 0);
                 }
                 else
@@ -631,6 +659,69 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
         TryRename(sketchFeature, $"{op.Name} Sketch");
         model.ClearSelection2(true);
         return feature;
+    }
+
+    /// <summary>A reference axis along the part axis, for patterns to turn about.</summary>
+    private static Feature AxisOfPatterns(ModelDoc2 model, PartAxis axis, Action<string> setStep)
+    {
+        setStep("pattern axis");
+
+        // The part axis is where two base planes cross: Front and Right for Y, Right and Top for Z
+        var first = GetBasePlane(model, axis == PartAxis.Y ? FrontPlaneIndex : TopPlaneIndex);
+        var second = GetBasePlane(model, RightPlaneIndex);
+        if (first is null || second is null)
+        {
+            throw new CadException("pattern axis", "The part template is missing a base plane.");
+        }
+
+        model.ClearSelection2(true);
+        first.Select2(false, 0);
+        second.Select2(true, 0);
+        if (!model.InsertAxis2(true))
+        {
+            throw new CadException("pattern axis", "SOLIDWORKS could not make the reference axis.");
+        }
+
+        var feature = (Feature)model.FeatureByPositionReverse(0);
+        TryRename(feature, "Bearing Axis");
+        model.ClearSelection2(true);
+        return feature;
+    }
+
+    /// <summary>One ball, roller or cage pocket, then the rest of them round the axis. Returns the features that
+    /// made bodies.</summary>
+    private static List<Feature> Pattern(
+        ISldWorks app, ModelDoc2 model, PatternedRevolve op, Feature axisFeature, PartAxis axis, Action<string> setStep)
+    {
+        var seed = Revolve(app, model, op.Element, axis, setStep, op);
+
+        setStep($"{op.Name}: pattern");
+        model.ClearSelection2(true);
+        axisFeature.Select2(false, 1);
+        if (op.Element.IsCut)
+        {
+            seed.Select2(true, 4); // mark 4: a feature to repeat
+        }
+        else
+        {
+            if (seed.GetFaces() is not object[] { Length: > 0 } faces || ((Face2)faces[0]).GetBody() is not Body2 body)
+            {
+                throw new CadException($"{op.Name}: pattern", $"The {op.Element.Name} body was not found.");
+            }
+
+            var data = (SelectData)((SelectionMgr)model.SelectionManager).CreateSelectData();
+            data.Mark = 256; // a body to repeat
+            body.Select2(true, data);
+        }
+
+        var pattern = model.FeatureManager.FeatureCircularPattern5(
+            Number: op.Count, Spacing: 2 * Math.PI, FlipDirection: false, DName: "NULL", GeometryPattern: false,
+            EqualSpacing: true, VaryInstance: false, SyncSubAssemblies: false, BDir2: false, BSymmetric: false,
+            Number2: 1, Spacing2: 0, DName2: "NULL", EqualSpacing2: false)
+            ?? throw new CadException($"{op.Name}: pattern", "SOLIDWORKS could not make the pattern.");
+        TryRename(pattern, op.Name);
+        model.ClearSelection2(true);
+        return op.Element.IsCut ? [] : [seed, pattern];
     }
 
     /// <summary>Material and colour for a feature that made its own body. The colour goes on the faces too:

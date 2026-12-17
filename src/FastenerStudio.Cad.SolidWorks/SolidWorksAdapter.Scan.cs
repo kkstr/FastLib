@@ -14,6 +14,8 @@ public sealed partial class SolidWorksAdapter
 
     public bool SupportsAssemblyScan => true;
 
+    public bool SupportsBearingInternals => true;
+
     public AssemblyScan ScanAssembly() => Session("scan assembly", () =>
     {
         var app = Attach(startIfNotRunning: false)

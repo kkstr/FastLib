@@ -9,7 +9,7 @@ export type CadStatus = {
 }
 
 /** A CAD system the program has an adapter for. */
-export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean; assemblyScan: boolean }
+export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean; assemblyScan: boolean; bearingInternals: boolean }
 
 export type CheckResult = { name: string; expected: string; actual: string; pass: boolean }
 
@@ -332,6 +332,9 @@ export type FoundBearing = {
   note: string | null
 }
 export type IdentifiedBearings = { assembly: string; bearings: FoundBearing[]; checked: number; warnings: string[] }
+/** What to build besides the outside of a catalogue bearing. */
+export type CatalogueOptions = { internals: boolean; seals: boolean }
+const withOptions = (o: CatalogueOptions) => `?internals=${o.internals}&seals=${o.seals}`
 export type CatalogueModel = { fileName: string; envelope: boolean; notes: string[]; sheet: DrawingSheet }
 
 export const api = {
@@ -378,9 +381,10 @@ export const api = {
   searchCatalogue: (query: CatalogueQuery) => call<CatalogueMatches>('/api/skf/search', post(query)),
   catalogueBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}`),
   scanAssembly: () => call<IdentifiedBearings>('/api/skf/scan', post()),
-  catalogueModel: (b: CatalogueItem) => call<CatalogueModel>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/model`),
-  buildCatalogueBearing: (b: CatalogueItem) =>
-    call<BearingBuildResult>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/build`, post()),
+  catalogueModel: (b: CatalogueItem, o: CatalogueOptions) =>
+    call<CatalogueModel>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/model${withOptions(o)}`),
+  buildCatalogueBearing: (b: CatalogueItem, o: CatalogueOptions) =>
+    call<BearingBuildResult>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/build${withOptions(o)}`, post()),
   checkBearing: (request: BearingRequest) => call<Checked<BearingEvaluation>>('/api/bearings/check', post(request)),
   buildBearing: (request: BearingRequest) => call<BearingBuildResult>('/api/bearings/build', post(request)),
   bearingBatchPlan: (batch: BearingBatchRequest, folder: string) =>
