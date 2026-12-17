@@ -58,6 +58,52 @@ body,
 .icon.padded {
   transform: scale(1.5);
 }
+/* the program's own part pictures (PartIcon); a look can change the colours */
+.part-icon {
+  stroke: #15191e;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.part-icon .pi-steel {
+  fill: #cfd6de;
+}
+.part-icon .pi-shade {
+  fill: #929ca7;
+}
+.part-icon .pi-rough {
+  fill: #8d949c;
+}
+.part-icon .pi-accent {
+  fill: var(--part-accent, #ffb230);
+}
+.part-icon .pi-rubber {
+  fill: #6b5348;
+}
+.part-icon .pi-nylon {
+  fill: #3f86e8;
+}
+.part-icon .pi-hole {
+  fill: var(--ribbon);
+}
+.part-icon .pi-detail {
+  fill: none;
+  stroke: #4d5864;
+  stroke-width: 1.2;
+}
+.part-icon .pi-mark {
+  fill: none;
+  stroke: var(--part-accent, #ffb230);
+  stroke-width: 1.8;
+}
+.part-icon .pi-text {
+  fill: var(--part-accent, #ffb230);
+  stroke: #15191e;
+  stroke-width: 2.5;
+  paint-order: stroke;
+  font-size: 12px;
+  font-weight: 800;
+  text-anchor: end;
+}
 .icon.missing {
   fill: none;
   stroke: var(--muted);

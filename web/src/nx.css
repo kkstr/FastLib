@@ -6,6 +6,7 @@
 
 .app[data-look='nx'] {
   --chrome: #2d2d45;
+  --part-accent: #00e0c0;
   --ribbon: #2d2d45;
   --strip: #23233c;
   --line: #737586;

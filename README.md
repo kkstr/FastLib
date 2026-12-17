@@ -27,8 +27,8 @@ It replaces three working SOLIDWORKS VBA macros:
 - **Inventor:** fasteners, misc hardware and bearings build as `.ipt` parts.
   Threads are cosmetic there and weldment profiles are SOLIDWORKS only
   ([notes](docs/inventor-porting-notes.md)).
-- **Looks:** SOLIDWORKS, Inventor and NX (Designcenter), with icons read from your installs. A look doesn't
-  decide what builds. An NX adapter is not written.
+- **Looks:** SOLIDWORKS, Inventor and NX (Designcenter), with command icons read from your installs (the
+  part-type pictures are the program's own). A look doesn't decide what builds. An NX adapter is not written.
 - **Next:** see the build stages in [CLAUDE.md](CLAUDE.md).
 
 ## Running it
@@ -65,7 +65,7 @@ Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  Fastene
   the 2D drawing of the part, so both work without any CAD system connected.
 - **Adapters** turn a recipe into a native part for one CAD system.
 - **Web UI** shows a ribbon like the chosen CAD system's, validation messages and the drawing sheet, with
-  icons read from that system's install on your PC (none are shipped here). All standards data comes from
+  command icons read from that system's install on your PC (none are shipped here). All standards data comes from
   the core.
 
 ## Repository layout
