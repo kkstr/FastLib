@@ -98,6 +98,10 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
   (free port, opens the browser). Pass `--no-browser` to suppress that.
 - One-file exe: `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
   (needs the .NET 10 ASP.NET Core + Desktop runtimes on the target PC).
+- Installer: `installer\build.ps1` -> `publish\FastenerStudio-Setup-<version>.msi` (WiX 5 from NuGet, per user, no
+  administrator, runtimes included; 2026-12-17, owner's request). Raise `Version` in `Directory.Build.props` for a
+  new release, and never change the `UpgradeCode`. Built where `data/skf-catalogue.csv` exists, it holds SKF's
+  figures: in-house only. Unsigned.
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.
@@ -113,6 +117,7 @@ src/FastenerStudio.Cad.SolidWorks/ ICadAdapter for SOLIDWORKS (COM interop)
 src/FastenerStudio.Cad.Inventor/   ICadAdapter for Inventor (COM interop)
 tests/FastenerStudio.Core.Tests/   xUnit; standards tables + recipe snapshots checked against the VBA
 web/                               Vite + React + TypeScript
+installer/                         Windows setup (WiX), built by build.ps1
 docs/                              porting notes, decisions (docs/adr/)
 reference/vba/                     original macros = the spec (read-only)
 ```

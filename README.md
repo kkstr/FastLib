@@ -42,7 +42,13 @@ dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile
 ```
 
 or build a single exe with `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
-and run `publish\FastenerStudio.exe`. It opens the page in your default browser.
+and run `publish\FastenerStudio.exe`. It opens the page in your default browser. That exe needs the .NET 10
+ASP.NET Core and Desktop runtimes on the PC.
+
+For a PC with nothing installed, build a setup instead: `powershell -ExecutionPolicy Bypass -File installer\build.ps1`
+makes `publish\FastenerStudio-Setup-<version>.msi`, with the runtimes inside. It installs for the person running it
+(no administrator), adds Start menu and desktop shortcuts, and is removed from Windows' list of installed apps.
+SOLIDWORKS or Inventor is still needed to build parts.
 
 ## Searching the SKF catalogue
 
@@ -113,6 +119,7 @@ Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  Fastene
 | `src/FastenerStudio.Cad.SolidWorks` | SOLIDWORKS adapter |
 | `src/FastenerStudio.Cad.Inventor` | Inventor adapter |
 | `tests/` | Unit tests for the core |
+| `installer/` | Windows setup (WiX) |
 | `web/` | Browser UI (Vite + React + TypeScript) |
 | `docs/` | Porting notes and design decisions |
 | `reference/vba/` | The original macros. They are the specification, so don't edit them |
