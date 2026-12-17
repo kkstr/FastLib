@@ -237,6 +237,18 @@ body,
   text-align: left;
 }
 
+/* SOLIDWORKS has its CommandManager tabs under the buttons; Inventor and NX have theirs above */
+[data-look='solidworks'] .command-manager {
+  display: flex;
+  flex-direction: column-reverse;
+}
+[data-look='solidworks'] .tabs {
+  border-bottom: 1px solid var(--ribbon-line);
+}
+[data-look='solidworks'] .tabs button {
+  padding: 0.25rem 0.9rem;
+}
+
 .tabs {
   display: flex;
   overflow-x: auto;

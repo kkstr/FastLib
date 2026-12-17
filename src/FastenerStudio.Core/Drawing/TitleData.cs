@@ -83,11 +83,9 @@ internal static class TitleData
 
     // ---------------------------------------------------------------- bearings
 
-    /// <summary>The supplier file's figure when the owner has filled it in. Otherwise the solid envelope,
-    /// which is heavier than the real bearing with its gaps.</summary>
+    /// <summary>A simplified bearing: its solid envelope, which is heavier than the real one with its gaps.</summary>
     public static string Weight(BearingEvaluation evaluation, RevolveProfile envelope) =>
-        evaluation.Rating?.MassKg is { } mass ? Grams(mass)
-        : Densities.TryGetValue(evaluation.Material, out var density) ? "\u2264" + Grams(envelope.Volume() * 1e-9 * density) + " EST."
+        Densities.TryGetValue(evaluation.Material, out var density) ? "\u2264" + Grams(envelope.Volume() * 1e-9 * density) + " EST."
         : NotApplicable;
 
     /// <summary>A catalogue bearing: the catalogue's own mass, else the modelled solid's.</summary>

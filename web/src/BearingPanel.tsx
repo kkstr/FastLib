@@ -2,8 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   api,
   type BearingBuildResult,
-  type BearingDataState,
-  type BearingEvaluation,
   type BearingPage,
   type BearingRequest,
   type SupplierId,
@@ -30,7 +28,7 @@ const defaults = (supplier: SupplierId): BearingRequest => ({
   closure: 'open',
 })
 
-/** One supplier's bearings. Sizes, designations and catalogue figures all come from the program. */
+/** One supplier's bearings. Sizes and designations all come from the program. */
 export function BearingPanel(props: {
   supplier: SupplierId
   active: boolean
@@ -48,15 +46,12 @@ export function BearingPanel(props: {
   const panelRef = useRef<HTMLElement>(null)
   const [result, setResult] = useForCad<BearingBuildResult>()
   const [buildError, setBuildError] = useForCad<string>()
-  const [dataError, setDataError] = useState<string | null>(null)
-  // Bumped to read the catalogue file again after it has been edited.
-  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     api.bearingPage(supplier).then(setPage, (e: unknown) => setLoadError(message(e)))
-  }, [supplier, reload])
+  }, [supplier])
 
-  const checked = useLiveCheck(request, api.checkBearing, setLoadError, reload)
+  const checked = useLiveCheck(request, api.checkBearing, setLoadError)
   const evaluation = checked?.evaluation ?? null
   const sheet = checked?.sheet ?? null
 
@@ -81,16 +76,7 @@ export function BearingPanel(props: {
       series: next.key,
       boreCode: next.sizes.some((s) => s.boreCode === request.boreCode) ? request.boreCode : next.sizes[0].boreCode,
       closure: nextType.closures.some((c) => c.id === request.closure) ? request.closure : 'open',
-      dimensions: undefined,
     })
-  }
-
-  const setDimension = (key: string, text: string) => {
-    const dims = { ...request.dimensions }
-    const v = Number(text)
-    if (text.trim() === '' || !Number.isFinite(v) || v < 0) delete dims[key]
-    else dims[key] = v
-    update({ dimensions: dims })
   }
 
   const build = async () => {
@@ -106,20 +92,10 @@ export function BearingPanel(props: {
     }
   }
 
-  const createDataFile = async () => {
-    setDataError(null)
-    try {
-      const data = await api.createBearingDataFile(supplier)
-      setPage({ ...page, data })
-    } catch (e) {
-      setDataError(message(e))
-    }
-  }
-
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
   const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
 
-  const reset = () => update({ ...defaults(supplier), dimensions: undefined, material: undefined })
+  const reset = () => update({ ...defaults(supplier), material: undefined })
 
   const panel = (
     <>
@@ -130,7 +106,7 @@ export function BearingPanel(props: {
           standard={evaluation.standard}
           details={
             <>
-              {evaluation.isCustom && 'Custom part · '}<strong>{page.name} {evaluation.designation}</strong>
+              <strong>{page.name} {evaluation.designation}</strong>
               <br />
               {evaluation.fileName} · {evaluation.material}
             </>
@@ -145,7 +121,7 @@ export function BearingPanel(props: {
           </select>
         </Field>
         <Field icon="FEAT_CYLINDRICAL_FACE" label="Size">
-          <select aria-label="Size" value={request.boreCode} onChange={(e) => update({ boreCode: Number(e.target.value), dimensions: undefined })}>
+          <select aria-label="Size" value={request.boreCode} onChange={(e) => update({ boreCode: Number(e.target.value) })}>
             {series.sizes.map((s) => <option key={s.boreCode} value={s.boreCode}>{s.label}</option>)}
           </select>
         </Field>
@@ -158,42 +134,6 @@ export function BearingPanel(props: {
             onChange={(e) => update({ material: e.target.value || undefined })}
           />
         </Field>
-      </Group>
-
-      <Group title={`${page.name} catalogue data`}>
-        <CatalogueData name={page.name} data={page.data} evaluation={evaluation} />
-        {!page.data.exists && (
-          <button type="button" onClick={() => void createDataFile()}>Create the blank {page.name} file</button>
-        )}
-        <button type="button" onClick={() => setReload((n) => n + 1)}>Read the file again</button>
-        <p className="hint data-path">{page.data.path}</p>
-        {dataError && <p className="status bad" role="alert">{dataError}</p>}
-      </Group>
-
-      <Group title="Dimensions" closed>
-        <p className="hint">ISO boundary dimensions, mm. Any change marks the part CUSTOM.</p>
-        <table>
-          <thead>
-            <tr><th>Dimension</th><th>Value</th><th>Standard</th></tr>
-          </thead>
-          <tbody>
-            {evaluation?.dimensions.map((d) => (
-              <tr key={d.key}>
-                <td>{d.label}</td>
-                <td>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder={String(d.standardValue)}
-                    value={request.dimensions?.[d.key] ?? ''}
-                    onChange={(e) => setDimension(d.key, e.target.value)}
-                  />
-                </td>
-                <td>{d.standardValue}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </Group>
 
       <Group title="Properties written to the part" closed>
@@ -257,39 +197,3 @@ export function BearingPanel(props: {
   )
 }
 
-/** The figures the owner's file holds for the chosen designation. */
-function CatalogueData(props: { name: string; data: BearingDataState; evaluation: BearingEvaluation | null }) {
-  const { name, data, evaluation } = props
-  const rating = evaluation?.rating
-  const rows: [string, string | number | null | undefined][] = [
-    ['Order code', rating?.orderCode],
-    ['Dynamic load C (kN)', rating?.dynamicKn],
-    ['Static load C0 (kN)', rating?.staticKn],
-    ['Reference speed (r/min)', rating?.referenceRpm],
-    ['Limiting speed (r/min)', rating?.limitingRpm],
-    ['Mass (kg)', rating?.massKg],
-  ]
-
-  return (
-    <>
-      {rating ? (
-        <table>
-          <tbody>
-            {rows.map(([label, value]) => (
-              <tr key={label}><th scope="row">{label}</th><td>{value ?? '—'}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="hint">
-          {!data.exists
-            ? `No ${name} figures yet. Create the blank file, fill in what you use from the ${name} catalogue (Excel is fine), save it, then read it again.`
-            : evaluation?.isCustom
-              ? 'Catalogue figures are not used for custom dimensions.'
-              : `No figures for ${evaluation?.designation ?? 'this bearing'} in the file yet (${data.listed} designations filled in).`}
-        </p>
-      )}
-      {data.problems.map((p) => <p key={p} className="status bad">{p}</p>)}
-    </>
-  )
-}

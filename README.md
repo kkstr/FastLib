@@ -22,8 +22,8 @@ It replaces three working SOLIDWORKS VBA macros:
 - **Weldment profiles:** the whole catalogue (88 types, 1446 sizes) with cross-section drawing, custom
   dimensions, save as `.SLDLFP` into standard / type folders, structural member test and batch.
 - **Bearings (framework):** SKF and NSK pages for the four bearing types as simplified envelopes, with mate
-  references, batch, and your own catalogue figures written as part properties. Balls, rollers and seals are
-  not modelled yet.
+  references and batch, in their ISO sizes only. Balls, rollers and seals are not modelled yet. Catalogue
+  figures come with the bearings built from your SKF catalogue (below).
 - **Inventor:** fasteners, misc hardware and bearings build as `.ipt` parts.
   Threads are cosmetic there and weldment profiles are SOLIDWORKS only
   ([notes](docs/inventor-porting-notes.md)).
@@ -62,19 +62,6 @@ diameter and width is listed as possible, for you to check.
 
 What is read stays on your computer (`%APPDATA%\FastenerStudio\bearings\skf-catalogue.json`): neither the
 catalogue nor its figures are part of the program or this repository.
-
-## Bearing catalogue figures
-
-The program knows the ISO boundary dimensions only. To have load ratings, speeds, mass and order codes
-written into bearing parts:
-
-1. On the SKF or NSK page, press **Create the blank file**. It lists every designation the page can build,
-   in `%APPDATA%\FastenerStudio\bearings\SKF.csv` (or `NSK.csv`).
-2. Fill in the rows you use from the supplier's catalogue (Excel is fine; keep it as CSV, with a point for
-   decimals).
-3. Press **Read the file again**.
-
-These files stay on your computer: they are not part of the program or this repository.
 
 ## Architecture
 

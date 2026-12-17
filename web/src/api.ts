@@ -172,10 +172,7 @@ export type BearingType = {
   series: { key: string; label: string; sizes: { boreCode: number; label: string }[] }[]
 }
 
-/** The owner's catalogue file for a supplier. */
-export type BearingDataState = { path: string; exists: boolean; listed: number; problems: string[] }
-
-export type BearingPage = { id: SupplierId; name: string; types: BearingType[]; data: BearingDataState }
+export type BearingPage = { id: SupplierId; name: string; types: BearingType[] }
 
 export type BearingRequest = {
   supplier: SupplierId
@@ -183,17 +180,7 @@ export type BearingRequest = {
   series: string
   boreCode: number
   closure: string
-  dimensions?: Record<string, number>
   material?: string
-}
-
-export type BearingRating = {
-  orderCode: string | null
-  dynamicKn: number | null
-  staticKn: number | null
-  referenceRpm: number | null
-  limitingRpm: number | null
-  massKg: number | null
 }
 
 export type BearingEvaluation = {
@@ -205,14 +192,11 @@ export type BearingEvaluation = {
   fileName: string
   description: string
   material: string
-  isCustom: boolean
-  dimensions: DimensionValue[]
   bore: number
   outside: number
   width: number
   cornerRadius: number
   properties: { name: string; value: string }[]
-  rating: BearingRating | null
 }
 
 export type BearingBuildResult = BuildResult & { fileName: string; featureTree: string[] }
@@ -387,7 +371,7 @@ export const api = {
   miscBatchStart: (batch: MiscBatchRequest, folder: string, replaceExisting: boolean) =>
     call<{ progress: BatchProgress | null }>('/api/misc/batch/start', post({ batch, folder, replaceExisting })),
   bearingPage: (supplier: SupplierId) => call<BearingPage>(`/api/bearings/${supplier}`),
-  createBearingDataFile: (supplier: SupplierId) => call<BearingDataState>(`/api/bearings/${supplier}/data-file`, post()),
+
   skfCatalogue: () => call<CatalogueState>('/api/skf/catalogue'),
   readCatalogue: (pdf: Blob) =>
     call<CatalogueState>('/api/skf/catalogue', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: pdf }),
