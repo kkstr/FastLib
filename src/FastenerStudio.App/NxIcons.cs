@@ -77,7 +77,7 @@ public sealed class NxIcons
 
         public static Archive? Open(string file)
         {
-            if (OtherCadLogos.NxFolder() is not { } home)
+            if (CadLogos.NxFolder() is not { } home)
             {
                 return null;
             }
@@ -175,63 +175,21 @@ public sealed class NxIcons
             return null;
         }
 
-        // Each PNG row is a filter byte (0 = none) and then red, green, blue, alpha; the BMP has blue first.
-        var line = 1 + (width * 4);
+        // Red, green, blue, alpha; the BMP has blue first.
+        var line = width * 4;
         var pixels = new byte[line * (int)rows];
         for (var y = 0; y < rows; y++)
         {
             var from = start + ((height > 0 ? (int)rows - 1 - y : y) * width * 4);
             for (var x = 0; x < width; x++)
             {
-                var at = (y * line) + 1 + (x * 4);
+                var at = (y * line) + (x * 4);
                 var source = from + (x * 4);
                 (pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]) =
                     (bmp[source + 2], bmp[source + 1], bmp[source], bmp[source + 3]);
             }
         }
 
-        using var packed = new MemoryStream();
-        using (var pack = new ZLibStream(packed, CompressionLevel.Optimal, leaveOpen: true))
-        {
-            pack.Write(pixels);
-        }
-
-        var header = new byte[13];
-        BinaryPrimitives.WriteInt32BigEndian(header, width);
-        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), (int)rows);
-        header[8] = 8; // bits per channel
-        header[9] = 6; // red, green, blue and alpha
-
-        using var png = new MemoryStream();
-        png.Write([0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A]);
-        WriteChunk(png, "IHDR"u8, header);
-        WriteChunk(png, "IDAT"u8, packed.ToArray());
-        WriteChunk(png, "IEND"u8, []);
-        return png.ToArray();
-    }
-
-    private static void WriteChunk(MemoryStream png, ReadOnlySpan<byte> type, ReadOnlySpan<byte> data)
-    {
-        Span<byte> number = stackalloc byte[4];
-        BinaryPrimitives.WriteInt32BigEndian(number, data.Length);
-        png.Write(number);
-        png.Write(type);
-        png.Write(data);
-        BinaryPrimitives.WriteUInt32BigEndian(number, ~Crc(Crc(uint.MaxValue, type), data));
-        png.Write(number);
-    }
-
-    private static uint Crc(uint crc, ReadOnlySpan<byte> bytes)
-    {
-        foreach (var b in bytes)
-        {
-            crc ^= b;
-            for (var bit = 0; bit < 8; bit++)
-            {
-                crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1)));
-            }
-        }
-
-        return crc;
+        return PngFile.Encode(width, (int)rows, pixels);
     }
 }
