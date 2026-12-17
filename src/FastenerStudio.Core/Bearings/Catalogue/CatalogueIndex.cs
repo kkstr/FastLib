@@ -216,7 +216,9 @@ public sealed partial class CatalogueIndex
         // The sleeve tables give the shaft diameter (d1) first; cam rollers give the outside diameter first
         var bore = columns.Count > 0 && columns[0].Symbol == "d1" ? 0 : Length("d", "Fw");
         var outside = Length("D", "Ew", "F");
-        var width = Length("B", "T", "H", "H1", "U", "B1", "C", "Dw");
+        // T and H are overall sizes: beside them B is one part's (a tapered bearing's inner ring, the middle
+        // washer of a double direction thrust bearing)
+        var width = Length("T", "H", "B", "H1", "U", "B1", "C", "Dw");
         var dynamic = Find(c => c is { Symbol: "C", Unit: "kN" });
         var rating = Find(c => c is { Symbol: "C0", Unit: "kN" });
         var speed = columns.Select((c, i) => (c.Unit, i)).Where(c => c.Unit == "r/min").Select(c => c.i).DefaultIfEmpty(-1).Last();

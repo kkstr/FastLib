@@ -316,8 +316,16 @@ reference/vba/                     original macros = the spec (read-only)
     - Not in the catalogue, so drawn by proportion and said in the notes: disc depth and thickness; a shoulder
       a table leaves out (about 46 bearings). The snap ring is closed (no gap).
     - `SeparateBody.Material` null = the part's material.
-  - Still to do: thrust ball (5.x) and tapered (8.x, roller angle from e) shapes, then needle, insert and
-    cam rollers; the snap ring gap.
+  - **Thrust ball (5.1-5.4, all 251) and single row tapered (8.1 / 8.2): built and API-verified 2026-12-17**,
+    not yet checked by the owner.
+    - Thrust: shaft and housing washers (three for double direction). A sphered back face is exact from R and
+      D2: flat inside D2, then `H = sqrt(R^2 - (D2/2)^2) - s` (+ B/2 for double direction). Washer
+      thickness is not printed (proportion), nor a double direction shaft washer's outside (just inside D).
+    - Tapered: cone and cup, cup raceway at atan(e / 1.5); raceway diameters and ribs by proportion.
+    - Mate references: the housing seats at the +Y face (two-ring styles keep -Y).
+  - Fixed with it: a table's overall size is T or H, not B (tapered and some thrust bearings showed B).
+  - Still to do: needle, insert, cam rollers, double row and matched tapered, flanged tapered, spherical
+    and cylindrical roller thrust; the snap ring gap.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

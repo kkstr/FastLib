@@ -10,8 +10,9 @@ public sealed record CatalogueModel(PartRecipe Recipe, bool Envelope, IReadOnlyL
 
 /// <summary>
 /// Models a catalogue bearing from the figures on its table line: the two rings, the seals or shields, the
-/// snap ring groove and ring. Each is its own solid body. Balls, rollers and cages are not modelled. Axis =
-/// model Y, centred on the origin, the snap ring groove towards +Y.
+/// snap ring groove and ring; a thrust ball bearing's washers; a tapered roller bearing's cone and cup.
+/// Each is its own solid body. Balls, rollers and cages are not modelled. Axis = model Y, centred on the
+/// origin, the snap ring groove towards +Y.
 /// </summary>
 public static class CatalogueShape
 {
@@ -38,20 +39,33 @@ public static class CatalogueShape
         }
 
         var notes = new List<string>();
-        var twoRings = TwoRings.Contains(CatalogueReader.Chapter(bearing.Section)) && !NotTwoRings.Contains(bearing.Section);
         var operations = new List<RecipeOperation>();
         var (ri, ro, h) = (bore / 2, outside / 2, width / 2);
         var corner = Figure(detail, "r1,2 min") ?? 0;
 
-        if (twoRings)
+        // Where along the axis the bearing seats against the shaft shoulder and in the housing
+        var seats = (Shaft: -h, Housing: -h);
+        var chapter = CatalogueReader.Chapter(bearing.Section);
+        var shaped = false;
+        if (chapter == 5 && ThrustBall(detail, ri, ro, h, operations, notes) is { } thrust)
+        {
+            (seats, shaped) = (thrust, true);
+        }
+        else if (bearing.Section is "8.1" or "8.2" && Tapered(detail, ri, ro, h, operations, notes))
+        {
+            (seats, shaped) = ((-h, h), true);
+        }
+        else if (TwoRings.Contains(chapter) && !NotTwoRings.Contains(bearing.Section))
         {
             Rings(detail, ri, ro, h, corner, operations, notes);
             notes.Add("Balls or rollers and the cage are not modelled.");
+            shaped = true;
         }
-        else
+
+        if (!shaped)
         {
             var r = Math.Clamp(corner, 0, 0.4 * Math.Min(ro - ri, h));
-            operations.Add(Ring("Bearing Envelope", ri, ro, h, r, r, null, null));
+            operations.Add(Section("Bearing Envelope", -h, h, ri, ro, new(r, r, r, r), null, null));
             notes.Add("This style is modelled as its boundary ring only.");
         }
 
@@ -60,21 +74,21 @@ public static class CatalogueShape
         var bounds = bodies.Select(b => b.Bounds(PartAxis.Y)).Aggregate((a, b) => new Box3(
             Math.Min(a.MinX, b.MinX), Math.Min(a.MinY, b.MinY), Math.Min(a.MinZ, b.MinZ),
             Math.Max(a.MaxX, b.MaxX), Math.Max(a.MaxY, b.MaxY), Math.Max(a.MaxZ, b.MaxZ)));
-        operations.Add(new MateReference("Shaft", -h, ri, MateAlignment.AntiAligned) { CylinderFirst = true });
-        operations.Add(new MateReference("Housing", -h, ro, MateAlignment.AntiAligned) { CylinderFirst = true });
+        operations.Add(new MateReference("Shaft", seats.Shaft, ri, MateAlignment.AntiAligned) { CylinderFirst = true });
+        operations.Add(new MateReference("Housing", seats.Housing, ro, MateAlignment.AntiAligned) { CylinderFirst = true });
 
         var stem = FileStem(bearing.Designation);
         var recipe = new PartRecipe(
             "SKF " + bearing.Designation,
             operations,
-            Properties(detail, stem, twoRings),
+            Properties(detail, stem, shaped),
             new ExpectedGeometry(volume, bounds, bodies.Count),
             BearingEvaluator.DefaultMaterial)
         {
             FileStem = stem,
             Axis = PartAxis.Y,
         };
-        return new CatalogueModel(recipe, !twoRings, notes);
+        return new CatalogueModel(recipe, !shaped, notes);
     }
 
     public static string FileStem(string designation)
@@ -103,8 +117,8 @@ public static class CatalogueShape
             notes.Add("The table doesn't give this groove's size, so it is left out.");
         }
 
-        operations.Add(Ring("Inner Ring", ri, inner, h, innerCorner, 0, null, RingSteel));
-        operations.Add(Ring("Outer Ring", outer, ro, h, 0, outerCorner, groove, RingSteel));
+        operations.Add(Section("Inner Ring", -h, h, ri, inner, new(innerCorner, innerCorner, 0, 0), null, RingSteel));
+        operations.Add(Section("Outer Ring", -h, h, outer, ro, new(0, 0, outerCorner, outerCorner), groove, RingSteel));
 
         if (closure != "open")
         {
@@ -199,10 +213,166 @@ public static class CatalogueShape
         return new Groove(low, width, bottom, corner);
     }
 
-    /// <summary>A ring's section from radius ri to ro and -h to h: corners rounded on the bore and on the
-    /// outside, and a groove in the outside if given.</summary>
-    private static RevolveProfile Ring(
-        string name, double ri, double ro, double h, double bore, double outside, Groove? groove, SeparateBody? body)
+    /// <summary>
+    /// A thrust ball bearing's washers, or null if the table doesn't give their diameters. Single direction:
+    /// the shaft washer towards -Y and the housing washer towards +Y. Double direction: the shaft washer in
+    /// the middle and a housing washer each side. A sphered housing washer comes from R and D2.
+    /// </summary>
+    private static (double Shaft, double Housing)? ThrustBall(
+        CatalogueDetail detail, double ri, double ro, double h,
+        List<RecipeOperation> operations, List<string> notes)
+    {
+        var middle = Figure(detail, "B") / 2;
+        var bore = Figure(detail, "D1") / 2;
+        // The shaft washer's outside: d1, or for a double direction bearing (not printed) just inside D
+        var shaft = middle is null ? Figure(detail, "d1") / 2 : ro - Math.Min(0.1, 0.02 * (ro - ri));
+        if (shaft is not { } shaftOutside || bore is not { } housingBore
+            || !(shaftOutside > ri && shaftOutside <= ro && housingBore >= ri && housingBore < ro)
+            || middle is <= 0 || middle >= 0.8 * h)
+        {
+            return null;
+        }
+
+        // How the height is shared between the washers and the balls isn't printed
+        var half = middle ?? 0;
+        var thick = middle is null ? 0.7 * h : 0.54 * (h - half);
+        var corner = Figure(detail, "r1,2 min") ?? 0;
+        var outerCorner = Math.Clamp(corner, 0, 0.45 * Math.Min(ro - housingBore, thick));
+
+        RevolveProfile Housing(string name, double end)
+        {
+            var flat = Figure(detail, "D2") / 2;
+            var sphere = Figure(detail, "R");
+            if (sphere is { } radius && flat is { } from && from > housingBore && from < ro && radius > ro)
+            {
+                double At(double r) => h - (Math.Sqrt((radius * radius) - (from * from)) - Math.Sqrt((radius * radius) - (r * r)));
+                var inside = h - thick;
+                if (At(ro) > inside + (0.1 * thick))
+                {
+                    var mid = (from + ro) / 2;
+                    return new RevolveProfile(name,
+                        [new(end * inside, housingBore), new(end * inside, ro), new(end * At(ro), ro), new(end * h, from), new(end * h, housingBore)],
+                        Arcs: [new(2, new(end * At(mid), mid))], Body: RingSteel);
+                }
+            }
+
+            var corners = end > 0 ? new Corners(0, 0, 0, outerCorner) : new Corners(0, 0, outerCorner, 0);
+            return end > 0
+                ? Section(name, h - thick, h, housingBore, ro, corners, null, RingSteel)
+                : Section(name, -h, -h + thick, housingBore, ro, corners, null, RingSteel);
+        }
+
+        if (middle is null)
+        {
+            var back = Math.Clamp(corner, 0, 0.45 * Math.Min(shaftOutside - ri, thick));
+            operations.Add(Section("Shaft Washer", -h, -h + thick, ri, shaftOutside, new(back, 0, 0, 0), null, RingSteel));
+            operations.Add(Housing("Housing Washer", 1));
+        }
+        else
+        {
+            var r = Math.Clamp(Figure(detail, "r3,4 min") ?? 0, 0, 0.45 * Math.Min(shaftOutside - ri, half));
+            operations.Add(Section("Shaft Washer", -half, half, ri, shaftOutside, new(r, r, 0, 0), null, RingSteel));
+            operations.Add(Housing("Housing Washer Back", -1));
+            operations.Add(Housing("Housing Washer Front", 1));
+            notes.Add("The shaft washer's outside diameter is not in the catalogue: it is drawn just inside D.");
+        }
+
+        if (Figure(detail, "R") is not null && !operations.OfType<RevolveProfile>().Any(p => p.Name.StartsWith("Housing", StringComparison.Ordinal) && p.Points.Count == 5 && p.Arcs is not null))
+        {
+            notes.Add("The sphered face could not be drawn from these figures: the washer is flat.");
+        }
+
+        notes.Add("How thick the washers are is not in the catalogue: they are drawn in proportion.");
+        notes.Add("Balls and the cage are not modelled.");
+        return (middle is null ? -h : -half, h);
+    }
+
+    /// <summary>
+    /// A single row tapered roller bearing: the cone (inner ring), its back face towards -Y, and the cup
+    /// (outer ring), its back face towards +Y. The cup's raceway is at the contact angle from e
+    /// (e = 1.5 tan angle). False if the table doesn't give enough.
+    /// </summary>
+    private static bool Tapered(
+        CatalogueDetail detail, double ri, double ro, double h,
+        List<RecipeOperation> operations, List<string> notes)
+    {
+        var e = TableReader.Number(detail.Figures.FirstOrDefault(f => f.Symbol == "e")?.Value);
+        if (Figure(detail, "d1") / 2 is not { } rib || Figure(detail, "B") is not { } coneWidth
+            || Figure(detail, "C") is not { } cupWidth || e is not (> 0 and < 2)
+            // A cone can be a little wider than the whole bearing: its front face then stands out past the cup
+            || !(rib > ri && rib < ro && coneWidth > 0 && coneWidth <= 2.3 * h && cupWidth > 0 && cupWidth <= 2 * h))
+        {
+            return false;
+        }
+
+        var span = ro - ri;
+        var slope = e.Value / 1.5;
+
+        // Where the raceways are isn't printed: the cup's is put a quarter of the wall in from the outside
+        var rise = slope * cupWidth / 2;
+        var mean = Math.Min(ro - (0.25 * span), ro - (0.06 * span) - rise);
+        var (cupFront, cupBack) = (mean + rise, mean - rise);
+        var front = h - cupWidth;
+        double Cup(double z) => cupBack + (slope * (h - z));
+
+        // The cone: a rib of the table's d1, the raceway falling towards the front at a shallower angle, a small rib
+        var (start, stop, end) = (-h + (0.18 * coneWidth), -h + (0.85 * coneWidth), -h + coneWidth);
+        rib = Math.Min(rib, Cup(Math.Max(start, front)) - (0.05 * span));
+        var big = rib - (0.1 * span);
+        var small = big - (0.6 * slope * (stop - start));
+        var lip = Math.Min(small + (0.06 * span), Cup(Math.Max(end, front)) - (0.05 * span));
+        if (!(small > ri + (0.04 * span) && big < Cup(start) && lip > small && cupBack > ri))
+        {
+            return false;
+        }
+
+        var bore = Math.Clamp(Figure(detail, "r1,2 min") ?? 0, 0, 0.45 * Math.Min(rib - ri, start + h));
+        var outside = Math.Clamp(Figure(detail, "r3,4 min") ?? 0, 0, 0.45 * Math.Min(ro - cupBack, cupWidth));
+        var cone = new List<ProfilePoint>();
+        var arcs = new List<ProfileArc>();
+        cone.AddRange([new(-h, rib), new(start, rib), new(start, big), new(stop, small), new(stop, lip), new(end, lip), new(end, ri)]);
+        if (bore > 0)
+        {
+            var c = bore * Math.Sqrt(0.5);
+            cone.Add(new(-h + bore, ri));
+            cone.Add(new(-h, ri + bore));
+            arcs.Add(new(cone.Count - 2, new(-h + bore - c, ri + bore - c)));
+        }
+        else
+        {
+            cone.Add(new(-h, ri));
+        }
+
+        operations.Add(new RevolveProfile("Cone", cone, Arcs: arcs.Count > 0 ? arcs : null, Body: RingSteel));
+
+        var cup = new List<ProfilePoint> { new(front, cupFront), new(h, cupBack) };
+        ProfileArc? round = null;
+        if (outside > 0)
+        {
+            var c = outside * Math.Sqrt(0.5);
+            cup.Add(new(h, ro - outside));
+            cup.Add(new(h - outside, ro));
+            round = new(2, new(h - outside + c, ro - outside + c));
+        }
+        else
+        {
+            cup.Add(new(h, ro));
+        }
+
+        cup.Add(new(front, ro));
+        operations.Add(new RevolveProfile("Cup", cup, Arcs: round is null ? null : [round], Body: RingSteel));
+        notes.Add("The raceways and ribs inside are not in the catalogue: they are drawn from the contact angle and in proportion.");
+        notes.Add("Rollers and the cage are not modelled.");
+        return true;
+    }
+
+    /// <summary>Corner radii of a ring's section: on the bore and on the outside, at its -Y and +Y faces.</summary>
+    private sealed record Corners(double BoreLow, double BoreHigh, double OutsideLow, double OutsideHigh);
+
+    /// <summary>A ring's section from radius ri to ro and from low to high along the axis, with rounded corners
+    /// and a groove in the outside if given.</summary>
+    private static RevolveProfile Section(
+        string name, double low, double high, double ri, double ro, Corners corners, Groove? groove, SeparateBody? body)
     {
         var points = new List<ProfilePoint>();
         var arcs = new List<ProfileArc>();
@@ -216,65 +386,66 @@ public static class CatalogueShape
             points.Add(to);
         }
 
-        if (bore > 0)
+        var (a, b, c, d) = (corners.BoreHigh, corners.OutsideHigh, corners.OutsideLow, corners.BoreLow);
+        if (a > 0)
         {
-            Round(new(h - bore, ri), new(h, ri + bore), h - bore, ri + bore, bore, 1, -1);
+            Round(new(high - a, ri), new(high, ri + a), high - a, ri + a, a, 1, -1);
         }
         else
         {
-            points.Add(new(h, ri));
+            points.Add(new(high, ri));
         }
 
-        if (outside > 0)
+        if (b > 0)
         {
-            Round(new(h, ro - outside), new(h - outside, ro), h - outside, ro - outside, outside, 1, 1);
+            Round(new(high, ro - b), new(high - b, ro), high - b, ro - b, b, 1, 1);
         }
         else
         {
-            points.Add(new(h, ro));
+            points.Add(new(high, ro));
         }
 
         if (groove is { } g)
         {
-            var high = g.Low + g.Width;
+            var top = g.Low + g.Width;
             var r0 = g.Corner;
             // The face side wall may start right where the face's corner radius ends
-            if (high < h - outside - 1e-6)
+            if (top < high - b - 1e-6)
             {
-                points.Add(new(high, ro));
+                points.Add(new(top, ro));
             }
 
             if (r0 > 0)
             {
                 // Inside corners: the arc's centre is in the groove, and it bulges into the metal
-                Round(new(high, g.Bottom + r0), new(high - r0, g.Bottom), high - r0, g.Bottom + r0, r0, 1, -1);
+                Round(new(top, g.Bottom + r0), new(top - r0, g.Bottom), top - r0, g.Bottom + r0, r0, 1, -1);
                 Round(new(g.Low + r0, g.Bottom), new(g.Low, g.Bottom + r0), g.Low + r0, g.Bottom + r0, r0, -1, -1);
             }
             else
             {
-                points.Add(new(high, g.Bottom));
+                points.Add(new(top, g.Bottom));
                 points.Add(new(g.Low, g.Bottom));
             }
 
             points.Add(new(g.Low, ro));
         }
 
-        if (outside > 0)
+        if (c > 0)
         {
-            Round(new(-h + outside, ro), new(-h, ro - outside), -h + outside, ro - outside, outside, -1, 1);
+            Round(new(low + c, ro), new(low, ro - c), low + c, ro - c, c, -1, 1);
         }
         else
         {
-            points.Add(new(-h, ro));
+            points.Add(new(low, ro));
         }
 
-        if (bore > 0)
+        if (d > 0)
         {
-            Round(new(-h, ri + bore), new(-h + bore, ri), -h + bore, ri + bore, bore, -1, -1);
+            Round(new(low, ri + d), new(low + d, ri), low + d, ri + d, d, -1, -1);
         }
         else
         {
-            points.Add(new(-h, ri));
+            points.Add(new(low, ri));
         }
 
         return new RevolveProfile(name, points, Arcs: arcs.Count > 0 ? arcs : null, Body: body);
@@ -283,7 +454,7 @@ public static class CatalogueShape
     private static double? Figure(CatalogueDetail detail, string symbol) =>
         TableReader.Number(detail.Figures.FirstOrDefault(f => f.Symbol == symbol && f.Unit is "mm" or "mm/in.")?.Value);
 
-    private static Dictionary<string, string> Properties(CatalogueDetail detail, string stem, bool twoRings)
+    private static Dictionary<string, string> Properties(CatalogueDetail detail, string stem, bool shaped)
     {
         var bearing = detail.Bearing;
         static string F(double? v) => v?.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
@@ -296,7 +467,7 @@ public static class CatalogueShape
             ["Bore"] = F(bearing.Bore),
             ["OutsideDiameter"] = F(bearing.Outside),
             ["Width"] = F(bearing.Width),
-            ["Model"] = twoRings ? "External shape" : "Boundary ring",
+            ["Model"] = shaped ? "External shape" : "Boundary ring",
             ["PartNo"] = stem,
         };
         foreach (var (name, value) in new[] { ("DynamicLoadRating_kN", bearing.Dynamic), ("StaticLoadRating_kN", bearing.Static), ("LimitingSpeed_rpm", bearing.Speed), ("CatalogueMass_kg", bearing.Mass) })

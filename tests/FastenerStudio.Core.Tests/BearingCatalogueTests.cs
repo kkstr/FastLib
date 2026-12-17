@@ -203,4 +203,17 @@ public class BearingCatalogueTests
 
         Assert.Equal(["25,4", "25,4", "30,163"], table.Rows.Select(r => r.Values[0]));
     }
+
+    [Theory]
+    [InlineData("T", "B")] // a tapered bearing: overall width, inner ring width
+    [InlineData("H", "B")] // double direction thrust: height, middle washer
+    public void TheWidthIsTheOverallSize(string overall, string part)
+    {
+        CatalogueColumn Mm(string symbol) => new(symbol, "mm", "");
+        var index = new CatalogueIndex(new BearingCatalogue([new CatalogueTable(
+            "8.1", "Test bearings", [Mm("d"), Mm("D"), Mm(part), Mm(overall)],
+            [new CatalogueRow(1, [new CatalogueDesignation("90", false, 0)], ["20", "50", "15", "16"])])]));
+
+        Assert.Equal(16, index.Search(new CatalogueQuery()).Items[0].Width);
+    }
 }

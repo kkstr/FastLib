@@ -97,6 +97,78 @@ public class CatalogueShapeTests
         Assert.Equal(["Inner Ring", "Outer Ring", "Seal Back", "Seal Front"], Bodies(model).Select(b => b.Name));
     }
 
+    private static double Seat(CatalogueModel model, string name) =>
+        model.Recipe.Operations.OfType<MateReference>().Single(m => m.Name == name).SeatingFaceZ!.Value;
+
+    [Fact]
+    public void AThrustBearingIsAShaftWasherAndAHousingWasher()
+    {
+        var model = CatalogueShape.Build(Detail("999", "5.1", ("d1", "49"), ("D1", "22"), ("r1,2 min", "0,6")))!;
+        var bodies = Bodies(model);
+
+        Assert.False(model.Envelope);
+        Assert.Empty(model.Recipe.Validate());
+        Assert.Equal(["Shaft Washer", "Housing Washer"], bodies.Select(b => b.Name));
+        Assert.Equal((10, 24.5), (bodies[0].Points.Min(p => p.R), bodies[0].Points.Max(p => p.R)));
+        Assert.Equal((11, 25), (bodies[1].Points.Min(p => p.R), bodies[1].Points.Max(p => p.R)));
+        Assert.True(bodies[0].Points.Max(p => p.Z) < bodies[1].Points.Min(p => p.Z));
+        // The washers seat at opposite ends
+        Assert.Equal((-8, 8), (Seat(model, "Shaft"), Seat(model, "Housing")));
+        Assert.Equal(new Box3(-25, -8, -25, 25, 8, 25), model.Recipe.Expected!.BoundsMm);
+    }
+
+    [Fact]
+    public void ASpheredWasherIsFlatToD2ThenFallsAwayOnTheRadius()
+    {
+        var model = CatalogueShape.Build(Detail("999", "5.2", ("d1", "49"), ("D1", "22"), ("D2", "36"), ("R", "40")))!;
+        var washer = Bodies(model)[1];
+
+        Assert.Empty(model.Recipe.Validate());
+        Assert.NotNull(washer.Arcs);
+        Assert.Contains(new ProfilePoint(8, 18), washer.Points);
+        var rim = washer.Points.Where(p => p.R == 25).Max(p => p.Z);
+        Assert.Equal(8 - (Math.Sqrt((40 * 40) - (18 * 18)) - Math.Sqrt((40 * 40) - (25 * 25))), rim, 9);
+    }
+
+    [Fact]
+    public void ADoubleDirectionBearingHasItsShaftWasherInTheMiddle()
+    {
+        var model = CatalogueShape.Build(Detail("999", "5.3", ("D1", "28"), ("B", "6")))!;
+        var bodies = Bodies(model);
+
+        Assert.Empty(model.Recipe.Validate());
+        Assert.Equal(["Shaft Washer", "Housing Washer Back", "Housing Washer Front"], bodies.Select(b => b.Name));
+        Assert.Equal((-3, 3), (bodies[0].Points.Min(p => p.Z), bodies[0].Points.Max(p => p.Z)));
+        Assert.Equal((-3, 8), (Seat(model, "Shaft"), Seat(model, "Housing")));
+    }
+
+    [Fact]
+    public void ATaperedBearingIsAConeInsideACup()
+    {
+        var model = CatalogueShape.Build(Detail("999", "8.1",
+            ("d1", "34"), ("B", "15"), ("C", "12"), ("e", "0,3"), ("r1,2 min", "1"), ("r3,4 min", "1")))!;
+        var bodies = Bodies(model);
+        var (cone, cup) = (bodies.Single(b => b.Name == "Cone"), bodies.Single(b => b.Name == "Cup"));
+
+        Assert.False(model.Envelope);
+        Assert.Empty(model.Recipe.Validate());
+        Assert.Equal((-8, 7), (cone.Points.Min(p => p.Z), cone.Points.Max(p => p.Z)));
+        Assert.Equal((-4, 8), (cup.Points.Min(p => p.Z), cup.Points.Max(p => p.Z)));
+        Assert.Equal(17, cone.Points.Max(p => p.R));
+        var metal = cup.Outline(64);
+        Assert.All(cone.Outline(64), p => Assert.False(Inside(metal, p)));
+        Assert.Equal((-8, 8), (Seat(model, "Shaft"), Seat(model, "Housing")));
+    }
+
+    [Fact]
+    public void ATaperedBearingWithoutItsContactAngleIsTheBoundaryRing()
+    {
+        var model = CatalogueShape.Build(Detail("999", "8.1", ("d1", "34"), ("B", "15"), ("C", "12")))!;
+
+        Assert.True(model.Envelope);
+        Assert.Single(Bodies(model));
+    }
+
     [Fact]
     public void OtherStylesAreTheBoundaryRing()
     {
