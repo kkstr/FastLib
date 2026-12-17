@@ -10,9 +10,9 @@ namespace FastenerStudio.Core.Tests;
 /// <summary>Material, treatments and finished weight on the sheet, and the volume the weight comes from.</summary>
 public class TitleBlockTests
 {
-    private static string Material(DrawingSheet sheet) => At(sheet, 172, 263.2);
+    private static string Material(DrawingSheet sheet) => At(sheet, 222.6, 277.6);
 
-    private static string Heat(DrawingSheet sheet) => At(sheet, 189.3, 275.8);
+    private static string Heat(DrawingSheet sheet) => At(sheet, 189.25, 268.8);
 
     private static string Surface(DrawingSheet sheet) => At(sheet, 207.3, 283.4);
 

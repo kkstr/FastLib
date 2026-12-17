@@ -214,8 +214,9 @@ reference/vba/                     original macros = the spec (read-only)
   - Rubber materials map to the nearest SOLIDWORKS library names (NBR -> "Rubber", FKM -> "VITON" ...).
 - **2D drawing instead of the 3D view** (2026-12-16, owner's request; three.js removed): the owner's
   **A3 AS 1100 template** (2026-12-17; positions in `SheetLayout`, measured off their blank sheet;
-  sign-off stays empty; both REV No. boxes read 0, the title is centred in its box, and there is no "PDM Vault:"
-  line, all owner 2026-12-17) with
+  no sign-off boxes: the title box covers Drawn By / Checked By, and Material, below Heat Treatment, runs
+  across where Approved By was; both REV No. boxes read 0, the title is centred in its box, and there is no
+  "PDM Vault:" line, all owner 2026-12-17) with
   dimensions and title block for every fastener, bearing and profile, printable (or save as PDF from the
   print dialog). `Core/Drawing`: `FastenerDrawing`, `PartDrawings`, `SheetLayout`, `SheetBuilder`; the web
   `DrawingView` only draws what it is given. `Preview/RecipeMesher` and `ICadAdapter.GetMesh` are no longer
