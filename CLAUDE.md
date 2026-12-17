@@ -255,17 +255,18 @@ reference/vba/                     original macros = the spec (read-only)
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
   Dassault's artwork: never copy them into the repo or the program.
-- **Part-type pictures** (2026-12-17, owner: each type its own icon, then: use the CAD install's assets
-  rather than drawing them), asked for as `part:<id>`:
-  - SOLIDWORKS look: Toolbox's own pictures, the Windows thumbnails of its part files (`App/ToolboxPictures`,
-    `/api/part-pictures/{id}`; location from the registry; SOLIDWORKS not started). Toolbox draws grade C like
-    A/B, hardened pins like unhardened, and most nuts and washers alike: C / H letters mark the first two.
-  - Otherwise our SVGs in `web/src/PartIcon.tsx`: Inventor and NX looks (their installs have none), and types
-    Toolbox lacks (button head with collar, lip seal, seal options, weldment regions). A new type needs a
-    drawing there, and a Toolbox entry if it has one.
-  - Menu chrome (tabs, ribbon, panels) is CSS after the owner's screenshots in all looks: the installs draw it
-    from colours in code. Only icons, logos and a few hover slices are files. Title bar icons are each
-    program's own (`App/CadLogos`).
+- **Part-type pictures are our own** (2026-12-17, owner: too many buttons shared one icon): no CAD install or
+  free set tells the types apart. `web/src/PartIcon.tsx`, one small SVG per fastener and misc type, bearing
+  type and closure, and weldment region, asked for as `part:<id>`, the same in every look (accent colour per
+  look). CAD icons stay for commands and fields. A new type needs its picture there (else a plain square).
+  SOLIDWORKS Toolbox thumbnails were tried and dropped (owner): too many types look alike in them.
+- **Title bar icons** are each program's own, read from its install (`App/CadLogos`).
+- **Menu colours come from each CAD system's own theme** (2026-12-17, owner: use local menu assets, ribbons
+  etc.), read at run time: SOLIDWORKS `IDR_COLOR_THEME_DARK` (text inside `swStyleBlueu.dll`), Inventor
+  `Bin\Themes\darktheme.xbel`, NX `UGII\menus\pl_brand_dark_style.ssx` and the files it references.
+  `App/CadThemes` maps their named colours to CSS variables (`/api/theme/{look}`, loaded by the page). Always
+  draw menus from those variables; the literals in `index.css` / `inventor.css` / `nx.css` are stand-ins for a
+  PC without the install. Layout and sizes are still ours (after the owner's screenshots).
 - **Stage 6, Inventor: built and API-verified 2026-12-17** (owner asked for it, with an Inventor look), not
   yet checked by the owner. `FastenerStudio.Cad.Inventor`: fasteners, misc hardware and bearings as `.ipt`,
   geometry self-check passing for every family, iProperties, materials, iMates, save and batch. Cosmetic

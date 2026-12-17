@@ -13,38 +13,43 @@
   --hover: #4a5467;
   --pressed: #2f5d7c;
   --muted: #aab2c0;
+  --title-bg: #2e3440;
+  --title-text: #e8eaee;
+  --tabs-bg: #2e3440;
+  --tab-bg: transparent;
+  --tab-text: #d5d9e0;
+  --tab-active-bg: #3b4453;
+  --tab-active-text: #ffffff;
+  --tab-line: transparent;
+  --tab-hover: #d1deee1a;
+  --ribbon-line: #2e3440;
+  --sep: #535d6e;
+  --ribbon-text: #e8eaee;
+  --caption: #aab2c0;
+  --disabled: #7f8899;
+  --hover-line: #d1deee80;
+  --pressed-line: #38abdf;
+  --panel: #3b4453;
+  --panel-line: #2e3440;
+  --section-bg: #454f61;
+  --section-line: #2e3440;
+  --section-text: #ffffff;
+  --field-bg: #2e3440;
+  --field-text: #eef0f4;
+  --status-bg: #3b4453;
+  --status-line: #2e3440;
   color: #e8eaee;
 }
 
 /* ---- title bar, tabs, ribbon */
 
-[data-look='inventor'] .title-bar {
-  background: var(--strip);
-}
 [data-look='inventor'] .tabs button {
   padding: 0.3rem 0.9rem;
-  border: none;
-  color: #d5d9e0;
   font-size: 12px;
-}
-[data-look='inventor'] .tabs button[aria-current] {
-  background: var(--ribbon);
-  color: #fff;
-}
-[data-look='inventor'] .ribbon {
-  border-bottom-color: #232935;
 }
 [data-look='inventor'] .ribbon button {
   border-radius: 3px;
   font-size: 11.5px;
-}
-[data-look='inventor'] .ribbon button:hover:not(:disabled) {
-  background: var(--hover);
-  border-color: #6c788d;
-}
-[data-look='inventor'] .ribbon button[aria-pressed='true'] {
-  background: var(--pressed);
-  border-color: var(--accent);
 }
 [data-look='inventor'] .rb-small {
   height: 25px;
@@ -56,19 +61,16 @@
   grid-template-columns: 300px minmax(0, 1fr);
 }
 [data-look='inventor'] .property-manager {
-  border-right: 2px solid #232935;
-  background: var(--chrome);
+  border-right-width: 2px;
   font-size: 12px;
 }
 /* sections: chevron first, on a darker bar */
 [data-look='inventor'] .property-manager .group {
   margin: 0;
-  border-top: 1px solid #232935;
 }
 [data-look='inventor'] .property-manager .group > summary {
   justify-content: flex-start;
   padding: 6px 8px;
-  background: #343c4a;
 }
 [data-look='inventor'] .property-manager .group > summary::after {
   order: -1;
@@ -120,14 +122,14 @@
 [data-look='inventor'] .property-manager input,
 [data-look='inventor'] .property-manager select {
   height: 23px;
-  background-color: var(--field);
+  background-color: var(--field-bg);
   border: 1px solid var(--field-line);
   border-radius: 2px;
-  color: #eef0f4;
+  color: var(--field-text);
   color-scheme: dark;
 }
 [data-look='inventor'] .property-manager select {
-  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23d5d9e0' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 6px center;
+  background: var(--field-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23d5d9e0' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 6px center;
 }
 [data-look='inventor'] .property-manager input::placeholder {
   color: #8b93a3;
