@@ -9,9 +9,11 @@ public enum MateAlignment
 }
 
 /// <summary>
-/// Named mate reference so parts snap into holes in an assembly: primary = the flat face square to the
-/// axis at <see cref="SeatingFaceZ"/> (coincident), secondary = the cylinder of <see cref="CylinderRadiusMm"/>
-/// (concentric). A missing reference never stops a build: the adapter reports a warning.
+/// Where a part seats, so it snaps into holes in an assembly: the flat face square to the axis at
+/// <see cref="SeatingFaceZ"/> (coincident) and the cylinder of <see cref="CylinderRadiusMm"/> (concentric).
+/// Inventor makes one iMate of this name for each. SOLIDWORKS makes only the first, named "Default": a
+/// reference with its own name would mate only to the same name on the other part.
+/// A missing reference never stops a build: the adapter reports a warning.
 /// </summary>
 public sealed record MateReference(string Name, double? SeatingFaceZ, double CylinderRadiusMm, MateAlignment SeatingAlignment)
     : RecipeOperation(Name)
