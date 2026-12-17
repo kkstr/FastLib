@@ -12,7 +12,8 @@ internal static class CatalogueApi
     private const long LargestPdf = 200_000_000; // the catalogue is some 23 MB
 
     private static (CatalogueDetail Detail, CatalogueModel Model)? Model(CatalogueStore store, int table, int row, int index) =>
-        store.Index()?.Detail(table, row, index) is { } detail && CatalogueShape.Build(detail) is { } model
+        store.Index() is { } catalogue && catalogue.Detail(table, row, index) is { } detail
+        && CatalogueShape.Build(detail, catalogue.Basic(detail)) is { } model
             ? (detail, model)
             : null;
 

@@ -324,8 +324,15 @@ reference/vba/                     original macros = the spec (read-only)
     - Tapered: cone and cup, cup raceway at atan(e / 1.5); raceway diameters and ribs by proportion.
     - Mate references: the housing seats at the +Y face (two-ring styles keep -Y).
   - Fixed with it: a table's overall size is T or H, not B (tapered and some thrust bearings showed B).
-  - Still to do: needle, insert, cam rollers, double row and matched tapered, flanged tapered, spherical
-    and cylindrical roller thrust; the snap ring gap.
+  - **Most other styles: built and API-verified 2026-12-17**, not yet checked by the owner; 7 822 of 8 276
+    have their own shape. `CatalogueShape.Styles.cs`: insert bearings (sphered outer ring, inner ring offset
+    by s1, collar), cam rollers, support rollers and stud followers, drawn cup and machined needle bearings
+    and inner rings, cylindrical (B, exact) and spherical roller thrust, sleeve units and matched tapered
+    pairs. A sleeve unit or pair takes its figures from the basic bearing's own line
+    (`CatalogueIndex.Basic`). Sleeves are plain, without nut or taper.
+  - Still boundary rings (454): needle cage assemblies (that is their real outside), combined needle
+    bearings (7.5-7.10), needle thrust, double row / flanged / tandem tapered, ICOS, ConCentra on sleeve
+    (2.7), 4.3, encoder units. Also open: the snap ring gap, and the reverse search (stage 3).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

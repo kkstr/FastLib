@@ -169,10 +169,107 @@ public class CatalogueShapeTests
         Assert.Single(Bodies(model));
     }
 
+    private static List<string> Names(CatalogueModel model)
+    {
+        Assert.False(model.Envelope);
+        Assert.Empty(model.Recipe.Validate());
+        return [.. Bodies(model).Select(b => b.Name)];
+    }
+
+    [Fact]
+    public void AnInsertBearingHasASpheredOuterRingAndItsInnerRingOffset()
+    {
+        var model = CatalogueShape.Build(Detail("999", "2.3",
+            ("d1", "28"), ("d2", "33"), ("B", "20"), ("B1", "27"), ("C", "12"), ("s1", "17")))!;
+
+        Assert.Equal(["Inner Ring", "Outer Ring", "Seal Back", "Seal Front", "Locking Collar"], Names(model));
+        var (inner, outer, collar) = (Bodies(model)[0], Bodies(model)[1], Bodies(model)[4]);
+        // B1 = 27 overall, s1 = 17 of it on the locking side of the raceway
+        Assert.Equal((-10, 10), (inner.Points.Min(p => p.Z), inner.Points.Max(p => p.Z)));
+        Assert.Equal((10, 17), (collar.Points.Min(p => p.Z), collar.Points.Max(p => p.Z)));
+        Assert.Equal(25, outer.Outline(64).Max(p => p.R), 6);
+        Assert.Equal(Math.Sqrt((25 * 25) - (6 * 6)), outer.Points.Max(p => p.R), 9);
+    }
+
+    [Fact]
+    public void ACamFollowerIsAStudWithItsRoller()
+    {
+        // Bore is the stud (20), outside the roller (50), B overall (16)
+        var model = CatalogueShape.Build(Detail("999", "16.1", ("B", "30"), ("C", "10")))!;
+
+        Assert.Equal(["Stud", "Roller"], Names(model));
+        var stud = Bodies(model)[0];
+        Assert.Equal(30, stud.Points.Max(p => p.Z) - stud.Points.Min(p => p.Z), 9);
+    }
+
+    [Fact]
+    public void ANeedleBearingIsAFlangedRingAndItsInnerRingWhereItHasOne()
+    {
+        Assert.Equal(["Outer Ring"], Names(CatalogueShape.Build(Detail("999", "7.3"))!));
+        Assert.Equal(["Drawn Cup"], Names(CatalogueShape.Build(Detail("999", "7.2"))!));
+
+        var ringed = CatalogueShape.Build(Detail("999", "7.4", ("F", "28")))!;
+        Assert.Equal(["Outer Ring", "Inner Ring"], Names(ringed));
+        Assert.Equal(14, Bodies(ringed)[1].Points.Max(p => p.R));
+    }
+
+    [Fact]
+    public void RollerThrustWashersAreAsThickAsB()
+    {
+        var model = CatalogueShape.Build(Detail("999", "11.1", ("d1", "48"), ("D1", "22"), ("B", "4")))!;
+
+        Assert.Equal(["Shaft Washer", "Housing Washer"], Names(model));
+        Assert.Equal(-4, Bodies(model)[0].Points.Max(p => p.Z));
+        Assert.Equal(4, Bodies(model)[1].Points.Min(p => p.Z));
+    }
+
+    [Fact]
+    public void ASleeveUnitIsTheBasicBearingOnASleeve()
+    {
+        var unit = Detail("999 K", "9.3", ("B2", "24"));
+        var basic = new CatalogueDetail(unit.Bearing with { Section = "9.1", Bore = 30 }, "Basic", 1,
+            [new CatalogueFigure("d1", "d1", "mm", "36"), new CatalogueFigure("D1", "D1", "mm", "43")], []);
+
+        var model = CatalogueShape.Build(unit, basic)!;
+
+        Assert.Equal(["Inner Ring", "Outer Ring", "Sleeve"], Names(model));
+        var sleeve = Bodies(model)[2];
+        Assert.Equal((10, 15), (sleeve.Points.Min(p => p.R), sleeve.Points.Max(p => p.R)));
+        Assert.Equal((-8, 16), (sleeve.Points.Min(p => p.Z), sleeve.Points.Max(p => p.Z)));
+        // Without the basic bearing's line there is nothing to draw it from
+        Assert.True(CatalogueShape.Build(unit)!.Envelope);
+    }
+
+    [Theory]
+    [InlineData("999/DF")]
+    [InlineData("999/DB")]
+    public void AMatchedPairIsTwoBearingsWithinT(string designation)
+    {
+        // The set is 40 wide, each bearing 16: there is room between them
+        var set = Detail(designation, "8.4") with { };
+        set = set with { Bearing = set.Bearing with { Width = 40 } };
+        var basic = Detail("999", "8.1", ("d1", "34"), ("B", "15"), ("C", "12"), ("e", "0,3"));
+
+        var model = CatalogueShape.Build(set, basic)!;
+
+        Assert.Contains("Left Cup", Names(model));
+        Assert.Contains("Cup Spacer", Names(model));
+        Assert.Contains("Cone Spacer", Names(model));
+        Assert.Equal(-20, model.Recipe.Expected!.BoundsMm!.MinY, 9);
+        Assert.Equal(20, model.Recipe.Expected.BoundsMm!.MaxY, 9);
+    }
+
+    [Theory]
+    [InlineData("32007 X/DF", "32007 X")]
+    [InlineData("32210T67.5/DB", "32210")]
+    [InlineData("22210 EK", "22210 EK")]
+    public void FindsTheBasicDesignation(string set, string basic) =>
+        Assert.Equal(basic, CatalogueShape.BasicDesignation(set));
+
     [Fact]
     public void OtherStylesAreTheBoundaryRing()
     {
-        var model = CatalogueShape.Build(Detail("999", "7.3"))!;
+        var model = CatalogueShape.Build(Detail("999", "7.9"))!;
 
         Assert.True(model.Envelope);
         Assert.Single(Bodies(model));

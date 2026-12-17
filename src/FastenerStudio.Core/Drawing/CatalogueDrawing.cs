@@ -17,6 +17,8 @@ public static class CatalogueDrawingSheet
         static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
         // The furthest anything reaches: the snap ring stands outside the bearing
         var reach = bodies.Max(b => b.Points.Max(p => p.R));
+        // Along the axis the part isn't always centred, or as long as the width: an insert bearing, a cam follower
+        var (low, high) = (bodies.Min(b => b.Points.Min(p => p.Z)), bodies.Max(b => b.Points.Max(p => p.Z)));
 
         var section = new ViewPlan(view =>
         {
@@ -24,19 +26,26 @@ public static class CatalogueDrawingSheet
             {
                 (double U, double V)[] upper = [.. body.Outline(10).Select(p => (p.Z, p.R))];
                 (double U, double V)[] lower = [.. upper.Select(p => (p.U, -p.V))];
-                view.Section(upper);
-                view.Section(lower);
-                view.Poly(LineStyle.Visible, true, upper);
-                view.Poly(LineStyle.Visible, true, lower);
+                // A solid on the axis is one outline: there is no edge along the axis
+                (double U, double V)[][] halves = upper.Count(p => p.V == 0) == 2
+                    ? [[.. upper, .. lower.Where(p => p.V != 0).Reverse()]]
+                    : [upper, lower];
+                foreach (var outline in halves)
+                {
+                    view.Section(outline);
+                    view.Poly(LineStyle.Visible, true, outline);
+                }
             }
 
-            view.CentreLine(-h, 0, h, 0);
-            var overall = CatalogueReader.Chapter(bearing.Section) switch { 5 or 11 or 13 => "H ", 8 => "T ", _ => "B " };
-            view.Horizontal(-h, -ro, h, -ro, 10, overall + F(2 * h));
+            view.CentreLine(low, 0, high, 0);
+            // The catalogue's letter for it, unless what is drawn is longer than that figure
+            var overall = Math.Abs(high - low - (2 * h)) > 0.01 ? ""
+                : CatalogueReader.Chapter(bearing.Section) switch { 5 or 11 or 13 => "H ", 8 => "T ", _ => "B " };
+            view.Horizontal(low, -ro, high, -ro, 10, overall + F(high - low));
             // The bore is dimensioned from the part that has it: a double direction thrust bearing's is inside
             var seat = model.Recipe.Operations.OfType<MateReference>().First(m => m.Name == "Shaft").SeatingFaceZ!.Value;
             view.Vertical(-ri, seat, ri, seat, -9, "d " + F(2 * ri));
-            view.Vertical(-ro, h, ro, h, 9 + ((reach - ro) * view.Scale), "D " + F(2 * ro));
+            view.Vertical(-ro, high, ro, high, 9 + ((reach - ro) * view.Scale), "D " + F(2 * ro));
         });
 
         var end = new ViewPlan(view =>
