@@ -119,9 +119,12 @@ iterations. They are the spec. This file records what they do and the lessons th
   the adapter rebuilds and tries once more before warning.
 - **A mate reference with its own name only mates to the same name on the other part.** The macro's
   "Fastener" (and "Shaft" / "Housing") therefore snapped bolt to nut but did nothing on a plate (owner,
-  2026-12-17). The adapter names it "Default" and puts the circular edge on the seating face first:
-  dropped on a hole edge that gives concentric + coincident (peg in hole). The cylinder (concentric) and
-  the seating face (coincident) follow as fallbacks. Parts saved before this need building again.
+  2026-12-17). The adapter names it "Default" and gives it **only the circular edge on the seating face**,
+  as the owner's working parts have it: dropped on a hole edge that gives concentric + coincident (peg in
+  hole). A part without such an edge (a pin) gets its cylinder. Parts saved before this need building again.
+- **A modelled thread up to the head destroys that edge** (the M10 x 40 ISO 4017 was left with a cylinder
+  and a face). The recipe puts a 0.1 mm "Mate Step" back under the head, 0.01 mm proud of the shank: at
+  exactly the shank radius the thread's surface (about 0.001 mm proud) still left the circle broken.
 - A SOLIDWORKS started over COM answers calls before it has finished loading and is not yet findable by
   `GetActiveObject` from another process: wait for `StartupProcessCompleted` after starting it.
 - **Never hold COM references between calls** (`ISldWorks`, documents, features): an outside reference can

@@ -6,11 +6,19 @@ namespace FastenerStudio.Core.Fasteners;
 /// Hex head screw / bolt as a CAD-neutral recipe. Axis = model Z; the seating face under the head is
 /// z = 0, the head grows to +Z and the shank to -Z (as the VBA macro builds it).
 /// Build order (from the macro): threaded core first, then the features that should bound it:
-/// shank -> thread (+ runout) -> tip chamfer -> head -> flange (ISO 4162) -> head chamfer -> mate reference.
+/// shank -> thread (+ runout) -> mate step (modelled thread up to the head) -> tip chamfer -> head ->
+/// flange (ISO 4162) -> head chamfer -> mate reference.
 /// A cosmetic thread goes after the tip chamfer, starting at the chamfer edge.
 /// </summary>
 public static class HexHeadRecipe
 {
+    /// <summary>Full diameter left under the head of a screw threaded right up to it (not in the macro).</summary>
+    public const double MateStepMm = 0.1;
+
+    /// <summary>The step stands this far proud of the shank: at exactly the shank radius SOLIDWORKS' thread
+    /// surface still clips the circle.</summary>
+    public const double MateStepLipMm = 0.01;
+
     public static PartRecipe Build(FastenerEvaluation evaluation)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
@@ -59,6 +67,15 @@ public static class HexHeadRecipe
             ops.Add(new ThreadFeature("Thread", ThreadKind.Modelled, External: true, spec.Size.Label, callout,
                 d, minor, spec.Pitch, spec.LeftHand, StartZ: tipZ, EndZ: threadEndZ, BoundingFaceZ: 0,
                 RunoutDepthMm: spec.IsPartiallyThreaded ? HexFasteners.RunoutDepth(d, spec.Pitch) : 0));
+
+            // A thread this close to the head cuts away the circle the mate reference needs: put it back.
+            // (a countersunk screw mates on its flat top instead)
+            var reach = threadEndZ + (spec.IsPartiallyThreaded ? HexFasteners.RunoutDepth(d, spec.Pitch) : 0);
+            if (reach > -spec.Pitch && spec is not SocketScrewSpec { IsCountersunk: true })
+            {
+                var rs = r + MateStepLipMm;
+                ops.Add(new RevolveProfile("Mate Step", [new(-MateStepMm, 0), new(0, 0), new(0, rs), new(-MateStepMm, rs)]));
+            }
         }
 
         if (spec.TipChamferOn)

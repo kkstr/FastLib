@@ -117,9 +117,10 @@ docs/                              porting notes, decisions (docs/adr/)
 reference/vba/                     original macros = the spec (read-only)
 ```
 
-- 2026-12-17: **SOLIDWORKS mate references are named "Default", circular seating edge first** (not the
-  macro's "Fastener" / "Shaft" / "Housing": a named one only mates to the same name, so nothing happened on a
-  plate). One per part. Inventor keeps its named Insert iMates.
+- 2026-12-17: **SOLIDWORKS mate references are named "Default" and hold only the circular seating edge**
+  (not the macro's "Fastener" / "Shaft" / "Housing": a named one only mates to the same name, so nothing
+  happened on a plate). One per part. Inventor keeps its named Insert iMates. A screw with a modelled thread
+  up to its head gets a 0.1 mm "Mate Step" there (owner's method, 0.01 mm proud), or the thread cuts the edge.
 
 ## Current status
 - Stage 1 **done - owner-verified in SOLIDWORKS (2026-12-16)**. Stage 2 skipped (direct path worked).
