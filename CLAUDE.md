@@ -221,7 +221,7 @@ reference/vba/                     original macros = the spec (read-only)
   `DrawingView` only draws what it is given. `Preview/RecipeMesher` and `ICadAdapter.GetMesh` are no longer
   used by the server; kept in case a 3D view comes back.
 - **Sheet details** (2026-12-17, owner's request): no notes on a drawing (CUSTOM and SIMPLIFIED are in
-  the title), **except catalogue bearings** (below); beige SOLIDWORKS sheet on screen, white in print; the box over the title holds the CAD
+  the title), **except bearings**, which all carry tables (below; Simplified ones too, owner 2026-12-17); beige SOLIDWORKS sheet on screen, white in print; the box over the title holds the CAD
   system's logo, from `ICadAdapter.Logo()` (`/api/cad/logo`), so another adapter shows its own. Like the
   icons it is read from the local install, never stored in the repo.
 - **Dimension text** (2026-12-17, owner's request): size 5, always level (vertical dimensions break their
@@ -379,6 +379,10 @@ reference/vba/                     original macros = the spec (read-only)
     - **Drawing tables** (2026-12-17, owner: like the circlip's; `CatalogueDrawing.Tables`,
       `SheetLayout.WithTables`): down the right side, from the table line: dimensions, mounting, ratings,
       factors, and which dimensions are not SKF's.
+    - **Simplified and NSK bearings have them too** (`BearingDrawingSheet`). An SKF one takes the figures of the
+      catalogue bearing of exactly its designation and size (`CatalogueIndex.Named`): all open and 2Z deep groove,
+      31 of 63 2RS1, all thrust; no angular contact or cylindrical (SKF's carry more letters). Otherwise the ISO
+      dimensions and a line saying there are no ratings.
   - **Stage 3, reverse search: built 2026-12-17, checked on a test assembly**, not yet on the owner's own.
     SKF page > Scan reads the assembly in front (nothing changed, saved or resolved). Core:
     `Cad/AssemblyScan` (what an adapter describes), `Bearings/Catalogue/BearingIdentifier`: by "Designation"

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FastenerStudio.Core.Bearings;
+using FastenerStudio.Core.Bearings.Catalogue;
 using FastenerStudio.Core.Drawing;
 using FastenerStudio.Core.Fasteners;
 using FastenerStudio.Core.Profiles;
@@ -278,6 +279,34 @@ public class DrawingTests
 
         Assert.Equal(2, sheet.Texts.Count(t => t.Text == "REV No."));
         Assert.DoesNotContain(sheet.Texts, t => t.Text.Contains("PDM", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASimplifiedBearingHasItsTables(bool detailed)
+    {
+        var sheet = BearingDrawingSheet.Build(
+            BearingEvaluator.Evaluate(new("nsk", "deep-groove", "62", 4, "seals", Internals: detailed, Seals: detailed)));
+
+        string[] expected = ["NSK 6204DDU", "Seals both sides", "DIMENSIONS", "Bore d", "RATINGS", "NOT NSK DIMENSIONS"];
+        Assert.All(expected, words => Assert.Contains(sheet.Texts, t => t.Text == words));
+        AssertOnSheet(sheet, "NSK 6204DDU");
+    }
+
+    [Fact]
+    public void ASimplifiedBearingTakesItsCataloguesFigures()
+    {
+        // Made-up figures: none of a catalogue's are in the repo
+        var item = new CatalogueItem(0, 0, 0, "6204-2Z", false, "1.1", 20, 47, 14, 99, 88, 1234, 0.5, "shields", false);
+        var found = new CatalogueDetail(item, "Made-up bearings", 7, [new("Dynamic load rating", "C", "kN", "99")], []);
+
+        var sheet = BearingDrawingSheet.Build(BearingEvaluator.Evaluate(new("skf", "deep-groove", "62", 4, "shields")), found);
+
+        Assert.Contains(sheet.Texts, t => t.Text == "Dynamic load C, kN");
+        Assert.Contains(sheet.Texts, t => t.Text == "99");
+        Assert.Contains(sheet.Texts, t => t.Text == "500 g");
+        Assert.DoesNotContain(sheet.Texts, t => t.Text.Contains("not held", StringComparison.Ordinal));
     }
 
     [Fact]
