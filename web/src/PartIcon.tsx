@@ -295,6 +295,99 @@ const ICONS: Record<string, () => ReactNode> = {
       {profile('M2 2H9V5H7L11 9H15L19 5H17V2H24V9H21V7L17 11V15L21 19V17H24V24H17V21H19L15 17H11L7 21H9V24H2V17H5V19L9 15V11L5 7V9H2Z', 'AL')}
     </>
   ),
+  'macro-assembly': () => (
+    <>
+      {body('M3 13H18V29H3Z')}
+      {body('M13 3H29V20H13Z', 'pi-accent')}
+    </>
+  ),
+  'macro-custom-properties': () => (
+    <>
+      {body('M3 3H17L29 16L16 29L3 17Z')}
+      {body('M7 7H12V12H7Z', 'pi-accent')}
+    </>
+  ),
+  'macro-cut-list': () => (
+    <>
+      {body('M4 3H28V29H4Z')}
+      {detail('M13 9H24M13 16H24M13 23H24')}
+      {accent('M7 7H11V11H7ZM7 14H11V18H7ZM7 21H11V25H7Z')}
+    </>
+  ),
+  'macro-developers': () => <path className="pi-mark" d="M11 8L3 16L11 24M21 8L29 16L21 24M19 5L13 27" />,
+  'macro-drawing': () => (
+    <>
+      {body('M3 5H29V27H3Z')}
+      {detail('M7 9H18V18H7Z')}
+      {accent('M17 20H29V27H17Z')}
+    </>
+  ),
+  'macro-frame': () => (
+    <>
+      {body('M4 4H11V29H4Z')}
+      {body('M11 4H29V11H11Z', 'pi-shade')}
+      {accent('M11 11H19L11 19Z')}
+    </>
+  ),
+  'macro-geometry': () => (
+    <>
+      {body('M16 3L28 9L16 15L4 9Z', 'pi-accent')}
+      {body('M4 9L16 15V29L4 23Z')}
+      {body('M28 9L16 15V29L28 23Z', 'pi-shade')}
+    </>
+  ),
+  'macro-import-export': () => (
+    <>
+      {body('M3 7H19V3L29 10L19 17V13H3Z', 'pi-accent')}
+      {body('M29 19H13V15L3 22L13 29V25H29Z')}
+    </>
+  ),
+  'macro-materials': () => (
+    <>
+      {body('M4 4H28V28H4Z')}
+      {detail('M4 14L14 4M4 24L24 4M10 28L28 10M20 28L28 20')}
+      {accent('M19 19H28V28H19Z')}
+    </>
+  ),
+  'macro-model': () => (
+    <>
+      {body('M3 10H22V29H3Z')}
+      {body('M3 10L10 3H29L22 10Z', 'pi-shade')}
+      {body('M22 10L29 3V22L22 29Z', 'pi-shade')}
+      {body('M12.5 14.5A5 5 0 1 0 12.6 14.5Z', 'pi-accent')}
+    </>
+  ),
+  'macro-motion-study': () => (
+    <>
+      {body('M16 3A13 13 0 1 0 16.1 3Z')}
+      {body('M12 9L24 16L12 23Z', 'pi-accent')}
+    </>
+  ),
+  'macro-options': () => (
+    <>
+      {body('M13 3H19L20 8L25 6L29 11L25 14L29 19L25 25L20 23L19 29H13L12 23L7 25L3 19L7 16L3 11L7 6L12 8Z')}
+      {body('M16 11.5A4.5 4.5 0 1 0 16.1 11.5Z', 'pi-accent')}
+    </>
+  ),
+  'macro-part': () => (
+    <>
+      {body('M5 3H15V19H29V29H5Z')}
+      {accent('M5 3H15V8H5Z')}
+    </>
+  ),
+  'macro-performance': () => (
+    <>
+      {body('M3 25A13 13 0 0 1 29 25Z')}
+      <path className="pi-mark" d="M16 24L23 15" />
+    </>
+  ),
+  'macro-security': () => (
+    <>
+      <path className="pi-mark" d="M10 15V10A6 6 0 0 1 22 10V15" />
+      {body('M6 14H26V29H6Z', 'pi-accent')}
+      {body('M14 19H18V25H14Z', 'pi-shade')}
+    </>
+  ),
 }
 
 export function PartIcon({ id, size }: { id: string; size: number }) {

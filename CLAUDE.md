@@ -460,6 +460,12 @@ reference/vba/                     original macros = the spec (read-only)
   library (Xarial, MIT; licence with the code and in `installer/licences`). 119 entries from 117 pages, 91 run;
   the rest say why (forms, class modules, macro features, Document Manager, not VBA). Built and compile-checked
   in SOLIDWORKS 2026 (two run for real), not yet checked by the owner.
+  - Layout (2026-12-18, owner: not a list like the bearings; own headings in the ribbon, and a selector for Inventor
+    and NX too): SOLIDWORKS / Inventor / NX at the start of the ribbon (follows the building system until picked),
+    Run and Source, then a drop-down button per category (`RibbonMenus`); the chosen macro's description is in the
+    graphics area and its settings in the panel. **Inventor and NX have no macros**: their pages say so (CodeStack
+    is SOLIDWORKS only). Don't fill them from another source without the owner naming one. A new category needs its
+    picture in `PartIcon` (`macro-<name>`).
   - `tools/import-codestack.py <clone>` makes `Core/Macros/codestack/`; sources are copied unchanged. **Read new or
     changed macros before committing**: the program runs them.
   - Run = the source written as a `.swb` (plain text, one module) in a temporary folder, `RunMacro2`, SOLIDWORKS
