@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace FastenerStudio.App;
 
 /// <summary>
-/// The application icons of the CAD systems, for the splash screen and title bar (NX has no adapter). Read from the
+/// The application icons of the CAD systems, for the title bar in their looks (NX has no adapter). Read from the
 /// install on this computer: they are their makers' artwork, so they are never copied into the program or
 /// its repository. The files are opened as data only, none of their code runs.
 /// </summary>

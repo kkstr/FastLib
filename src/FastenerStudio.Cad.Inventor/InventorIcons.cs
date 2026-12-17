@@ -47,7 +47,6 @@ public sealed partial class InventorIcons
         ["STANDARD_REBUILD"] = "inv_quickaccess_localupdate_cmd",
         ["STANDARD_SAVE"] = "inv_file_save_cmd",
         ["STANDARD_UNDO"] = "inv_edit_undo_cmd",
-        ["TASKPANE_HOME_TAB"] = "inv_getstarted_gettingstarted",
         ["TBSTC_BOLT_COMPONENT"] = "inv_da_boltedconnection_cmd",
         ["TBSTC_NUT_COMPONENT"] = "inv_model_hole_cmd",
         ["TBSTC_WASHER_COMPONENT"] = "inv_2dsketch_concentricconstraint_cmd",

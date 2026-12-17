@@ -1,5 +1,4 @@
-/* Autodesk Inventor's dark theme, after the owner's screenshot of Inventor 2027: title bar with its quick
-   access buttons, tabs above a ribbon of captioned panels, a docked "Properties" panel, dark graphics area
+/* Autodesk Inventor's dark theme, after the owner's screenshot of Inventor 2027: title bar, tabs above a ribbon of captioned panels, a docked "Properties" panel, dark graphics area
    with a ViewCube and navigation bar. Only applies while Inventor is the chosen CAD system; index.css has the
    SOLIDWORKS look that this overrides, and nx.css the NX one. */
 
@@ -40,22 +39,6 @@
 [data-look='inventor'] .title-bar .tab-name {
   margin-right: auto;
 }
-[data-look='inventor'] .quick-access {
-  display: flex;
-  gap: 2px;
-  padding-left: 0.4rem;
-  border-left: 1px solid var(--line);
-}
-[data-look='inventor'] .quick-access button {
-  display: flex;
-  padding: 2px 4px;
-  background: none;
-  border-color: transparent;
-}
-[data-look='inventor'] .quick-access button:hover {
-  background: var(--hover);
-}
-
 [data-look='inventor'] .command-manager {
   display: flex;
   flex-direction: column;
@@ -75,17 +58,6 @@
   background: var(--ribbon);
   color: #fff;
 }
-[data-look='inventor'] .tabs button.file-tab {
-  padding: 0.3rem 1.1rem;
-  background: #d8a125;
-  color: #1c1c1c;
-  font-weight: 600;
-}
-[data-look='inventor'] .tabs button.file-tab:hover {
-  background: #eab23a;
-  color: #000;
-}
-
 /* ribbon panels, each with its name underneath */
 [data-look='inventor'] .ribbon {
   height: 102px;

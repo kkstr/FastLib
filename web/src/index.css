@@ -820,21 +820,22 @@ progress {
   }
 }
 
-/* ---- the menu at the top right: which CAD system builds. Each look colours it through the variables. */
-.cad-menu {
-  position: absolute;
-  top: 0;
-  right: 6px;
-  bottom: 0;
+/* ---- the menus at the top right: how the page looks, and which CAD system builds. Each look colours them
+   through the variables. */
+.title-menus {
   display: flex;
-  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
-.title-bar .cad-menu span,
-.title-bar .cad-menu strong {
+.title-menu {
+  position: relative;
+}
+.title-bar .title-menu span,
+.title-bar .title-menu strong {
   margin: 0;
   color: inherit;
 }
-.cad-menu button {
+.title-menu button {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -844,11 +845,11 @@ progress {
   font-size: 12px;
   white-space: nowrap;
 }
-.cad-menu .cad-button {
+.title-menu .title-button {
   padding: 0 8px;
   line-height: 18px;
 }
-.cad-list {
+.title-list {
   position: absolute;
   top: 100%;
   right: 0;
@@ -856,14 +857,16 @@ progress {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  width: 17rem;
+  width: max-content;
+  min-width: 10rem;
+  max-width: 17rem;
   padding: 4px;
   background: var(--chrome);
   border: 1px solid var(--line);
   box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
   text-align: left;
 }
-.cad-list button {
+.title-list button {
   flex-direction: column;
   align-items: flex-start;
   gap: 1px;
@@ -872,18 +875,19 @@ progress {
   white-space: normal;
   text-align: left;
 }
-.cad-list button[aria-checked='true'] {
+.title-list button[aria-checked='true'] {
   border-color: var(--accent);
 }
-.title-bar .cad-list button span {
+.title-bar .title-list button span {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.title-bar .cad-list small {
+.title-bar .title-list small {
   color: var(--muted);
 }
 .cad-question {
+  width: 17rem;
   border: 2px solid #e09200;
 }
 .cad-question p {
@@ -891,74 +895,4 @@ progress {
 }
 .cad-question button {
   border-color: var(--line);
-}
-
-/* ---- splash screen: choosing the look */
-.splash {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: safe center;
-  gap: 16px;
-  padding: 24px;
-  background: linear-gradient(#5a6069, #33363b);
-  text-align: center;
-}
-.splash h1 {
-  margin: 0;
-  font-size: 2.4rem;
-}
-.splash p {
-  margin: 0 0 8px;
-}
-.splash-tiles {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 20px;
-}
-.splash-tile {
-  display: flex;
-  flex-direction: column;
-  width: 250px;
-  padding: 0;
-  overflow: hidden;
-  border: 2px solid var(--field-line);
-  border-radius: 4px;
-  background: var(--chrome);
-}
-.splash-tile:hover:not(:disabled),
-.splash-tile:focus-visible {
-  border-color: var(--accent);
-}
-.splash-tile:disabled {
-  opacity: 0.65;
-}
-.splash-art {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  height: 130px;
-  padding: 0 18px;
-  background: #e7e6da;
-  color: #333;
-  font-size: 1.2rem;
-}
-.splash-art img {
-  max-width: 100%;
-  max-height: 64px;
-}
-.splash-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 6px 10px;
 }

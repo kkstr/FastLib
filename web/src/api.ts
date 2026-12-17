@@ -84,7 +84,7 @@ export type DrawingSheet = {
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
-export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null }
+export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null }
 
 export type ProfileType = { key: string; region: string; label: string; standard: string; unit: 'mm' | 'in'; sizes: string[] }
 
@@ -256,7 +256,7 @@ export type Checked<E> = { evaluation: E; sheet: DrawingSheet | null }
 
 export class ApiError extends Error {}
 
-// Which CAD system requests are about: set when one is chosen on the start screen.
+// Which CAD system requests are about: the one chosen at the top right, or found open.
 let cad = 'solidworks'
 export const setApiCad = (id: string) => {
   cad = id
@@ -295,6 +295,7 @@ export const api = {
   checkFastener: (request: FastenerRequest) => call<Checked<Evaluation>>('/api/fasteners/check', post(request)),
   buildFastener: (request: FastenerRequest) => call<FastenerBuildResult>('/api/fasteners/build', post(request)),
   settings: () => call<UserSettings>('/api/settings'),
+  saveLook: (look: string) => call<{ look: string }>('/api/settings/look', post({ look })),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
   batchStart: (batch: BatchRequest, folder: string, replaceExisting: boolean) =>
     call<{ progress: BatchProgress | null }>('/api/batch/start', post({ batch, folder, replaceExisting })),
