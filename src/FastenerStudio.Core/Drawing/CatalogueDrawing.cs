@@ -31,8 +31,11 @@ public static class CatalogueDrawingSheet
             }
 
             view.CentreLine(-h, 0, h, 0);
-            view.Horizontal(-h, -ro, h, -ro, 10, "B " + F(2 * h));
-            view.Vertical(-ri, -h, ri, -h, -9, "d " + F(2 * ri));
+            var overall = CatalogueReader.Chapter(bearing.Section) switch { 5 or 11 or 13 => "H ", 8 => "T ", _ => "B " };
+            view.Horizontal(-h, -ro, h, -ro, 10, overall + F(2 * h));
+            // The bore is dimensioned from the part that has it: a double direction thrust bearing's is inside
+            var seat = model.Recipe.Operations.OfType<MateReference>().First(m => m.Name == "Shaft").SeatingFaceZ!.Value;
+            view.Vertical(-ri, seat, ri, seat, -9, "d " + F(2 * ri));
             view.Vertical(-ro, h, ro, h, 9 + ((reach - ro) * view.Scale), "D " + F(2 * ro));
         });
 
