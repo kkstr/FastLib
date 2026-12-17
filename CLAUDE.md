@@ -188,7 +188,7 @@ reference/vba/                     original macros = the spec (read-only)
     prefixed with the supplier so the two can be open together.
   - **No custom bearing sizes** (2026-12-17, owner: a bearing can't be made to order): never add dimension
     inputs to a bearing.
-  - **No supplier figures are in the program or the repo.** Never fill these from memory. The owner had the
+  - **No supplier figures are in the repo.** Never fill these from memory. The owner had the
     `SKF.csv` / `NSK.csv` figures file and its box removed (2026-12-17); SKF figures come from their catalogue.
   - **Not done** (needs the owner): internal geometry (balls, rollers, cages, seals), any series beyond
     the macro's, supplier-specific design variants. Ball / roller ring groundwork is on the local branch
@@ -302,8 +302,11 @@ reference/vba/                     original macros = the spec (read-only)
   catalogue, internals later, CAD as close to the real outside as possible, later scan an assembly and link
   to SKF). Plan: (1) import + search, (2) external geometry style by style, (3) assembly scan.
   - **Stage 1 built 2026-12-17**, not yet checked by the owner. The owner picks their own PDF on the SKF
-    page; it is read (about 10 s) into `bearings\skf-catalogue.json` next to the settings. **Catalogue
-    figures are never in the repo or the program**; tests use made-up pages.
+    page; it is read (about 10 s) into `bearings\skf-catalogue.csv` next to the settings (`CatalogueCsv`;
+    an older `.json` is converted). **Catalogue figures are never in the repo** (public); tests use made-up pages.
+  - **Built-in copy** (2026-12-17, owner: rather than carry the 21 MB PDF): a build embeds `data/skf-catalogue.csv`
+    if this computer has it (gitignored; copy it from the settings folder after reading a new PDF). What was last
+    read on a PC wins over the built-in copy. An exe built this way holds SKF's figures: not for public release.
   - Core `Bearings/Catalogue/`: `TableReader` (one page's table from positioned words: the units line and the
     symbols above it give the columns, nothing is per-table), `CatalogueReader` (headed left page + facing
     page joined line for line; bore carried down and over "cont."; inch tables), `CatalogueIndex` (filter,

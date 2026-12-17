@@ -25,6 +25,12 @@
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
+  <!-- The bearing catalogue's figures, where this computer has them: never committed (see .gitignore) -->
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv" LogicalName="skf-catalogue.csv"
+                      Condition="Exists('$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv')" />
+  </ItemGroup>
+
   <!-- Build the web UI (only when its sources changed) and embed web/dist as wwwroot.
        Skip with -p:SkipWebBuild=true (e.g. when only the C# changed and dist is current). -->
   <Target Name="NpmInstall" Condition="'$(SkipWebBuild)' != 'true'"

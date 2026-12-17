@@ -238,7 +238,7 @@ export function CataloguePanel(props: {
           {reading
             ? 'Reading the catalogue… this takes about half a minute.'
             : loaded
-              ? `${catalogue.count.toLocaleString('en-AU')} bearings, read from your PDF on ${new Date(imported!).toLocaleDateString('en-AU')}.`
+              ? `${catalogue.count.toLocaleString('en-AU')} bearings, ${imported ? `read from your PDF on ${new Date(imported).toLocaleDateString('en-AU')}` : 'built into this copy'}.`
               : 'Choose SKF’s “Rolling bearings” catalogue (PDF). Its figures are kept on this computer only.'}
         </p>
         <button type="button" disabled={reading} onClick={() => file.current?.click()}>

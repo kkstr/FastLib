@@ -70,8 +70,10 @@ each on skf.com. A part built by this program is known by its properties; anothe
 name, checked against its measured size. Failing that, anything round with a bearing's exact bore, outside
 diameter and width is listed as possible, for you to check.
 
-What is read stays on your computer (`%APPDATA%\FastenerStudio\bearings\skf-catalogue.json`): neither the
-catalogue nor its figures are part of the program or this repository.
+What is read is saved on your computer as `%APPDATA%\FastenerStudio\bearings\skf-catalogue.csv`, and the PDF
+is not needed again. To build that data into your own copy of the program, so another PC needs no PDF, put
+the file at `data/skf-catalogue.csv` before building. Git ignores it: neither the catalogue nor its figures are
+part of this repository, and a program built with them should not be published.
 
 ## Architecture
 

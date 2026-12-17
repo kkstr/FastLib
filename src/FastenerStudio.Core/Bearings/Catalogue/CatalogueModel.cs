@@ -1,7 +1,6 @@
 namespace FastenerStudio.Core.Bearings.Catalogue;
 
-// The owner's own copy of the SKF catalogue, as read from it. It stays on their computer: nothing here is
-// part of the program or its repository.
+// The owner's own copy of the SKF catalogue, as read from it. Its figures are never part of the repository.
 
 public sealed record CatalogueColumn(string Symbol, string Unit, string Title);
 
