@@ -92,28 +92,7 @@ public static partial class CatalogueDrawingSheet
 
         var end = new ViewPlan(view =>
         {
-            var radii = bodies.Where(b => !b.Name.Contains("Cage", StringComparison.Ordinal))
-                .SelectMany(b => new[] { b.Points.Min(p => p.R), b.Points.Max(p => p.R) })
-                .Append(ri).Append(ro).Distinct();
-            foreach (var r in radii)
-            {
-                view.Circle(LineStyle.Visible, 0, 0, r);
-            }
-
-            // With nothing over them, balls and rollers lying along the axis are seen end on
-            if (!bodies.Any(b => b.Name.StartsWith("Seal", StringComparison.Ordinal) || b.Name.StartsWith("Shield", StringComparison.Ordinal)))
-            {
-                foreach (var set in elements.Where(e => e.TiltDegrees == 0).GroupBy(e => (e.CentreR, e.Count)).Select(g => g.First()))
-                {
-                    var size = set.Element.Outline(10).Max(p => p.R);
-                    for (var k = 0; k < set.Count; k++)
-                    {
-                        var (sin, cos) = Math.SinCos(2 * Math.PI * k / set.Count);
-                        view.Circle(LineStyle.Visible, set.CentreR * cos, set.CentreR * sin, size);
-                    }
-                }
-            }
-
+            EndElevation.Draw(view, bodies, elements);
             view.CentreMarks(reach);
         });
 
