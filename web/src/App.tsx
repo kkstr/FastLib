@@ -97,6 +97,8 @@ export default function App() {
   return (
     <CadContext value={chosen}>
       <div className="app" data-look={look}>
+        {/* The CAD system's own menu colours, over the stand-ins in the style sheets */}
+        <link rel="stylesheet" href={`/api/theme/${look}`} />
         <header className="title-bar">
           <img className="icon" src={`/api/cad/logo/${look}`} width={22} height={22} alt="" />
           <div className="title-text">

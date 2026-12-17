@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using FastenerStudio.Cad.SolidWorks;
 
 namespace FastenerStudio.App;
 
@@ -27,11 +28,15 @@ public sealed class CadLogos
     };
 
     private static string? SolidWorksFile() =>
-        SolidWorksRegistry.Newest("Setup", "SolidWorks Folder") is { } folder
-        && Path.Combine(folder, "SLDWORKS.exe") is var exe && File.Exists(exe) ? exe : null;
+        Path.Combine(SolidWorksIcons.InstallFolder(), "SLDWORKS.exe") is var exe && File.Exists(exe) ? exe : null;
 
     /// <summary>The branding library of the newest Inventor.</summary>
-    private static string? InventorFile() => Newest("Autodesk", "Inventor *", @"Bin\BrandRes.dll");
+    private static string? InventorFile() => Newest("Autodesk", "Inventor *", InventorBranding);
+
+    private const string InventorBranding = @"Bin\BrandRes.dll";
+
+    /// <summary>The folder of the newest Inventor. Null when there is none.</summary>
+    internal static string? InventorFolder() => Path.GetDirectoryName(Path.GetDirectoryName(InventorFile()));
 
     private const string NxExe = @"NXBIN\ugraf.exe";
 

@@ -27,8 +27,8 @@ It replaces three working SOLIDWORKS VBA macros:
 - **Inventor:** fasteners, misc hardware and bearings build as `.ipt` parts.
   Threads are cosmetic there and weldment profiles are SOLIDWORKS only
   ([notes](docs/inventor-porting-notes.md)).
-- **Looks:** SOLIDWORKS, Inventor and NX (Designcenter), with icons read from your installs (in
-  the SOLIDWORKS look, part pictures come from your Toolbox). A look doesn't decide what builds. An NX adapter is not written.
+- **Looks:** SOLIDWORKS, Inventor and NX (Designcenter), with command icons read from your installs (the
+  part-type pictures are the program's own). A look doesn't decide what builds. An NX adapter is not written.
 - **Next:** see the build stages in [CLAUDE.md](CLAUDE.md).
 
 ## Running it

@@ -29,7 +29,7 @@ builder.Services.AddSingleton<SolidWorksIcons>();
 builder.Services.AddSingleton<InventorIcons>();
 builder.Services.AddSingleton<NxIcons>();
 builder.Services.AddSingleton<CadLogos>();
-builder.Services.AddSingleton<ToolboxPictures>();
+builder.Services.AddSingleton<CadThemes>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
 builder.Services.AddSingleton<BearingLibrary>();
@@ -161,17 +161,9 @@ api.MapGet("/cad/logo/{system}", (string system, CadLogos logos, NxIcons nx, Htt
     return Results.Bytes(png, "image/png");
 });
 
-// SOLIDWORKS Toolbox's picture of a kind of part, by the page's id for it
-api.MapGet("/part-pictures/{id}", (string id, ToolboxPictures pictures, HttpContext context) =>
-{
-    if (pictures.Png(id) is not { } png)
-    {
-        return Results.NotFound();
-    }
-
-    context.Response.Headers.CacheControl = "max-age=3600";
-    return Results.Bytes(png, "image/png");
-});
+// The colours of a look's menus, as that CAD system's own theme has them
+api.MapGet("/theme/{look}", (string look, CadThemes themes) =>
+    themes.Css(look) is { } css ? Results.Text(css, "text/css") : Results.NotFound());
 
 api.MapGet("/settings", (UserSettingsStore store) => store.Load());
 

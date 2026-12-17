@@ -25,6 +25,21 @@ public sealed partial class SolidWorksIcons
     /// <summary>The red "3DS SOLIDWORKS" wordmark at its largest, for the drawing sheet.</summary>
     public byte[]? Logo() => Png("LOGO_CAPTION_RED_128") ?? Png("LOGO_CAPTION_RED");
 
+    /// <summary>The colours of the dark theme's menus: a text file inside the style library. Null if this
+    /// computer doesn't have it.</summary>
+    public string? DarkTheme()
+    {
+        foreach (var module in _modules.Value)
+        {
+            if (Bytes(module, "IDR_COLOR_THEME_DARK", "TXT") is { } text)
+            {
+                return System.Text.Encoding.Latin1.GetString(text);
+            }
+        }
+
+        return null;
+    }
+
     public byte[]? Png(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -37,23 +52,28 @@ public sealed partial class SolidWorksIcons
         {
             foreach (var module in _modules.Value)
             {
-                var resource = FindResource(module, $"PNG_{name}{size}", "PNG");
-                if (resource == IntPtr.Zero)
+                if (Bytes(module, $"PNG_{name}{size}", "PNG") is { } png)
                 {
-                    continue;
-                }
-
-                var data = LockResource(LoadResource(module, resource));
-                if (data != IntPtr.Zero)
-                {
-                    var bytes = new byte[SizeofResource(module, resource)];
-                    Marshal.Copy(data, bytes, 0, bytes.Length);
-                    return bytes;
+                    return png;
                 }
             }
         }
 
         return null;
+    }
+
+    private static byte[]? Bytes(IntPtr module, string name, string type)
+    {
+        var resource = FindResource(module, name, type);
+        var data = resource == IntPtr.Zero ? IntPtr.Zero : LockResource(LoadResource(module, resource));
+        if (data == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        var bytes = new byte[SizeofResource(module, resource)];
+        Marshal.Copy(data, bytes, 0, bytes.Length);
+        return bytes;
     }
 
     private static List<IntPtr> Open()
@@ -66,8 +86,8 @@ public sealed partial class SolidWorksIcons
             .Where(module => module != IntPtr.Zero)];
     }
 
-    /// <summary>The newest installed release, from the registry.</summary>
-    private static string InstallFolder()
+    /// <summary>The folder of the newest installed release, from the registry.</summary>
+    public static string InstallFolder()
     {
         using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\SolidWorks");
         var releases = root?.GetSubKeyNames()

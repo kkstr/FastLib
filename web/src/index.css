@@ -6,10 +6,10 @@
   font-size: 13px;
   color-scheme: dark;
   color: #e4e4e4;
-  --chrome: #3a3d40;
-  --ribbon: #45484b;
-  --strip: #2b2d30;
-  --line: #55595e;
+  --chrome: #494949;
+  --ribbon: #494949;
+  --strip: #333333;
+  --line: #838383;
   --field: #2b2d30;
   --field-line: #666b71;
   --accent: #3b9be8;
@@ -18,6 +18,34 @@
   --ok: #4cc264;
   --bad: #ff6b5e;
   --muted: #a8adb3;
+  /* The menus. These are stand-ins: with the CAD system installed, its own theme's colours replace them
+     (/api/theme/{look}, App/CadThemes). */
+  --title-bg: #494949;
+  --title-text: #cccccc;
+  --tabs-bg: #494949;
+  --tab-bg: #333333;
+  --tab-text: #f5f5f5;
+  --tab-active-bg: #494949;
+  --tab-active-text: #f0f0f0;
+  --tab-line: #838383;
+  --tab-mark: transparent;
+  --tab-hover: #5d5d5d;
+  --ribbon-line: #838383;
+  --sep: #838383;
+  --ribbon-text: #f0f0f0;
+  --caption: #969696;
+  --disabled: #969696;
+  --hover-line: #727272;
+  --pressed-line: #555555;
+  --panel: #494949;
+  --panel-line: #838383;
+  --section-bg: #494949;
+  --section-line: #acacac;
+  --section-text: #f0f0f0;
+  --field-bg: #ffffff;
+  --field-text: #383e4e;
+  --status-bg: #494949;
+  --status-line: #838383;
 }
 
 html,
@@ -44,7 +72,8 @@ body,
   gap: 0.75rem;
   min-height: 24px;
   padding: 0.25rem 0.5rem;
-  background: #1f2123;
+  background: var(--title-bg);
+  color: var(--title-text);
   font-size: 12px;
 }
 .title-bar > .icon {
@@ -120,27 +149,6 @@ body,
   font-weight: 800;
   text-anchor: end;
 }
-/* a Toolbox picture, with its letter where it needs one */
-.part-picture {
-  position: relative;
-  display: inline-block;
-}
-.part-picture img {
-  display: block;
-}
-.part-picture span {
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  color: var(--part-accent, #ffb230);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
-  text-shadow: 0 0 2px #000, 0 0 2px #000;
-}
-.ribbon button:disabled .part-picture img {
-  opacity: 0.45;
-}
 .icon.missing {
   fill: none;
   stroke: var(--muted);
@@ -155,7 +163,8 @@ body,
   overflow-x: auto;
   overflow-y: hidden;
   background: var(--ribbon);
-  border-bottom: 1px solid #191a1c;
+  color: var(--ribbon-text);
+  border-bottom: 1px solid var(--ribbon-line);
 }
 .ribbon-page {
   display: flex;
@@ -164,7 +173,7 @@ body,
   display: flex;
   flex-direction: column;
   padding: 0 5px;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--sep);
 }
 .rb-row {
   flex: 1;
@@ -175,7 +184,7 @@ body,
 }
 .rb-caption {
   padding: 1px 4px 2px;
-  color: var(--muted);
+  color: var(--caption);
   font-size: 11px;
   text-align: center;
   white-space: nowrap;
@@ -189,14 +198,14 @@ body,
 }
 .ribbon button:hover:not(:disabled) {
   background: var(--hover);
-  border-color: #80878f;
+  border-color: var(--hover-line);
 }
 .ribbon button[aria-pressed='true'] {
   background: var(--pressed);
-  border-color: #7ea6cc;
+  border-color: var(--pressed-line);
 }
 .ribbon button:disabled {
-  color: #83888e;
+  color: var(--disabled);
 }
 .ribbon button:disabled .icon {
   filter: grayscale(1);
@@ -231,24 +240,25 @@ body,
 .tabs {
   display: flex;
   overflow-x: auto;
-  background: var(--strip);
+  background: var(--tabs-bg);
 }
 .tabs button {
   flex: none;
   padding: 0.2rem 0.9rem 0.3rem;
-  background: none;
+  background: var(--tab-bg);
   border: none;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--tab-line);
+  border-bottom: 2px solid transparent;
   border-radius: 0;
-  color: var(--muted);
+  color: var(--tab-text);
 }
 .tabs button:hover:not(:disabled) {
-  background: var(--hover);
-  color: #fff;
+  background: var(--tab-hover);
 }
 .tabs button[aria-current] {
-  background: var(--ribbon);
-  color: #fff;
+  background: var(--tab-active-bg);
+  border-bottom-color: var(--tab-mark);
+  color: var(--tab-active-text);
   font-weight: 600;
 }
 
@@ -277,15 +287,15 @@ main {
 
 .property-manager {
   overflow: auto;
-  border-right: 1px solid #333;
-  background: #494949;
+  border-right: 1px solid var(--panel-line);
+  background: var(--panel);
   color: #fff;
   font-size: 12px;
   padding-bottom: 1rem;
 }
 /* group boxes: a rule, a bold title and a chevron */
 .property-manager .group {
-  border-top: 1px solid #acacac;
+  border-top: 1px solid var(--section-line);
   margin: 0 3px;
 }
 .property-manager .group > summary {
@@ -294,6 +304,8 @@ main {
   align-items: center;
   gap: 8px;
   padding: 7px 8px 7px 4px;
+  background: var(--section-bg);
+  color: var(--section-text);
   font-weight: 700;
   list-style: none;
   cursor: pointer;
@@ -396,10 +408,10 @@ main {
 .property-manager select {
   height: 22px;
   padding: 0 4px;
-  background-color: #fff;
+  background-color: var(--field-bg);
   border: 1px solid #abadb3;
   border-radius: 0;
-  color: #000;
+  color: var(--field-text);
   color-scheme: light;
 }
 .property-manager .pm-control > input,
@@ -411,7 +423,7 @@ main {
 .property-manager select {
   appearance: none;
   padding-right: 22px;
-  background: #fdfdfd url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 6px center;
+  background: var(--field-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 6px center;
   border-color: #d2d2d2 #d2d2d2 #bcbcbc;
   text-overflow: ellipsis;
 }
@@ -748,8 +760,8 @@ progress {
   align-items: center;
   gap: 0.5rem 1rem;
   padding: 0.2rem 0.75rem;
-  background: var(--strip);
-  border-top: 1px solid var(--line);
+  background: var(--status-bg);
+  border-top: 1px solid var(--status-line);
   font-size: 0.92em;
 }
 .status-bar .spacer {
