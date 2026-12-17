@@ -54,5 +54,8 @@ lib/
 out/
 test-output/
 
+# --- Supplier catalogue figures: built into your own exe, never published ---
+/data/
+
 # --- Archives (the original handover zip stays local) ---
 *.zip
