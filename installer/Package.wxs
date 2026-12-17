@@ -1,17 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
   <!-- Installs for the person running it, so no administrator is needed. The UpgradeCode never changes: it is
        how a newer setup replaces an older one. -->
-  <Package Name="FastenerStudio" Manufacturer="FastenerStudio" Version="$(var.ProductVersion)"
+  <Package Name="FastLib" Manufacturer="FastLib" Version="$(var.ProductVersion)"
            UpgradeCode="{C1330DA8-3AA7-429D-BF91-2382B25A1984}" Scope="perUser">
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
+    <!-- In Windows' list of installed apps; the shortcuts take the program's own -->
+    <Icon Id="AppIcon.ico" SourceFile="..\src\FastenerStudio.App\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="UserPrograms" Name="Programs">
-        <Directory Id="INSTALLFOLDER" Name="FastenerStudio" />
+        <Directory Id="INSTALLFOLDER" Name="FastLib" />
       </Directory>
     </StandardDirectory>
+
+    <!-- It runs out of sight, so a setup closes it itself: asked first (Desktop.cs listens), ended if it stays.
+         Left to Windows Installer, a PC whose policy forbids it closing programs keeps the old one running. -->
+    <util:CloseApplication Id="CloseRunning" Target="FastLib.exe" CloseMessage="yes" TerminateProcess="0" RebootPrompt="no" />
 
     <!-- The published app with the .NET runtimes it needs -->
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
@@ -19,11 +27,11 @@
     </ComponentGroup>
 
     <Component Id="Shortcuts" Directory="INSTALLFOLDER">
-      <RegistryValue Root="HKCU" Key="Software\FastenerStudio" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
-      <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="FastenerStudio"
-                Description="Standard-part generator for CAD" Target="[INSTALLFOLDER]FastenerStudio.exe" WorkingDirectory="INSTALLFOLDER" />
-      <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="FastenerStudio"
-                Description="Standard-part generator for CAD" Target="[INSTALLFOLDER]FastenerStudio.exe" WorkingDirectory="INSTALLFOLDER" />
+      <RegistryValue Root="HKCU" Key="Software\FastLib" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="FastLib"
+                Description="Standard-part generator for CAD" Target="[INSTALLFOLDER]FastLib.exe" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="FastLib"
+                Description="Standard-part generator for CAD" Target="[INSTALLFOLDER]FastLib.exe" WorkingDirectory="INSTALLFOLDER" />
       <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
     </Component>
 

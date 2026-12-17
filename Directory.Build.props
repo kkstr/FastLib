@@ -10,8 +10,10 @@
     <Deterministic>true</Deterministic>
     <!-- PDBs inside the DLL/exe: stack traces keep line numbers, publish stays one file -->
     <DebugType>embedded</DebugType>
-    <Company>FastenerStudio</Company>
-    <Product>FastenerStudio</Product>
-    <Version>0.2.0</Version>
+    <Company>FastLib</Company>
+    <Product>FastLib</Product>
+    <Version>0.3.0</Version>
+    <!-- The product is FastLib. Projects, folders and namespaces keep their first name, FastenerStudio. -->
+    <AssemblyName>$(MSBuildProjectName.Replace('FastenerStudio', 'FastLib'))</AssemblyName>
   </PropertyGroup>
 </Project>

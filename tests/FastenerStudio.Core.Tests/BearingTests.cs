@@ -17,7 +17,7 @@ public class BearingTests
     public void SizeTablesAreTheMacros()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(folder.FullName, "FastenerStudio.sln")))
+        while (!File.Exists(Path.Combine(folder.FullName, "FastLib.sln")))
         {
             folder = folder.Parent!;
         }

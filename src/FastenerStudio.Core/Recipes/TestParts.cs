@@ -51,7 +51,7 @@ public static class TestParts
             {
                 ["Description"] = $"TEST CYLINDER {size}",
                 ["Size"] = size,
-                ["GeneratedBy"] = "FastenerStudio",
+                ["GeneratedBy"] = "FastLib",
             },
             new ExpectedGeometry(body.Volume(), body.Bounds()));
     }

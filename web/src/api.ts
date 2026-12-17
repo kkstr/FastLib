@@ -1,5 +1,5 @@
 import { note } from './activity'
-// Thin client for the local FastenerStudio server. All values come from the server (core);
+// Thin client for the local FastLib server. All values come from the server (core);
 // nothing about standards is duplicated here.
 
 export type CadStatus = {
@@ -299,7 +299,7 @@ async function call<T>(path: string, init?: RequestInit, system = cad): Promise<
   try {
     response = await fetch(path, { ...init, headers: { ...init?.headers, 'X-Cad': system } })
   } catch {
-    throw new ApiError('The FastenerStudio program is not running. Start it and reload this page.')
+    throw new ApiError('The FastLib program is not running. Start it and reload this page.')
   }
   if (response.ok) {
     const answer = (await response.json()) as T

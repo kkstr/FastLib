@@ -18,7 +18,7 @@ export const statusText = (backend: Backend, id: string) => {
 /** Everything Diagnostics shows, as text to paste into a message. */
 export function report(info: ManageInfo, systems: CadSystem[], backend: Backend, look: string, log: Activity[]) {
   return [
-    `FastenerStudio ${info.version ?? ''}`,
+    `FastLib ${info.version ?? ''}`,
     `${info.runtime}, ${info.windows}`,
     `Appearance: ${look}. Builds in: ${backend.id}${backend.choice === null ? ' (automatic)' : ''}.`,
     `Data folder: ${info.settingsFolder}`,

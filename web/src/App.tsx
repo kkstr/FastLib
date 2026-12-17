@@ -16,7 +16,7 @@ import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
-const HELP = 'https://github.com/kkstr/FastenerStudio#readme'
+const HELP = 'https://github.com/kkstr/FastLib#readme'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -119,7 +119,7 @@ export default function App() {
         <header className="title-bar">
           <img className="icon" src={`/api/cad/logo/${look}`} width={22} height={22} alt="" />
           <div className="title-text">
-            <h1>FastenerStudio</h1>
+            <h1>FastLib</h1>
             <span>{TABS.find((t) => t.id === page)!.label}</span>
           </div>
           <div className="title-menus">

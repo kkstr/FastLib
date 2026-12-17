@@ -719,7 +719,7 @@ public sealed class InventorAdapter : ICadAdapter
         try
         {
             var colour = part.Document.Assets.Add(AssetTypeEnum.kAssetTypeAppearance, "Generic",
-                $"FastenerStudio {name}", $"FastenerStudio {name}");
+                $"FastLib {name}", $"FastLib {name}");
             ((ColorAssetValue)colour["generic_diffuse"]).Value = part.App.TransientObjects.CreateColor(
                 (byte)(style.Red * 255), (byte)(style.Green * 255), (byte)(style.Blue * 255));
             feature.Appearance = colour;

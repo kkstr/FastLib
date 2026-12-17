@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Reflection;
 using FastenerStudio.App;
@@ -21,6 +20,19 @@ if (args is ["--save-art", var artFolder])
 }
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Run like a user there is one program: starting it again shows its page, instead of a second one out of sight
+var desktop = !builder.Environment.IsDevelopment() && !args.Contains("--no-browser");
+using var instance = desktop ? new SingleInstance() : null;
+if (instance is { IsFirst: false })
+{
+    if (SingleInstance.RunningAddress() is { } running)
+    {
+        Browser.Open(running);
+    }
+
+    return;
+}
 
 // Local only: never listen on a network interface. Port 0 = pick a free port.
 // In Development a fixed port is used so the Vite dev server can proxy /api.
@@ -71,7 +83,7 @@ var api = app.MapGroup("/api");
 
 api.MapGet("/health", () => Results.Ok(new
 {
-    app = "FastenerStudio",
+    app = "FastLib",
     version = typeof(Program).Assembly.GetName().Version?.ToString(),
 }));
 
@@ -340,17 +352,33 @@ api.MapManage();
 api.MapFallback(() => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles });
 
+Thread? tray = null;
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     var url = app.Urls.FirstOrDefault();
-    app.Logger.LogInformation("FastenerStudio listening on {Url}", url);
-    if (url is not null && !app.Environment.IsDevelopment() && !args.Contains("--no-browser"))
+    app.Logger.LogInformation("FastLib listening on {Url}", url);
+    if (url is not null && instance is not null)
     {
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        instance.Publish(url);
+        tray = TrayIcon.Start(url, app.Lifetime);
+        Browser.Open(url);
     }
 });
 
-app.Run();
+try
+{
+    app.Run();
+}
+catch (Exception ex) when (desktop)
+{
+    // There is no window to have printed it in
+    System.Windows.Forms.MessageBox.Show($"FastLib stopped: {ex.Message}", "FastLib",
+        System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
+    throw;
+}
+
+// Let the icon take itself away, or it stays by the clock until the pointer passes over it
+tray?.Join(TimeSpan.FromSeconds(3));
 
 static async Task<IResult> CadCall<T>(CadWorker cad, Func<ICadAdapter, T> call)
 {
