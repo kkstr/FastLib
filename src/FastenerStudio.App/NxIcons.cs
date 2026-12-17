@@ -38,6 +38,7 @@ public sealed class NxIcons
         ["STANDARD_OPTIONS"] = "properties",
         ["STANDARD_PRINT"] = "print",
         ["STANDARD_REBUILD"] = "model_update_plus",
+        ["FLYOUT_MACROS"] = "model_update_plus",
         ["STANDARD_SAVE"] = "save",
         ["STANDARD_UNDO"] = "undo",
         ["TBSTC_BOLT_COMPONENT"] = "machine_screw",

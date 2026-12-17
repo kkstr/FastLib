@@ -13,7 +13,7 @@ export type CadStatus = {
 /** A material of the CAD system's library: the name requests use, and what that system calls it. */
 export type CadMaterial = { name: string; label: string }
 
-export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean; assemblyScan: boolean; bearingInternals: boolean; gearTeeth: boolean }
+export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean; assemblyScan: boolean; bearingInternals: boolean; gearTeeth: boolean; macros: boolean }
 
 export type CheckResult = { name: string; expected: string; actual: string; pass: boolean }
 
@@ -397,7 +397,35 @@ export type CatalogueOptions = { internals: boolean; seals: boolean }
 const withOptions = (o: CatalogueOptions) => `?internals=${o.internals}&seals=${o.seals}`
 export type CatalogueModel = { fileName: string; envelope: boolean; notes: string[]; sheet: DrawingSheet }
 
+export type Macro = {
+  id: string
+  name: string
+  group: string
+  summary: string
+  /** How to use it, from its page. */
+  notes: string
+  url: string
+  /** Why it can't be run from here; null if it can. */
+  blocked: string | null
+  /** What it does that is hard to take back. */
+  cautions: string[]
+}
+
+export type MacroSetting = {
+  name: string
+  type: 'text' | 'number' | 'flag' | 'choice' | 'name'
+  value: string
+  note: string
+  choices: string[]
+}
+
+export type MacroLibrary = { date: string; macros: Macro[] }
+export type MacroDetail = { macro: Macro; settings: MacroSetting[]; source: string }
+
 export const api = {
+  macros: () => call<MacroLibrary>('/api/macros'),
+  macro: (id: string) => call<MacroDetail>(`/api/macros/${encodeURIComponent(id)}`),
+  runMacro: (id: string, values: Record<string, string>) => call<{ ran: boolean }>(`/api/macros/${encodeURIComponent(id)}/run`, post({ values })),
   systems: () => call<CadSystem[]>('/api/cad/systems'),
   materials: () => call<CadMaterial[]>('/api/cad/materials'),
   status: () => call<CadStatus>('/api/cad/status'),

@@ -456,6 +456,16 @@ reference/vba/                     original macros = the spec (read-only)
     straight helical cut at the worm's lead angle (not a generated worm-wheel flank).
   - About 10-20 s a gear (150 teeth 35 s). No batch library. Bore mate reference on the z = 0 face.
   - Teeth are cut in SOLIDWORKS only (`SupportsGearTeeth`); Inventor builds the rack. Not yet ported there.
+- **Macros tab** (2026-12-18, owner: "take all the macros" from codestack.net/solidworks-tools): CodeStack's
+  library (Xarial, MIT; licence with the code and in `installer/licences`). 119 entries from 117 pages, 91 run;
+  the rest say why (forms, class modules, macro features, Document Manager, not VBA). Built and compile-checked
+  in SOLIDWORKS 2026 (two run for real), not yet checked by the owner.
+  - `tools/import-codestack.py <clone>` makes `Core/Macros/codestack/`; sources are copied unchanged. **Read new or
+    changed macros before committing**: the program runs them.
+  - Run = the source written as a `.swb` (plain text, one module) in a temporary folder, `RunMacro2`, SOLIDWORKS
+    brought to the front. SOLIDWORKS doesn't say what a macro did; a compile error returns false with no dialog.
+  - Settings are the module's `Const` lines, checked before they go in (a value becomes code). The page sends an
+    id and values, never code or paths. Don't add a way to run other files without asking the owner.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

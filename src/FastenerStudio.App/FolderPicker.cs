@@ -104,19 +104,38 @@ internal static class FolderPicker
             Size = new(1, 1),
         };
         window.Show();
+        Bring(window.Handle);
+        return window;
+    }
 
-        // Sharing input with the thread in front for a moment is what lets this one come forward
+    /// <summary>Puts a window in front, out of the taskbar if it is there.</summary>
+    public static void Bring(nint window)
+    {
+        if (IsIconic(window))
+        {
+            ShowWindow(window, Restore);
+        }
+
+        // Sharing input with the thread in front for a moment is what lets another come forward
         var ahead = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
         var mine = GetCurrentThreadId();
         var shared = ahead != 0 && ahead != mine && AttachThreadInput(mine, ahead, true);
-        SetForegroundWindow(window.Handle);
+        SetForegroundWindow(window);
         if (shared)
         {
             AttachThreadInput(mine, ahead, false);
         }
-
-        return window;
     }
+
+    private const int Restore = 9; // SW_RESTORE
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr window);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool ShowWindow(IntPtr window, int command);
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();

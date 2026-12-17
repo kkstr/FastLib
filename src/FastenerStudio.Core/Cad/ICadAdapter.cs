@@ -33,6 +33,15 @@ public interface ICadAdapter
     /// <summary>Gear teeth (<see cref="Recipes.ToothCut"/>) can be cut; a rack needs none.</summary>
     bool SupportsGearTeeth => false;
 
+    /// <summary>Can run the macros of the library (<see cref="Macros.MacroLibrary"/>).</summary>
+    bool SupportsMacros => false;
+
+    /// <summary>Runs a text (.swb) macro on whatever is open, and returns when the macro does. What it did is
+    /// not known here.</summary>
+    /// <param name="toFront">Called with the CAD system's window before the macro starts.</param>
+    /// <exception cref="CadException">The CAD system isn't running, or the macro didn't start.</exception>
+    void RunMacro(string path, Action<nint> toFront) => throw new CadException("run macro", $"Macros can't be run in {Name}.");
+
     /// <summary>Describes the components of the assembly in front, changing nothing.</summary>
     /// <exception cref="CadException">No assembly is in front, or this CAD system can't be read.</exception>
     AssemblyScan ScanAssembly() => throw new CadException("scan assembly", $"Scanning an assembly isn't available for {Name} yet.");

@@ -47,6 +47,7 @@ public sealed partial class InventorIcons
         ["STANDARD_OPTIONS"] = "inv_tools_applicationoptions",
         ["STANDARD_PRINT"] = "inv_file_print_cmd",
         ["STANDARD_REBUILD"] = "inv_quickaccess_localupdate_cmd",
+        ["FLYOUT_MACROS"] = "inv_quickaccess_localupdate_cmd",
         ["STANDARD_SAVE"] = "inv_file_save_cmd",
         ["STANDARD_UNDO"] = "inv_edit_undo_cmd",
         ["TBSTC_BOLT_COMPONENT"] = "inv_da_boltedconnection_cmd",
