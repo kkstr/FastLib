@@ -89,6 +89,18 @@
   padding-left: 316px;
   color: var(--muted);
 }
+[data-look='nx'] .results {
+  left: 300px;
+}
+/* beside the list there is no drawing to float on: the dialog docks flush */
+[data-look='nx'] .workspace:has(.results:not([hidden])) .property-manager {
+  top: 0;
+  left: 0;
+  max-height: 100%;
+}
+[data-look='nx'] .results .sheet-empty {
+  padding-left: 0;
+}
 
 /* ---- the command dialog: teal sections */
 
@@ -251,6 +263,12 @@
   [data-look='nx'] .sheet,
   [data-look='nx'] .sheet-empty {
     padding-left: 0.5rem;
+  }
+  [data-look='nx'] .results {
+    left: 0;
+  }
+  [data-look='nx'] .workspace:has(.results:not([hidden])) .property-manager {
+    max-height: none;
   }
 }
 

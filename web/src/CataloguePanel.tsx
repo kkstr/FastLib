@@ -9,7 +9,7 @@ import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { ScanResults } from './ScanResults'
 import { skfPage } from './skf'
-import { FeatureTree, Field, Group, Workspace } from './Workspace'
+import { Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -409,7 +409,6 @@ export function CataloguePanel(props: {
       </Ribbon>
 
       {drawing && model && <DrawingView sheet={model.sheet} />}
-      {result && <FeatureTree name={result.document} features={result.featureTree} />}
       <div className="results" hidden={drawing && model !== null}>
         {view === 'scan' && scan ? (
           <ScanResults scan={scan} chosen={detail?.bearing} select={select} listSize={listSize} />
