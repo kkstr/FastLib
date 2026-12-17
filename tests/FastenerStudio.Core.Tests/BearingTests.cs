@@ -122,30 +122,6 @@ public class BearingTests
         Assert.Equal("Normal (ISO 199)", e.Properties["Tolerance"]);
     }
 
-    [Fact]
-    public void ChangedDimensionsMakeItCustom()
-    {
-        var e = BearingEvaluator.Evaluate(Deep6204() with { Dimensions = new Dictionary<string, double> { ["B"] = 12 } });
-
-        Assert.True(e.IsCustom);
-        Assert.Equal("SKF_6204_SIMPLE_CUSTOM", e.FileStem);
-        Assert.EndsWith("20x47x12 (SIMPLIFIED) (CUSTOM)", e.Description, StringComparison.Ordinal);
-        Assert.Equal("Custom (based on ISO 15)", e.Properties["Standard"]);
-    }
-
-    [Theory]
-    [InlineData("d", 0, "Enter a bore.")]
-    [InlineData("D", 21, "Outside diameter")]
-    [InlineData("B", 0, "width / height")]
-    [InlineData("r", -1, "negative")]
-    [InlineData("r", 3.5, "too big")]
-    public void ImpossibleDimensionsAreRefused(string key, double value, string problem)
-    {
-        var e = BearingEvaluator.Evaluate(Deep6204() with { Dimensions = new Dictionary<string, double> { [key] = value } });
-
-        Assert.Contains(problem, Assert.Single(e.Problems), StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("skf", "cylindrical-nu", "2", 1, "open")] // NU 2xx starts at bore code 02
     [InlineData("skf", "thrust", "511", 19, "open")] // no 51119
@@ -218,60 +194,6 @@ public class BearingTests
         Assert.Equal(7, vertices.Max(v => v.Y), 3);
         Assert.Equal(23.5, vertices.Max(v => v.X), 3);
         Assert.Equal(23.5, vertices.Max(v => v.Z), 3);
-    }
-
-    [Fact]
-    public void CatalogueFiguresAreWrittenToTheStandardPartOnly()
-    {
-        var catalogue = SupplierCatalogue.Parse(
-            "designation,order_code,C_kN,C0_kN,reference_rpm,limiting_rpm,mass_kg\r\nNU 204,NU 204 ECP,11.5,6.2,\"12,000\",,0.11\r\n");
-
-        var e = BearingEvaluator.Evaluate(new("skf", "cylindrical-nu", "2", 4), catalogue);
-        var custom = BearingEvaluator.Evaluate(
-            new("skf", "cylindrical-nu", "2", 4, Dimensions: new Dictionary<string, double> { ["B"] = 13 }), catalogue);
-
-        Assert.Empty(catalogue.Problems);
-        Assert.Equal("NU 204 ECP", e.Properties["OrderCode"]);
-        Assert.Equal("11.5", e.Properties["DynamicLoadRating_kN"]);
-        Assert.Equal("6.2", e.Properties["StaticLoadRating_kN"]);
-        Assert.Equal("12000", e.Properties["ReferenceSpeed_rpm"]);
-        Assert.False(e.Properties.ContainsKey("LimitingSpeed_rpm"));
-        Assert.Equal("0.11", e.Properties["CatalogueMass_kg"]);
-        Assert.False(custom.Properties.ContainsKey("DynamicLoadRating_kN"));
-        Assert.Null(custom.Rating);
-    }
-
-    [Fact]
-    public void TypingMistakesInTheFileAreReportedNotUsed()
-    {
-        var catalogue = SupplierCatalogue.Parse("designation;C_kN;mass_kg\n6204;12,7;0.1\n6205;abc;\n6204;13;\n;5;\n");
-
-        Assert.Equal(1, catalogue.Count);
-        Assert.Null(catalogue.Find("6204")!.DynamicKn); // not 127
-        Assert.Equal(3, catalogue.Problems.Count);
-    }
-
-    [Fact]
-    public void AFileWithoutADesignationColumnSaysSo()
-    {
-        Assert.Contains("designation", Assert.Single(SupplierCatalogue.Parse("a,b\n1,2\n").Problems), StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("skf", 3)]
-    [InlineData("nsk", 4)]
-    public void TheTemplateListsEveryDesignationAndHoldsNoFigures(string supplierId, int closures)
-    {
-        var supplier = BearingSupplier.Find(supplierId)!;
-
-        var text = SupplierCatalogue.Template(supplier);
-        var rows = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
-
-        Assert.StartsWith("designation,order_code,", rows[0], StringComparison.Ordinal);
-        Assert.Equal(1 + (63 * closures) + 42 + 37 + 40, rows.Length);
-        Assert.Equal(rows.Length - 1, rows.Skip(1).Select(r => r.Split(',')[0]).Distinct().Count());
-        Assert.Equal(0, SupplierCatalogue.Parse(text).Count);
-        Assert.Empty(SupplierCatalogue.Parse(text).Problems);
     }
 
     [Fact]

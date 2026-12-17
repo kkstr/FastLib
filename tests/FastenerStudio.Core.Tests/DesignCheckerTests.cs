@@ -100,12 +100,12 @@ public class DesignCheckerTests
     }
 
     [Fact]
-    public void ChangedBearingAndProfileSizesAreWarnedAbout()
+    public void AChangedBearingMaterialAndProfileSizesAreWarnedAbout()
     {
         var standard = new BearingRequest("skf", "deep-groove", "62", 4);
         Assert.Empty(BearingEvaluator.Evaluate(standard).Deviations);
-        var changed = BearingEvaluator.Evaluate(standard with { Dimensions = new Dictionary<string, double> { ["B"] = 15 } });
-        Assert.Equal(["Width B: 15, standard is 14."], changed.Deviations);
+        var changed = BearingEvaluator.Evaluate(standard with { Material = "Ceramic" });
+        Assert.Equal(["Material is Ceramic; bearings are normally Alloy Steel."], changed.Deviations);
 
         foreach (var type in ProfileCatalogue.Types)
         {

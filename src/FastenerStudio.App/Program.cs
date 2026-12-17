@@ -32,7 +32,6 @@ builder.Services.AddSingleton<CadLogos>();
 builder.Services.AddSingleton<CadThemes>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
-builder.Services.AddSingleton<BearingLibrary>();
 builder.Services.AddSingleton<CatalogueStore>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));

@@ -6,51 +6,34 @@ using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.App;
 
-/// <summary>The SKF and NSK bearing pages. Every value the UI shows comes from the core or the owner's files.</summary>
+/// <summary>The SKF and NSK bearing pages. Every value the UI shows comes from the core.</summary>
 internal static class BearingApi
 {
     public static void MapBearings(this RouteGroupBuilder api)
     {
-        api.MapGet("/bearings/{supplierId}", (string supplierId, BearingLibrary library) =>
+        api.MapGet("/bearings/{supplierId}", (string supplierId) =>
             BearingSupplier.Find(supplierId) is { } supplier
-                ? Results.Ok(Page(supplier, library))
+                ? Results.Ok(Page(supplier))
                 : Results.NotFound());
 
-        api.MapPost("/bearings/{supplierId}/data-file", (string supplierId, BearingLibrary library) =>
+        api.MapPost("/bearings/evaluate", (BearingRequest request, CadWorker cad) =>
+            Results.Ok(Summary(BearingEvaluator.Evaluate(request), cad.PartExtension)));
+
+        api.MapPost("/bearings/check", (BearingRequest request, CadWorker cad) =>
         {
-            if (BearingSupplier.Find(supplierId) is not { } supplier)
-            {
-                return Results.NotFound();
-            }
-
-            try
-            {
-                return Results.Ok(library.CreateTemplate(supplier));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                return Results.Problem(title: "Could not write the file", detail: ex.Message, statusCode: StatusCodes.Status500InternalServerError);
-            }
-        });
-
-        api.MapPost("/bearings/evaluate", (BearingRequest request, BearingLibrary library, CadWorker cad) =>
-            Results.Ok(Summary(Evaluate(request, library), cad.PartExtension)));
-
-        api.MapPost("/bearings/check", (BearingRequest request, BearingLibrary library, CadWorker cad) =>
-        {
-            var evaluation = Evaluate(request, library);
+            var evaluation = BearingEvaluator.Evaluate(request);
             return new { evaluation = Summary(evaluation, cad.PartExtension), sheet = evaluation.IsValid ? BearingDrawingSheet.Build(evaluation) : null };
         });
 
-        api.MapPost("/bearings/drawing", (BearingRequest request, BearingLibrary library) =>
+        api.MapPost("/bearings/drawing", (BearingRequest request) =>
         {
-            var evaluation = Evaluate(request, library);
+            var evaluation = BearingEvaluator.Evaluate(request);
             return evaluation.IsValid ? Results.Ok(BearingDrawingSheet.Build(evaluation)) : Invalid(evaluation);
         });
 
-        api.MapPost("/bearings/build", async (BearingRequest request, CadWorker cad, BearingLibrary library) =>
+        api.MapPost("/bearings/build", async (BearingRequest request, CadWorker cad) =>
         {
-            var evaluation = Evaluate(request, library);
+            var evaluation = BearingEvaluator.Evaluate(request);
             if (!evaluation.IsValid)
             {
                 return Invalid(evaluation);
@@ -78,9 +61,9 @@ internal static class BearingApi
             }
         });
 
-        api.MapPost("/bearings/batch/plan", (BearingPlanRequest request, BearingLibrary library, CadWorker cad) =>
+        api.MapPost("/bearings/batch/plan", (BearingPlanRequest request, CadWorker cad) =>
         {
-            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, library.Load(request.Batch.Supplier)), cad);
+            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch), cad);
             var folder = ApiSupport.CleanFolder(request.Folder);
             var state = folder is not null && Directory.Exists(folder) ? Core.Batch.BatchPlanner.Inspect(items, folder) : null;
             return Results.Ok(new
@@ -94,10 +77,10 @@ internal static class BearingApi
         });
 
         api.MapPost("/bearings/batch/start", async (BearingStartRequest request, CadWorker cad, BatchService batch,
-            BearingLibrary library, UserSettingsStore store) =>
+            UserSettingsStore store) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
-            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, library.Load(request.Batch.Supplier)), cad);
+            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch), cad);
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, items, folder, request.ReplaceExisting);
             if (started)
             {
@@ -108,14 +91,11 @@ internal static class BearingApi
         });
     }
 
-    private static BearingEvaluation Evaluate(BearingRequest request, BearingLibrary library) =>
-        BearingEvaluator.Evaluate(request, library.Load(request.Supplier));
-
     private static IResult Invalid(BearingEvaluation evaluation) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { ["bearing"] = [.. evaluation.Problems] });
 
     /// <summary>Everything a supplier's page needs to fill its lists.</summary>
-    private static object Page(BearingSupplier supplier, BearingLibrary library) => new
+    private static object Page(BearingSupplier supplier) => new
     {
         supplier.Id,
         supplier.Name,
@@ -138,7 +118,6 @@ internal static class BearingApi
                 }),
             }),
         }),
-        Data = library.State(supplier),
     };
 
     private static object Summary(BearingEvaluation e, string extension) => new
@@ -151,14 +130,11 @@ internal static class BearingApi
         fileName = e.FileStem.Length > 0 ? e.FileStem + extension : "",
         e.Description,
         e.Material,
-        e.IsCustom,
-        e.Dimensions,
         e.Bore,
         e.Outside,
         e.Width,
         e.CornerRadius,
         Properties = e.Properties.Select(p => new { name = p.Key, value = p.Value }),
-        e.Rating,
     };
 }
 

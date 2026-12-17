@@ -181,14 +181,15 @@ reference/vba/                     original macros = the spec (read-only)
 - **Bearing framework: built and API-verified 2026-12-16** (owner asked for it, two sections for the two main
   suppliers, SKF and NSK), not yet checked by the owner. All four types and nine series of the macro,
   bore codes 00-20, as the macro's **simplified envelope** (rounded ring, mate references "Shaft" and
-  "Housing", axis = model Y): preview, dimension drawing, custom dimensions, save, batch per series or type.
-  Core: `Bearings/`; web: `BearingPanel` (one per supplier); App: `BearingApi`, `BearingLibrary`.
+  "Housing", axis = model Y): preview, dimension drawing, save, batch per series or type.
+  Core: `Bearings/`; web: `BearingPanel` (one per supplier); App: `BearingApi`.
   - Sizes are ISO 15 / ISO 104, shared by both suppliers (a test keeps them identical to the macro).
   - Designations are per supplier (SKF 6204-2Z / -2RS1, "NU 204"; NSK 6204ZZ / DDU / VV, "NU204"); files are
     prefixed with the supplier so the two can be open together.
-  - **No supplier figures are in the program or the repo.** Load ratings, speeds, mass and order codes come
-    from the owner's `bearings\SKF.csv` / `NSK.csv` next to the settings file; the page writes a blank one.
-    Never fill these from memory.
+  - **No custom bearing sizes** (2026-12-17, owner: a bearing can't be made to order): never add dimension
+    inputs to a bearing.
+  - **No supplier figures are in the program or the repo.** Never fill these from memory. The owner had the
+    `SKF.csv` / `NSK.csv` figures file and its box removed (2026-12-17); SKF figures come from their catalogue.
   - **Not done** (needs the owner): internal geometry (balls, rollers, cages, seals), any series beyond
     the macro's, supplier-specific design variants. Ball / roller ring groundwork is on the local branch
     `stage-5-bearings`.
@@ -227,7 +228,7 @@ reference/vba/                     original macros = the spec (read-only)
   - Fastener weight = volume of the recipe (`Recipes/RecipeVolume`, threads at pitch diameter, checked in
     tests against every exact recipe) x the SOLIDWORKS material density; unknown material = N/A.
   - Profiles show g/m. Timber and T-slot are estimates from typical densities, marked EST.
-  - Bearings show the supplier file's mass, else the solid envelope as an upper bound ("≤152 g EST."); the unit follows the number.
+  - Catalogue bearings show the catalogue's mass; simplified ones the solid envelope as an upper bound ("≤152 g EST.").
 - **Design checker** (2026-12-17, owner's request; replaces the panel's Message box on all pages):
   - **Not possible** (the core's `Problems`): blocks Build, batch skips it. Includes a screw shorter than
     its tip chamfer plus one pitch of thread, and one over twice the longest standard length
@@ -257,6 +258,7 @@ reference/vba/                     original macros = the spec (read-only)
   starts at Design checker), a "Properties" or document tab, a view cube or triad, a toolbar floating over the
   drawing, or "Connected to ..." text in the status bar (it shows only what is wrong or awaited). Build, Reset
   and Print are ribbon commands; the drawing pans by drag, zooms by wheel and fits on double-click.
+- On the SOLIDWORKS look the tabs are **under** the ribbon, as in SOLIDWORKS (2026-12-17, owner's request).
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs
   (Bolts & Screws, Nuts & Washers, Pins, Misc Hardware, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
