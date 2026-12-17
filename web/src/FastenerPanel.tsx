@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   api,
   type FastenerBuildResult,
@@ -13,6 +13,7 @@ import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
@@ -75,18 +76,13 @@ export function FastenerPanel(props: {
   batch: Batch
 }) {
   const cad = useCad()
-  const start: FastenerRequest = {
-    ...DEFAULTS,
-    typeId: props.startType,
-    size: props.startSize,
-    threadMode: cad.modelledThreads ? DEFAULTS.threadMode : 'Cosmetic',
-  }
+  const start: FastenerRequest = { ...DEFAULTS, typeId: props.startType, size: props.startSize }
   const [types, setTypes] = useState<FastenerType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<FastenerRequest>(start)
   const [options, setOptions] = useState<SizeOptions | null>(null)
-  const [result, setResult] = useState<FastenerBuildResult | null>(null)
-  const [buildError, setBuildError] = useState<string | null>(null)
+  const [result, setResult] = useForCad<FastenerBuildResult>()
+  const [buildError, setBuildError] = useForCad<string>()
   const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.id === request.typeId)
@@ -111,8 +107,15 @@ export function FastenerPanel(props: {
     }
   }, [request.typeId, request.size])
 
+  // What is asked for: a CAD system without modelled threads gets cosmetic ones. The choice itself is kept
+  // for when the other system is back.
+  const wanted = useMemo<FastenerRequest>(
+    () => (cad.modelledThreads || request.threadMode !== 'Modelled' ? request : { ...request, threadMode: 'Cosmetic' }),
+    [request, cad.modelledThreads],
+  )
+
   // Live check: standard, file name, problems, drawing
-  const checked = useLiveCheck(request, api.checkFastener, setLoadError)
+  const checked = useLiveCheck(wanted, api.checkFastener, setLoadError)
   const evaluation = checked?.evaluation ?? null
   const sheet = checked?.sheet ?? null
 
@@ -143,7 +146,7 @@ export function FastenerPanel(props: {
     setResult(null)
     setBuildError(null)
     try {
-      setResult(await api.buildFastener(request))
+      setResult(await api.buildFastener(wanted))
     } catch (e) {
       setBuildError(message(e))
     } finally {
@@ -247,7 +250,7 @@ export function FastenerPanel(props: {
       {(type.hasThread || optionsFor(type).length > 0) && <Group title="Options">
         {type.hasThread && (
           <Field icon="ANNOTATIONS_COSMETIC_THREAD" label="Thread">
-            <select aria-label="Thread" value={request.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
+            <select aria-label="Thread" value={wanted.threadMode} onChange={(e) => update({ threadMode: e.target.value as ThreadMode })}>
               {cad.modelledThreads && <option value="Modelled">Modelled thread</option>}
               <option value="Cosmetic">Cosmetic thread</option>
               <option value="None">No thread</option>
@@ -310,7 +313,7 @@ export function FastenerPanel(props: {
         </Group>
       )}
 
-      <BatchPanel type={type} request={request} connected={props.connected} busy={props.busy} batch={props.batch} />
+      <BatchPanel type={type} request={wanted} connected={props.connected} busy={props.busy} batch={props.batch} />
     </>
   )
 

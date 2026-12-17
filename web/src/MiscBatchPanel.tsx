@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type BatchPlan, type MiscBatchRequest, type MiscRequest, type MiscType } from './api'
 import type { Batch } from './batch'
+import { useCad } from './cad'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
 import { Field } from './Workspace'
@@ -11,6 +12,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export function MiscBatchPanel(props: { type: MiscType; request: MiscRequest; connected: boolean; busy: Busy; batch: Batch }) {
   const { type, request, busy } = props
   const { progress, setProgress, running } = props.batch
+  const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
   const [folder, setFolder] = useState('')
   const [range, setRange] = useState<{ typeId: string; from: string; to: string } | null>(null)
@@ -51,7 +53,7 @@ export function MiscBatchPanel(props: { type: MiscType; request: MiscRequest; co
       active = false
       clearTimeout(timer)
     }
-  }, [open, running, typeId, from, to, material, folder, progress?.done])
+  }, [open, running, typeId, from, to, material, folder, progress?.done, cad])
 
   const existing = plan?.folder ? plan.folder.replaceable + plan.folder.readOnly : 0
   const count = plan?.folder ? plan.folder.new + (replace ? plan.folder.replaceable : 0) : 0

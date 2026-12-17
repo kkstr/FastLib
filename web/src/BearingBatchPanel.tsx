@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type BatchPlan, type BearingBatchRequest, type BearingRequest, type BearingType } from './api'
 import type { Batch } from './batch'
+import { useCad } from './cad'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
 import { Field } from './Workspace'
@@ -17,6 +18,7 @@ export function BearingBatchPanel(props: {
 }) {
   const { type, request, busy } = props
   const { progress, setProgress, running } = props.batch
+  const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
   const [folder, setFolder] = useState('')
   const [whole, setWhole] = useState(false)
@@ -54,7 +56,7 @@ export function BearingBatchPanel(props: {
       active = false
       clearTimeout(timer)
     }
-  }, [open, running, supplier, typeId, series, closure, material, whole, folder, progress?.done])
+  }, [open, running, supplier, typeId, series, closure, material, whole, folder, progress?.done, cad])
 
   const existing = plan?.folder ? plan.folder.replaceable + plan.folder.readOnly : 0
   const count = plan?.folder ? plan.folder.new + (replace ? plan.folder.replaceable : 0) : 0

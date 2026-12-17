@@ -1,48 +1,24 @@
-import { useEffect, useState } from 'react'
-import { api, type CadStatus, type CadSystem } from './api'
+import { useState } from 'react'
+import { isOpen, type CadStatuses } from './backend'
 import type { Look } from './cad'
 
-/** The first screen: which CAD system to work in. NX has no adapter yet: its tile is the NX look, and the
- * parts are built in SOLIDWORKS. */
-export function Splash(props: { systems: CadSystem[]; current: Look; onChoose: (system: CadSystem, look: Look) => void }) {
-  const { systems } = props
-  const [statuses, setStatuses] = useState<Record<string, CadStatus | string>>({})
-
-  // Ask each system whether it is running while the screen is up
-  useEffect(() => {
-    let active = true
-    const asking = new Set<string>()
-    const poll = () => {
-      if (document.hidden) return
-      for (const { id } of systems) {
-        if (asking.has(id)) continue
-        asking.add(id)
-        api.statusOf(id).then(
-          (s) => active && setStatuses((all) => ({ ...all, [id]: s })),
-          (e: unknown) => active && setStatuses((all) => ({ ...all, [id]: e instanceof Error ? e.message : String(e) })),
-        ).finally(() => asking.delete(id))
-      }
-    }
-    poll()
-    const timer = setInterval(poll, 5000)
-    return () => {
-      active = false
-      clearInterval(timer)
-    }
-  }, [systems])
-
+/** The first screen: which CAD system the page should look like. It only dresses the page; the parts are
+ * built in whichever CAD system is open, or the one chosen at the top right. */
+export function Splash(props: { statuses: CadStatuses; current: Look; onChoose: (look: Look) => void }) {
   const tile = (look: Look, name: string) => {
-    const system = systems.find((s) => s.id === (look === 'nx' ? 'solidworks' : look))
-    if (!system) return null
-    const status = statuses[system.id]
-    const connected = typeof status === 'object' && status.isConnected
-    const message = status === undefined ? 'Checking…' : typeof status === 'string' ? status : status.message
+    const answer = look === 'nx' ? undefined : props.statuses[look]
     return (
-      <button type="button" className="splash-tile" data-system={look} autoFocus={look === props.current} onClick={() => props.onChoose(system, look)}>
+      <button type="button" className="splash-tile" data-system={look} autoFocus={look === props.current} onClick={() => props.onChoose(look)}>
         <Art id={look} name={name} />
         <span className="splash-note">
-          <span className={`lamp ${connected ? 'ok' : ''}`} />
-          {look !== 'nx' ? message : connected ? 'NX look, builds in SOLIDWORKS' : `NX look, builds in SOLIDWORKS. ${message}`}
+          {look === 'nx'
+            ? 'No NX adapter: builds in SOLIDWORKS or Inventor'
+            : (
+              <>
+                <span className={`lamp ${isOpen(answer) ? 'ok' : ''}`} />
+                {answer === undefined ? 'Checking…' : typeof answer === 'string' ? answer : answer.message}
+              </>
+            )}
         </span>
       </button>
     )
@@ -51,7 +27,7 @@ export function Splash(props: { systems: CadSystem[]; current: Look; onChoose: (
   return (
     <main className="splash" aria-labelledby="splash-heading">
       <h1 id="splash-heading">FastenerStudio</h1>
-      <p>Choose your CAD system</p>
+      <p>Choose a look. Parts are built in whichever CAD system is open; change it at the top right.</p>
       <div className="splash-tiles">
         {tile('inventor', 'Autodesk Inventor')}
         {tile('solidworks', 'SOLIDWORKS')}

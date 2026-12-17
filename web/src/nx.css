@@ -1,8 +1,8 @@
 /* NX's (Designcenter's) dark theme, after the owner's screenshot of Designcenter 2606: title bar, tabs with a
    teal underline above a ribbon with teal group names, a document tab over a white graphics window with a view
    triad, and commands as floating dialogs. NX's Menu bar, resource bar and Part Navigator are left out (the
-   owner: they only repeated what was there). Only applies while the NX look is chosen; it is a look only, the
-   parts are built in SOLIDWORKS. */
+   owner: they only repeated what was there). Only applies while the NX look is chosen; it is a look only,
+   there is no NX adapter. */
 
 .app[data-look='nx'] {
   --chrome: #2d2d45;
@@ -36,9 +36,8 @@
 [data-look='nx'] .title-bar span {
   color: #eeeef4;
 }
-[data-look='nx'] .title-bar .nx-backend {
-  margin-left: auto;
-  color: var(--muted);
+[data-look='nx'] .title-bar .tab-name {
+  margin-right: auto;
 }
 [data-look='nx'] .command-manager {
   display: flex;

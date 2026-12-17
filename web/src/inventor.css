@@ -37,7 +37,7 @@
   margin-left: auto; /* the title sits in the middle, as Inventor's does */
   font-size: 12px;
 }
-[data-look='inventor'] .title-bar span:last-child {
+[data-look='inventor'] .title-bar .tab-name {
   margin-right: auto;
 }
 [data-look='inventor'] .quick-access {

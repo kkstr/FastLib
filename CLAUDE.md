@@ -227,8 +227,19 @@ reference/vba/                     original macros = the spec (read-only)
   - **Deviations** (`Deviations`; fasteners in `Fasteners/DesignChecker`): warn only. Non-standard length
     or pitch, any changed dimension, other material, thread or chamfers left off.
   - A test keeps every standard part clean. Add the matching check with any new option or family.
+- **Looks are skins; the CAD system is chosen apart** (2026-12-17, owner's request). `useCad()` gives the CAD
+  system that builds (`id`, name, capabilities) and `look` ('solidworks' | 'inventor' | 'nx'). Styling and
+  icons follow `look` (`data-look`, `/api/icons/{name}?look=`); requests (`X-Cad`), file names, capabilities
+  and the drawing's logo follow `id`. Never tie one to the other.
+  - Menu at the top right (`CadMenu`, `backend.ts`): Automatic (default) or a named system.
+  - Automatic: keep the one in use while it is open; else the one that is open; with several, the one the look
+    is modelled on (NX: SOLIDWORKS). Nothing changes while a build or batch runs.
+  - Several open and nobody has said: the page asks ("Which should build the parts?"), with the current one
+    preselected. Two windows of the same program can't be told apart: the adapter takes one.
+  - Changing it keeps every setting (pages are not remounted). Built results belong to their system
+    (`useForCad`). Weldments stay listed but can't be built without SOLIDWORKS.
 - **Splash screen** (2026-12-17, owner's request; `web/src/Splash.tsx`): shown on every page load to choose
-  the CAD system (SOLIDWORKS, Inventor, or the NX look below). It lies over the app (which is `inert` behind it), and the ribbon's "Start Screen" button brings
+  the look. It lies over the app (which is `inert` behind it), and the ribbon's "Start Screen" button brings
   it back without losing anything. Inventor / NX icons are read from their local installs
   (`App/OtherCadLogos`, `/api/cad/logo/{inventor|nx}`), never stored in the repo.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
@@ -242,16 +253,13 @@ reference/vba/                     original macros = the spec (read-only)
   geometry self-check passing for every family, iProperties, materials, iMates, save and batch. Cosmetic
   threads only (the API has no modelled thread, so the page doesn't offer it); no weldment profiles (tab
   hidden); one material per part (nyloc insert). Details: `docs/inventor-porting-notes.md`.
-  - The page takes Inventor's dark look when Inventor is chosen (`web/src/inventor.css`, after the owner's
+  - Inventor's look is its dark theme (`web/src/inventor.css`, after the owner's
     screenshot), with Inventor's icons read from the install (`InventorIcons`; asked for by the SOLIDWORKS
-    names, so add new icons to its table). Choosing the other CAD system starts the pages afresh.
+    names, so add new icons to its table).
   - Anything CAD-specific in the page comes from `useCad()` (name, capabilities), never a fixed string.
-- **NX look** (2026-12-17; owner: port NX's UI, no technical work, keep the SOLIDWORKS backend): **no NX
-  adapter**. Choosing Siemens NX on the start screen dresses the page as Designcenter and builds in
-  SOLIDWORKS, and the page says so (tile, title bar, button tooltips). Built 2026-12-17, not yet checked by
-  the owner.
-  - `useCad()` has `look` ('solidworks' | 'inventor' | 'nx') apart from the CAD system (`id`): styling and
-    pictures follow `look` (`data-look`, `web/src/nx.css`), requests and capabilities follow `id`.
+- **NX look** (2026-12-17; owner: port NX's UI, no technical work): **no NX adapter**. Choosing Siemens NX on
+  the start screen dresses the page as Designcenter (`web/src/nx.css`); the start tile says it has no adapter
+  and the menu says what builds. Built 2026-12-17, not yet checked by the owner.
   - NX-only pieces: the panel floated as a command dialog, a document tab (the built part's name,
     `docTitleSlot.ts`) over a white graphics window, the view triad (`web/src/Nx.tsx`). **No Part Navigator,
     feature tree, File tab, Menu bar or resource bar**: the owner had them removed (2026-12-17) as repeats. Each
