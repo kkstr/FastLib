@@ -163,7 +163,7 @@ reference/vba/                     original macros = the spec (read-only)
   **Not ported** (ask the owner if wanted): CSV import/export of own sizes, and the experimental
   "one file per type with configurations" option.
 - **Web page styled like SOLIDWORKS** (2026-12-16, owner's request): command ribbon, PropertyManager on the
-  left (green tick = build, red cross = reset, collapsible group boxes), graphics area, status bar.
+  left (collapsible group boxes), graphics area, status bar.
   `web/src/Workspace.tsx` holds the shared pieces; new families use them.
   Panels get the verdict and the drawing in one request (`/check`) through `useLiveCheck` (`web/src/liveCheck.ts`):
   menus ask at once, typing waits 150 ms.
@@ -243,7 +243,13 @@ reference/vba/                     original macros = the spec (read-only)
   the look; it is saved in `settings.json` (`UserSettings.Look`, `POST /api/settings/look`), since the page's
   origin changes every run. The Inventor / NX title-bar icons are read from their local installs
   (`App/OtherCadLogos`, `/api/cad/logo/{inventor|nx}`), never stored in the repo.
-- **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
+- **One layout for every look** (2026-12-17, owner's request; `index.css` holds it, `inventor.css` / `nx.css`
+  only change colours and shapes): title centred in the window, tabs over a ribbon of captioned groups, panel,
+  graphics, status bar. **Don't add** what the owner crossed out: a panel heading with OK / Reset (the panel
+  starts at Design checker), a "Properties" or document tab, a view cube or triad, a toolbar floating over the
+  drawing, or "Connected to ..." text in the status bar (it shows only what is wrong or awaited). Build, Reset
+  and Print are ribbon commands; the drawing pans by drag, zooms by wheel and fits on double-click.
+- **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs
   (Bolts & Screws, Nuts & Washers, Pins, Misc Hardware, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
@@ -265,10 +271,9 @@ reference/vba/                     original macros = the spec (read-only)
 - **NX look** (2026-12-17; owner: port NX's UI, no technical work): **no NX adapter**. The NX appearance
   dresses the page as Designcenter (`web/src/nx.css`), with a dark graphics window behind the same beige sheet
   as the other looks; the "Build in" menu says what builds. Built 2026-12-17, not yet checked by the owner.
-  - NX-only pieces: the panel floated as a command dialog, a document tab (the built part's name,
-    `docTitleSlot.ts`) over the graphics window, the view triad (`web/src/Nx.tsx`). **No Part Navigator,
-    feature tree, File tab, Menu bar or resource bar**: the owner had them removed (2026-12-17) as repeats. Each
-    command appears once outside the ribbon / dialog pair; don't add second buttons for it.
+  - NX-only: the panel floats on the graphics as a command dialog. **No Part Navigator, feature tree, File
+    tab, Menu bar or resource bar**: the owner had them removed (2026-12-17) as repeats. Don't add second
+    buttons for a ribbon command. (The other looks still fly the built part's feature tree over the drawing.)
   - Icons are NX's own, read from `UGII\bitmaps\*.bma` in the install (`App/NxIcons`, `/api/icons/{name}?look=nx`,
     by SOLIDWORKS names; add new icons to its table). Siemens' artwork: never in the repo or the program.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.

@@ -11,7 +11,7 @@ import { useLiveCheck } from './liveCheck'
 import { ProfileBatchPanel } from './ProfileBatchPanel'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { DesignChecker, Field, Group, PropertyHeader, Workspace } from './Workspace'
+import { DesignChecker, Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -94,15 +94,6 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
 
   const panel = (
     <>
-      <PropertyHeader
-        icon={regionIcon(type.region)}
-        title="Weldment Profile"
-        okTitle="Build in SOLIDWORKS"
-        okDisabled={!canBuild}
-        onOk={() => void build()}
-        onReset={reset}
-      />
-
       {!cad.profiles && (
         <p className="status bad" role="status">Weldment profiles can only be made in SOLIDWORKS: choose it at the top right.</p>
       )}
@@ -241,7 +232,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
             <RibbonButton key={r} icon={regionIcon(r)} label={r.split(' (')[0]} title={`${r} profiles`} pressed={r === type.region} onClick={() => changeType(types.find((t) => t.region === r)!.key)} />
           ))}
         </RibbonGroup>
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={current?.isValid === true && sheet !== null} onBuild={() => void build()} onReset={reset} />
       </Ribbon>
       <DrawingView sheet={current?.isValid ? sheet : null} />
     </Workspace>

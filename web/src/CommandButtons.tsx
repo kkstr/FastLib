@@ -21,6 +21,8 @@ export function CommandButtons(props: {
   building: boolean
   /** A part has been built and can be saved. */
   canSave: boolean
+  /** There is a drawing to print. */
+  canPrint: boolean
   onBuild: () => void
   onReset: () => void
 }) {
@@ -39,6 +41,7 @@ export function CommandButtons(props: {
           { key: 'save', icon: 'STANDARD_SAVE', label: 'Save', title: 'Save the part just built', disabled: !props.canSave, onClick: () => reveal(props.panel.current, 'save') },
           { key: 'batch', icon: 'DRAWING_BATCH', label: 'Batch Library', title: 'Build and save many sizes', onClick: () => reveal(props.panel.current, 'batch') },
           { key: 'reset', icon: 'STANDARD_UNDO', label: 'Reset', title: 'Back to the default settings', onClick: props.onReset },
+          { key: 'print', icon: 'STANDARD_PRINT', label: 'Print', title: 'Print the drawing (or save it as PDF)', disabled: !props.canPrint, onClick: () => window.print() },
         ]}
       />
     </RibbonGroup>

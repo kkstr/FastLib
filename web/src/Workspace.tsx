@@ -1,59 +1,15 @@
-import { useContext, useState, type ReactNode, type Ref } from 'react'
-import { createPortal } from 'react-dom'
+import type { ReactNode, Ref } from 'react'
 import { useCad } from './cad'
-import { DocTitleSlot } from './docTitleSlot'
 import { Icon } from './Icon'
 
-/** The SOLIDWORKS-like working area: a PropertyManager on the left, the graphics area on the right.
- * NX's look puts a document tab over the graphics and floats the panel on them as a dialog. */
+/** The working area: a PropertyManager on the left, the graphics area on the right. NX's look floats the panel
+ * on the graphics as a dialog. */
 export function Workspace(props: { panel: ReactNode; panelRef?: Ref<HTMLElement>; children: ReactNode }) {
-  const { panel, panelRef, children } = props
-  const nx = useCad().look === 'nx'
-  const [title, setTitle] = useState<HTMLElement | null>(null)
-  // Switching looks must not remount the panel or the drawing: the NX tab comes and goes above them.
   return (
     <div className="workspace">
-      {nx && (
-        <div className="doc-tabs">
-          <span className="doc-tab"><Icon name="NX_DOCUMENT" size={16} /><span className="doc-name" ref={setTitle} /></span>
-        </div>
-      )}
-      <aside className="property-manager" ref={panelRef}>
-        {/* The tab of a docked panel, shown with Inventor's look */}
-        <div className="panel-tab" aria-hidden="true"><span>Properties</span></div>
-        {panel}
-      </aside>
-      <div className="graphics">
-        <DocTitleSlot value={nx ? { element: title } : null}>{children}</DocTitleSlot>
-      </div>
+      <aside className="property-manager" ref={props.panelRef}>{props.panel}</aside>
+      <div className="graphics">{props.children}</div>
     </div>
-  )
-}
-
-/** PropertyManager title, with the green tick (do it) and red cross (start again) under it. */
-export function PropertyHeader(props: {
-  icon: string
-  title: string
-  okTitle: string
-  okDisabled: boolean
-  onOk: () => void
-  onReset: () => void
-}) {
-  return (
-    <header className="pm-header">
-      <div className="pm-title">
-        <Icon name={props.icon} size={22} />
-        <h2>{props.title}</h2>
-      </div>
-      <div className="pm-actions">
-        <button type="button" className="pm-ok" title={props.okTitle} aria-label={props.okTitle} disabled={props.okDisabled} onClick={props.onOk}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8.5 4 6.5 6 9 13.5 1.5 15 3.5 6 14.5z" /></svg>
-        </button>
-        <button type="button" className="pm-cancel" title="Reset to the defaults" aria-label="Reset to the defaults" onClick={props.onReset}>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.5 3.5 1.5 8 5.8l4.5-4.3 2 2L10.2 8l4.3 4.5-2 2L8 10.2l-4.5 4.3-2-2L5.8 8z" /></svg>
-        </button>
-      </div>
-    </header>
   )
 }
 
@@ -115,11 +71,9 @@ export function DesignChecker(props: {
   )
 }
 
-/** The part's feature tree, shown over the graphics area like the flyout FeatureManager. NX's look has no tree:
- * only the part's name, on its document tab. */
+/** The part's feature tree, shown over the graphics area like the flyout FeatureManager. NX's look has none. */
 export function FeatureTree({ name, features }: { name: string; features: string[] }) {
-  const tab = useContext(DocTitleSlot)
-  if (tab) return tab.element && createPortal(name, tab.element)
+  if (useCad().look === 'nx') return null
   return (
     <details className="feature-tree" open>
       <summary>{name}</summary>

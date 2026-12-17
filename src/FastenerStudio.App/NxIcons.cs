@@ -31,7 +31,6 @@ public sealed class NxIcons
         ["FEATURES_THREAD_WIZARD"] = "thread",
         ["FEAT_CYLINDRICAL_FACE"] = "select_face_cylinder",
         ["FEAT_DEPTHD"] = "free_measurement_method",
-        ["I3DVIEW_ZOOM_FIT"] = "fit",
         ["NUMERICAL_PARAMETERS"] = "expressions",
         ["STANDARD_OPEN"] = "open",
         ["STANDARD_PRINT"] = "print",
@@ -43,7 +42,6 @@ public sealed class NxIcons
         ["TBSTC_WASHER_COMPONENT"] = "concentric_arcs",
         ["TOOLS_CHECK"] = "checkblue",
         ["WELDMENT_STRUCT_MEMBER"] = "frame3d_square_tube",
-        ["NX_DOCUMENT"] = "model", // only NX's look asks: its document tab
     };
 
     // The dark theme's own picture when it has one, else the general one (both 48 px).
