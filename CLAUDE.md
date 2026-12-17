@@ -386,6 +386,9 @@ reference/vba/                     original macros = the spec (read-only)
       catalogue bearing of exactly its designation and size (`CatalogueIndex.Named`): all open and 2Z deep groove,
       31 of 63 2RS1, all thrust; no angular contact or cylindrical (SKF's carry more letters). Otherwise the ISO
       dimensions and a line saying there are no ratings.
+  - **End view of a bearing** (2026-12-17, owner: the cage wasn't drawn and balls showed through races and
+    seals): `Drawing/EndElevation` removes hidden lines by depth (rings, seals, cage, rolling elements), seen
+    from the -Z end of the section. A thrust bearing's washer therefore hides everything behind it.
   - **Stage 3, reverse search: built 2026-12-17, checked on a test assembly**, not yet on the owner's own.
     SKF page > Scan reads the assembly in front (nothing changed, saved or resolved). Core:
     `Cad/AssemblyScan` (what an adapter describes), `Bearings/Catalogue/BearingIdentifier`: by "Designation"
