@@ -212,7 +212,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
             // After the part material, so a body's own material and colour are not covered by it.
             foreach (var (feature, style) in separateBodies)
             {
-                step = $"{style.Material} body";
+                step = $"{style.Material ?? feature.Name} body";
                 StyleBody(model, feature, style, warnings);
             }
 
@@ -641,13 +641,18 @@ public sealed class SolidWorksAdapter : ICadAdapter
         {
             if (feature.GetFaces() is not object[] { Length: > 0 } faces || ((Face2)faces[0]).GetBody() is not Body2 body)
             {
-                warnings.Add($"Material \"{style.Material}\" was not applied: the body was not found.");
+                warnings.Add($"The {feature.Name} body was not found, so it has no colour or material of its own.");
                 return;
             }
 
             var configuration = model.ConfigurationManager.ActiveConfiguration.Name;
-            body.SetMaterialProperty(configuration, MaterialLibrary, style.Material);
-            var applied = body.GetMaterialPropertyName(configuration, out _);
+            var applied = style.Material;
+            if (style.Material is { } material)
+            {
+                body.SetMaterialProperty(configuration, MaterialLibrary, material);
+                applied = body.GetMaterialPropertyName(configuration, out _);
+            }
+
             if (!string.Equals(applied, style.Material, StringComparison.OrdinalIgnoreCase))
             {
                 // Seen on SOLIDWORKS 2026 SP2.1: the call reports success but nothing is applied.
@@ -665,7 +670,7 @@ public sealed class SolidWorksAdapter : ICadAdapter
         }
         catch (COMException ex)
         {
-            warnings.Add($"Material \"{style.Material}\" or its colour could not be applied: {ex.Message}");
+            warnings.Add($"The {feature.Name} body's material or colour could not be applied: {ex.Message}");
         }
     }
 

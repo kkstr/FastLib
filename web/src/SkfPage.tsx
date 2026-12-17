@@ -36,7 +36,7 @@ export function SkfPage(props: {
   return (
     <>
       <div className="page" hidden={view !== 'catalogue'}>
-        <CataloguePanel active={props.active && view === 'catalogue'} ribbonStart={views} />
+        <CataloguePanel active={props.active && view === 'catalogue'} connected={props.connected} busy={props.busy} setBusy={props.setBusy} ribbonStart={views} />
       </div>
       {builder && (
         <div className="page" hidden={view !== 'simplified'}>

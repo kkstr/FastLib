@@ -800,6 +800,9 @@ progress {
 }
 
 /* ---- the catalogue search: a table in the graphics area */
+.results[hidden] {
+  display: none;
+}
 .results {
   position: absolute;
   inset: 0;

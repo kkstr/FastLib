@@ -46,6 +46,12 @@ On the SKF page, press **Read the catalogue PDF** and choose your copy of SKF's 
 It takes about half a minute. You can then filter every bearing in it by style, size, designation and sealing,
 see its table figures, and open its page on skf.com.
 
+Pick a bearing and press **Drawing** or **Build Part**. Ball and roller bearings with two rings of equal width
+(deep groove, angular contact, self-aligning, cylindrical, spherical, toroidal and more) are built with their
+inner and outer rings, seals or shields, and snap ring groove and ring, each as its own body. Balls, rollers and
+cages are not modelled. Other styles (thrust, tapered, needle, insert bearings, cam rollers) are built as their
+boundary ring only for now. The page says what each model leaves out or had to estimate.
+
 What is read stays on your computer (`%APPDATA%\FastenerStudio\bearings\skf-catalogue.json`): neither the
 catalogue nor its figures are part of the program or this repository.
 

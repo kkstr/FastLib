@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, type CatalogueDetail, type CatalogueItem, type CatalogueMatches, type CatalogueQuery, type CatalogueSort, type CatalogueState } from './api'
+import { api, type BearingBuildResult, type CatalogueDetail, type CatalogueItem, type CatalogueMatches, type CatalogueModel, type CatalogueQuery, type CatalogueSort, type CatalogueState } from './api'
+import type { Busy } from './busy'
+import { CheckTable } from './CheckTable'
+import { DrawingView } from './DrawingView'
+import { useForCad } from './forCad'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
-import { Field, Group, Workspace } from './Workspace'
+import { SavePanel } from './SavePanel'
+import { FeatureTree, Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -62,8 +67,15 @@ const printed = (value: string) => value.replace(/(\d),(\d)/g, '$1.$2')
 
 const show = (value: number | null) => (value === null ? '—' : value.toLocaleString('en-AU', { maximumFractionDigits: 5 }))
 
-/** Search of the SKF catalogue read from the owner's PDF. */
-export function CataloguePanel({ active, ribbonStart }: { active: boolean; ribbonStart: ReactNode }) {
+/** Search of the SKF catalogue read from the owner's PDF, and building what is found. */
+export function CataloguePanel(props: {
+  active: boolean
+  connected: boolean
+  busy: Busy
+  setBusy: (b: Busy) => void
+  ribbonStart: ReactNode
+}) {
+  const { active, ribbonStart } = props
   const [catalogue, setCatalogue] = useState<CatalogueState | null>(null)
   const [reading, setReading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -72,6 +84,11 @@ export function CataloguePanel({ active, ribbonStart }: { active: boolean; ribbo
   const [take, setTake] = useState(PAGE)
   const [matches, setMatches] = useState<CatalogueMatches | null>(null)
   const [detail, setDetail] = useState<CatalogueDetail | null>(null)
+  const [model, setModel] = useState<CatalogueModel | null>(null)
+  const [drawing, setDrawing] = useState(false) // the graphics area shows the list, or the chosen bearing's drawing
+  const [result, setResult] = useForCad<BearingBuildResult>()
+  const [buildError, setBuildError] = useForCad<string>()
+  const chosenRef = useRef('')
   const file = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -111,6 +128,8 @@ export function CataloguePanel({ active, ribbonStart }: { active: boolean; ribbo
     try {
       setCatalogue(await api.readCatalogue(pdf))
       setDetail(null)
+      setModel(null)
+      setDrawing(false)
     } catch (e) {
       setError(message(e))
     } finally {
@@ -119,8 +138,42 @@ export function CataloguePanel({ active, ribbonStart }: { active: boolean; ribbo
   }
 
   const select = (item: CatalogueItem) => {
-    api.catalogueBearing(item).then(setDetail, (e: unknown) => setError(message(e)))
+    const key = `${item.table} ${item.row} ${item.index}`
+    chosenRef.current = key
+    setResult(null)
+    setBuildError(null)
+    setModel(null)
+    // An answer for a bearing that is no longer the chosen one is dropped
+    api.catalogueBearing(item).then(
+      (d) => {
+        if (chosenRef.current === key) setDetail(d)
+      },
+      (e: unknown) => setError(message(e)),
+    )
+    api.catalogueModel(item).then(
+      (m) => {
+        if (chosenRef.current === key) setModel(m)
+      },
+      () => {}, // no bore, outside diameter and width to build from
+    )
   }
+
+  const build = async () => {
+    if (!detail) return
+    props.setBusy('build')
+    setResult(null)
+    setBuildError(null)
+    try {
+      setResult(await api.buildCatalogueBearing(detail.bearing))
+    } catch (e) {
+      setBuildError(message(e))
+    } finally {
+      props.setBusy(null)
+    }
+  }
+
+  const canBuild = props.connected && props.busy === null && model !== null
+  const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
 
   const sortBy = (sort: CatalogueSort) => setOrder((o) => ({ sort, descending: o.sort === sort && !o.descending }))
 
@@ -214,6 +267,7 @@ export function CataloguePanel({ active, ribbonStart }: { active: boolean; ribbo
           <p>
             <a href={skfPage(detail.bearing.designation)} target="_blank" rel="noreferrer">Open on skf.com</a>
           </p>
+          {model?.notes.map((n) => <p key={n} className="status idle">{n}</p>)}
           <table className="figures">
             <tbody>
               {detail.figures.map((f, i) => (
@@ -235,6 +289,26 @@ export function CataloguePanel({ active, ribbonStart }: { active: boolean; ribbo
           )}
         </Group>
       )}
+      {buildError && <p className="status bad" role="alert">{buildError}</p>}
+
+      {result && (
+        <Group title="Result">
+          <p className={`status ${allPass ? 'ok' : 'bad'}`}>
+            Built <strong>{result.document}</strong>:{' '}
+            {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
+          </p>
+          {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
+          <SavePanel
+            key={result.document}
+            label="Save to folder"
+            placeholder="C:\Bearings"
+            remembered="bearingFolder"
+            fileName={result.fileName}
+            save={(folder, overwrite) => api.save(result.document, folder, result.fileName, overwrite, true)}
+          />
+          <CheckTable checks={result.checks} />
+        </Group>
+      )}
     </>
   )
 
@@ -254,9 +328,23 @@ export function CataloguePanel({ active, ribbonStart }: { active: boolean; ribbo
             }}
           />
         </RibbonGroup>
+        <RibbonGroup label="Create">
+          <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list" pressed={!drawing} onClick={() => setDrawing(false)} />
+          <RibbonButton icon="DIMENSIONS_HORIZ" label="Drawing" title="Show the chosen bearing’s drawing" pressed={drawing} disabled={model === null} onClick={() => setDrawing(true)} />
+          <RibbonButton
+            icon="FEATURES_EXTRUDE_BOSS"
+            label={props.busy === 'build' ? 'Building…' : 'Build Part'}
+            title="Build the chosen bearing as a new, unsaved part"
+            disabled={!canBuild}
+            onClick={() => void build()}
+          />
+          <RibbonButton icon="STANDARD_PRINT" label="Print" title="Print the drawing (or save it as PDF)" disabled={!drawing || model === null} onClick={() => window.print()} />
+        </RibbonGroup>
       </Ribbon>
 
-      <div className="results">
+      {drawing && model && <DrawingView sheet={model.sheet} />}
+      {result && <FeatureTree name={result.document} features={result.featureTree} />}
+      <div className="results" hidden={drawing && model !== null}>
         {!loaded ? (
           <p className="sheet-empty">{catalogue === null ? 'Loading…' : 'No catalogue read yet.'}</p>
         ) : (
