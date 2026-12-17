@@ -162,10 +162,11 @@ The CAD interop DLLs are referenced from the local installs and are never commit
 ## Macro library
 
 The **Macros** tab holds [CodeStack's SOLIDWORKS macros](https://www.codestack.net/solidworks-tools/) by Xarial,
-under their MIT licence. Search or pick a category, read how a macro is used, change its settings (a layer name,
-an output folder), and press **Run**: it works on whatever is open in SOLIDWORKS, and asks first if the macro
-deletes, saves, closes or prints. 91 run from here. The others need their own window, a class module or a
-Document Manager licence, or aren't VBA; they are listed with a link to their page.
+under their MIT licence. Each category is a drop-down on the ribbon (or search them all): pick a macro, read how it
+is used, change its settings (a layer name, an output folder), and press **Run**: it works on whatever is open in
+SOLIDWORKS, and asks first if the macro deletes, saves, closes or prints. 91 run from here. The others need their
+own window, a class module or a Document Manager licence, or aren't VBA; they are greyed in the menus, with the
+reason and a link to their page. Inventor and NX can be chosen on the ribbon, but have no macros yet.
 
 To bring the library up to date, clone `xarial/codestack` somewhere outside this repository, run
 `python -I tools/import-codestack.py <that folder>`, and read what changed before committing it.

@@ -1114,31 +1114,87 @@ progress {
 .gear-values input, .gear-values select { width: 100%; box-sizing: border-box; }
 .gear-values td:nth-child(3) { width: 30px; white-space: nowrap; }
 
-/* ---- the macro library: the list, and a macro's code, in the graphics area */
-.results .macros thead th {
-  top: 2rem;
+/* ---- the macro library: its ribbon's drop-downs, and the chosen macro in the graphics area */
+/* three CAD systems to choose from, one over the other */
+.rb-systems .rb-row {
+  gap: 1px;
+}
+.ribbon .rb-systems .rb-supplier {
+  width: 90px;
+  padding: 2px 0;
+  font-size: 11px;
+}
+.rb-drop {
+  margin-left: auto;
+  font-size: 10px;
+}
+.rb-menu {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 3px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
+}
+.rb-menu button,
+.macro-found button {
+  flex: none;
+  padding: 3px 8px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--ribbon-text);
+  font-size: 12px;
+  line-height: 1.3;
   text-align: left;
 }
-.results .macros td {
-  vertical-align: top;
-  text-align: left;
+.rb-menu button:hover,
+.rb-menu button:focus-visible,
+.macro-found button:hover {
+  background: var(--hover);
+  border-color: var(--hover-line);
 }
-.results .macros td:first-child {
-  width: 24%;
+.rb-menu button[aria-checked='true'] {
+  background: var(--pressed);
+  border-color: var(--pressed-line);
 }
-.results .macros td:nth-child(2) {
-  white-space: nowrap;
+/* can't be run from here: still there to read */
+.rb-menu button.muted,
+.macro-found button.muted {
+  opacity: 0.6;
 }
-.results .macros button {
-  text-align: left;
+.macro-found {
+  display: flex;
+  flex-direction: column;
+  max-height: 15rem;
+  overflow-y: auto;
 }
-.results .macros small {
-  display: block;
-  color: #ffd666;
+.macro-about {
+  max-width: 46rem;
+  padding: 0.5rem 1.5rem;
+  line-height: 1.45;
 }
-/* a colour, not opacity: a faded cell is painted over the column bar */
-.results .macros tr.blocked td {
+.macro-about h2 {
+  margin: 0 0 0.5rem;
+}
+.macro-about h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1rem;
+}
+.macro-about a {
+  color: inherit;
+}
+.macro-where {
+  margin: 0.75rem 0 0.1rem;
   color: #b9b9b9;
+  font-size: 0.85rem;
+}
+.macro-warn {
+  color: #ffd666;
 }
 .macro-source {
   margin: 0;
