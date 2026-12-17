@@ -1152,18 +1152,18 @@ public sealed class SolidWorksAdapter : ICadAdapter
     private const string MateReferenceName = "Default";
 
     /// <summary>
-    /// A mate reference that works on plain geometry. SOLIDWORKS tries the entities of a "Default" reference
-    /// in turn: the circular edge where the part seats (dropped on a hole edge: concentric and coincident),
-    /// else the cylinder (concentric), else the seating face (coincident). A part with no such edge (a pin)
-    /// gets the cylinder and the face it has.
+    /// A mate reference that works on plain geometry: "Default", holding only the circular edge where the
+    /// part seats, so dropping it on a hole edge gives concentric and coincident (the owner's working parts
+    /// are made this way). A part with no such edge (a pin) gets its cylinder, and the seating face if it
+    /// has one.
     /// </summary>
     private static void AddMateReference(ModelDoc2 model, RecipeMateReference op, PartAxis axis, List<string> warnings)
     {
         try
         {
             var edge = op.SeatingFaceZ is { } seat ? FindSeatingEdge(model, seat, op.CylinderRadiusMm, axis) : null;
-            var cylinder = FindCylindricalFace(model, op.CylinderRadiusMm);
-            var plane = op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z, axis) : null;
+            var cylinder = edge is null ? FindCylindricalFace(model, op.CylinderRadiusMm) : null;
+            var plane = edge is null && op.SeatingFaceZ is { } z ? FindPlaneFaceAt(model, z, axis) : null;
 
             var any = (int)swMateReferenceAlignment_e.swMateReferenceAlignment_Any;
             var seating = op.SeatingAlignment == MateAlignment.AntiAligned
