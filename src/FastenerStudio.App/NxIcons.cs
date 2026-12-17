@@ -47,6 +47,9 @@ public sealed class NxIcons
         ["WELDMENT_STRUCT_MEMBER"] = "frame3d_square_tube",
     };
 
+    /// <summary>Every icon name the page uses.</summary>
+    public static IEnumerable<string> Known => Names.Keys;
+
     // The dark theme's own picture when it has one, else the general one (both 48 px).
     private readonly Lazy<Archive?> _dark = new(() => Archive.Open("darkstyle_high_quality.2l.bma"));
     private readonly Lazy<Archive?> _general = new(() => Archive.Open("high_quality.2l.bma"));

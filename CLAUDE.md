@@ -296,7 +296,11 @@ reference/vba/                     original macros = the spec (read-only)
 - The misc hardware types are two ribbon groups, **Circlips** and **Seals** (owner; `MiscType.Group`), then Pins.
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
-  Dassault's artwork: never copy them into the repo or the program.
+  Dassault's artwork: never copy them into the repo or a public build.
+  (2026-12-17, owner: a PC without SOLIDWORKS showed none) **In-house builds carry them**: `installer\save-art.ps1`
+  saves every look's logos, icons and menu colours from the installs to `data\art\` (gitignored), the app embeds
+  them and serves them first (`App/BakedArt`). `-Public` leaves them out and checks. Re-run it for a new icon
+  or CAD release.
 - **Part-type pictures are our own** (2026-12-17, owner: too many buttons shared one icon): no CAD install or
   free set tells the types apart. `web/src/PartIcon.tsx`, one small SVG per fastener and misc type, bearing
   type and closure, and weldment region, asked for as `part:<id>`, the same in every look (accent colour per

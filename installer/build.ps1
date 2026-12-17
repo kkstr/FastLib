@@ -1,6 +1,7 @@
 # Builds publish\FastenerStudio-Setup-<version>.msi: the app with the .NET runtimes inside, so the PC it is
 # installed on needs nothing else (SOLIDWORKS or Inventor aside, to build parts).
-# A build made where data\skf-catalogue.csv exists holds SKF's figures: keep such a setup in-house.
+# A build made where data\ holds SKF's figures or the CAD systems' artwork (save-art.ps1) carries them: keep
+# such a setup in-house.
 # -Public leaves them out, and the debug data with this computer's folder paths, and builds into publish\public\
 # instead: that one can be handed out.
 param([switch]$Public)
@@ -21,16 +22,20 @@ dotnet publish (Join-Path $root 'src\FastenerStudio.App') -c Release -r win-x64 
     -p:PublishSingleFile=false -p:SatelliteResourceLanguages=en -p:PublicBuild=$($Public.IsPresent) @symbols -o $app
 if ($LASTEXITCODE -ne 0) { throw 'Publishing the app failed.' }
 
-# An embedded file sits in the assembly byte for byte, so look for a line from the middle of the catalogue
+# An embedded file sits in the assembly byte for byte: look for a line from the middle of the catalogue, and
+# for one of the logos
+$bytes = [Text.Encoding]::GetEncoding(28591)
+$dll = $bytes.GetString([IO.File]::ReadAllBytes((Join-Path $app 'FastenerStudio.dll')))
 $holdsCatalogue = $false
 $catalogue = Join-Path $root 'data\skf-catalogue.csv'
 if (Test-Path $catalogue) {
-    $bytes = [Text.Encoding]::GetEncoding(28591)
     $lines = $bytes.GetString([IO.File]::ReadAllBytes($catalogue)) -split "`r?`n"
-    $dll = $bytes.GetString([IO.File]::ReadAllBytes((Join-Path $app 'FastenerStudio.dll')))
     $holdsCatalogue = $dll.Contains($lines[[int]($lines.Count / 2)])
 }
-if ($Public -and $holdsCatalogue) { throw 'The catalogue is in a public build: do not hand it out.' }
+$holdsArt = $false
+$logo = Join-Path $root 'data\art\logos\solidworks.png'
+if (Test-Path $logo) { $holdsArt = $dll.Contains($bytes.GetString([IO.File]::ReadAllBytes($logo))) }
+if ($Public -and ($holdsCatalogue -or $holdsArt)) { throw 'The catalogue or CAD artwork is in a public build: do not hand it out.' }
 if ($Public) {
     foreach ($file in Get-ChildItem (Join-Path $app 'FastenerStudio*.dll')) {
         # MPDB starts embedded debug data
@@ -63,4 +68,6 @@ dotnet build (Join-Path $PSScriptRoot 'FastenerStudio.wixproj') -c Release -p:Pr
 if ($LASTEXITCODE -ne 0) { throw 'Building the installer failed.' }
 
 "Installer: " + (Join-Path $out "FastenerStudio-Setup-$version.msi")
-"SKF catalogue inside: " + $(if ($holdsCatalogue) { 'yes, keep this setup in-house' } else { 'no' })
+"SKF catalogue inside: " + $(if ($holdsCatalogue) { 'yes' } else { 'no' })
+"CAD artwork inside: " + $(if ($holdsArt) { 'yes' } else { 'no' })
+if ($holdsCatalogue -or $holdsArt) { 'Keep this setup in-house.' }
