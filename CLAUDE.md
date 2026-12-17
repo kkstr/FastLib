@@ -335,7 +335,7 @@ reference/vba/                     original macros = the spec (read-only)
     All have a bore below the outside diameter; chapter 1 figures spot-checked against skf.com.
   - The catalogue list is where SKF's bearings open; the macro's envelope builder is the "Simplified" button.
   - **One Bearings tab** (2026-12-17, owner's request; `BearingsPage`): SKF and NSK are tabs at the start of its
-    ribbon, each with **Catalogue** and **Simplified**, laid out alike (`web/src/bearingLists.ts`). NSK's list is
+    ribbon, each with **Catalogue** and **Simplified**, laid out alike (`web/src/bearingLists.ts`). Which of the two is showing stays when the supplier changes (owner: SKF then looked to have no Seals group). NSK's list is
     the standard ISO sizes under its designations (`Core/Bearings/StandardList`): no ratings, speeds or masses,
     no Scan, and never fill them in from memory. A bearing picked from either list is built with rings.
   - "Clear filters" is in the Filter box, not on the ribbon (owner).

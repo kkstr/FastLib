@@ -20,14 +20,15 @@ export function BearingsPage(props: {
   batch: Batch
 }) {
   const [supplier, setSupplier] = useState<SupplierId>('skf')
-  const [views, setViews] = useState<Record<SupplierId, View>>({ skf: 'catalogue', nsk: 'catalogue' })
+  // One choice for both suppliers: changing supplier stays on the catalogue, or on the simplified bearings
+  const [view, setView] = useState<View>('catalogue')
   // A page is loaded when first opened and then kept, so switching doesn't lose what was chosen.
   const [opened, setOpened] = useState<string[]>(['skf catalogue'])
 
-  const show = (next: SupplierId, view: View) => {
+  const show = (next: SupplierId, as: View) => {
     setSupplier(next)
-    setViews((v) => ({ ...v, [next]: view }))
-    setOpened((pages) => (pages.includes(`${next} ${view}`) ? pages : [...pages, `${next} ${view}`]))
+    setView(as)
+    setOpened((pages) => (pages.includes(`${next} ${as}`) ? pages : [...pages, `${next} ${as}`]))
   }
 
   const ribbonStart = (
@@ -35,7 +36,7 @@ export function BearingsPage(props: {
       <div className="rb-group rb-suppliers" role="group" aria-label="Supplier">
         <div className="rb-row">
           {LISTS.map((l) => (
-            <button key={l.supplier} type="button" className="rb-supplier" aria-pressed={l.supplier === supplier} onClick={() => show(l.supplier, views[l.supplier])}>
+            <button key={l.supplier} type="button" className="rb-supplier" aria-pressed={l.supplier === supplier} onClick={() => show(l.supplier, view)}>
               {l.name}
             </button>
           ))}
@@ -43,8 +44,8 @@ export function BearingsPage(props: {
         <span className="rb-caption" aria-hidden="true">Supplier</span>
       </div>
       <RibbonGroup label={supplier.toUpperCase()}>
-        <RibbonButton icon="part:catalogue" label="Catalogue" title={`Search ${supplier.toUpperCase()}’s bearings`} pressed={views[supplier] === 'catalogue'} onClick={() => show(supplier, 'catalogue')} />
-        <RibbonButton icon="part:deep-groove" label="Simplified" title="Build a simplified bearing" pressed={views[supplier] === 'simplified'} onClick={() => show(supplier, 'simplified')} />
+        <RibbonButton icon="part:catalogue" label="Catalogue" title={`Search ${supplier.toUpperCase()}’s bearings`} pressed={view === 'catalogue'} onClick={() => show(supplier, 'catalogue')} />
+        <RibbonButton icon="part:deep-groove" label="Simplified" title="Build a simplified bearing" pressed={view === 'simplified'} onClick={() => show(supplier, 'simplified')} />
       </RibbonGroup>
     </>
   )
@@ -53,12 +54,12 @@ export function BearingsPage(props: {
     <>
       {LISTS.flatMap((list) =>
         (['catalogue', 'simplified'] as const)
-          .filter((view) => opened.includes(`${list.supplier} ${view}`))
-          .map((view) => {
-            const shown = supplier === list.supplier && views[supplier] === view
+          .filter((as) => opened.includes(`${list.supplier} ${as}`))
+          .map((as) => {
+            const shown = supplier === list.supplier && view === as
             return (
-              <div key={`${list.supplier} ${view}`} className="page" hidden={!shown}>
-                {view === 'catalogue' ? (
+              <div key={`${list.supplier} ${as}`} className="page" hidden={!shown}>
+                {as === 'catalogue' ? (
                   <CataloguePanel list={list} active={props.active && shown} connected={props.connected} busy={props.busy} setBusy={props.setBusy} ribbonStart={ribbonStart} />
                 ) : (
                   <BearingPanel {...props} supplier={list.supplier} active={props.active && shown} ribbonStart={ribbonStart} />
