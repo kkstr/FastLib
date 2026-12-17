@@ -59,7 +59,7 @@ internal static class CatalogueApi
         {
             if (store.Index() is not { } catalogue)
             {
-                return Results.Problem(title: "No catalogue", detail: "Read your SKF catalogue PDF first.",
+                return Results.Problem(title: "No catalogue", detail: "This copy was built without the SKF catalogue.",
                     statusCode: StatusCodes.Status400BadRequest);
             }
 

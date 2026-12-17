@@ -7,7 +7,6 @@ namespace FastenerStudio.Core.Drawing;
 /// <summary>Circlips, O-rings and shaft seals on the A3 sheet.</summary>
 public static class MiscDrawingSheet
 {
-    private const double TableX = 326;
 
     public static DrawingSheet Build(MiscEvaluation evaluation)
     {
@@ -60,7 +59,7 @@ public static class MiscDrawingSheet
             view.Horizontal(0, box.MinY - midY, s, box.MinY - midY, 10, "s " + F(s));
         });
 
-        var sheet = SheetLayout.Compose(Title(e, shape.Volume()), [front, side], areaWidth: TableX - 16);
+        var sheet = SheetLayout.Compose(Title(e, shape.Volume()), [front, side], areaWidth: SheetLayout.AreaBesideTables);
         return WithTable(sheet, "RING", e.Dimensions, "GROOVE", e.Groove);
     }
 
@@ -135,26 +134,8 @@ public static class MiscDrawingSheet
     private static DrawingSheet WithTable(DrawingSheet sheet, string heading, IReadOnlyList<Fasteners.DimensionValue> rows,
         string secondHeading, IReadOnlyList<Fasteners.DimensionValue> secondRows)
     {
-        const double row = 6.5;
-        const double width = 80;
-        var table = new SheetBuilder();
-        var y = 14.0;
-        foreach (var (title, values) in new[] { (heading, rows), (secondHeading, secondRows) })
-        {
-            table.Rectangle(LineStyle.Frame, TableX, y, width, (values.Count + 1) * row);
-            table.Text(TableX + 2, y + 4.6, title, 3.2, "start", bold: true);
-            table.Text(TableX + width - 2, y + 4.6, "mm", 3.2, "end", bold: true);
-            for (var i = 0; i < values.Count; i++)
-            {
-                var top = y + ((i + 1) * row);
-                table.Line(LineStyle.Dimension, TableX, top, TableX + width, top);
-                table.Fit(TableX + 2, top + 4.6, values[i].Label, 3.4, width - 20);
-                table.Text(TableX + width - 2, top + 4.6, values[i].Value.ToString("0.###", CultureInfo.InvariantCulture), 3.4, "end");
-            }
-
-            y += ((values.Count + 1) * row) + 6;
-        }
-
-        return sheet with { Paths = [.. sheet.Paths, .. table.Paths], Texts = [.. sheet.Texts, .. table.Texts] };
+        static SheetTable Table(string title, IReadOnlyList<Fasteners.DimensionValue> values) =>
+            new(title, "mm", [.. values.Select(v => (v.Label, v.Value.ToString("0.###", CultureInfo.InvariantCulture)))]);
+        return SheetLayout.WithTables(sheet, [Table(heading, rows), Table(secondHeading, secondRows)]);
     }
 }

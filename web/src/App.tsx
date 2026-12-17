@@ -1,30 +1,31 @@
-import { useEffect, useLayoutEffect, useMemo, useState, type FormEvent } from 'react'
-import { api, setApiCad, type BuildResult, type CadSystem } from './api'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { api, setApiCad, type CadSystem } from './api'
 import { useBackend } from './backend'
 import { BearingPanel } from './BearingPanel'
 import { useBatch } from './batch'
-import { CadContext, LOOKS, SOLIDWORKS, useCad, type Look } from './cad'
+import { CadContext, LOOKS, SOLIDWORKS, type Look } from './cad'
 import { CadMenu } from './CadMenu'
 import type { Busy } from './busy'
-import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
 import { LookMenu } from './LookMenu'
-import { useForCad } from './forCad'
-import { MiscPanel } from './MiscPanel'
+import { useCopyReport } from './copyReport'
+import { DiagnosticsDialog, FoldersDialog } from './Manage'
+import { MiscHardwarePage } from './MiscHardwarePage'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
 import { SkfPage } from './SkfPage'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
+const HELP = 'https://github.com/kkstr/FastenerStudio#readme'
+
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Tab = 'bolts' | 'nuts' | 'pins' | 'misc' | 'profiles' | 'skf' | 'nsk'
+type Tab = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'skf' | 'nsk'
 
 // The tab strip over the CommandManager
 const TABS: { id: Tab; label: string }[] = [
   { id: 'bolts', label: 'Bolts & Screws' },
   { id: 'nuts', label: 'Nuts & Washers' },
-  { id: 'pins', label: 'Pins' },
   { id: 'misc', label: 'Misc Hardware' },
   { id: 'profiles', label: 'Weldments' },
   { id: 'skf', label: 'SKF Bearings' },
@@ -35,7 +36,6 @@ const TABS: { id: Tab; label: string }[] = [
 const FASTENER_TABS = [
   { id: 'bolts', groups: ['Hex head', 'Socket head', 'Set screws'], startType: 'iso4017', startSize: 'M10' },
   { id: 'nuts', groups: ['Nuts', 'Washers'], startType: 'iso4032', startSize: 'M10' },
-  { id: 'pins', groups: ['Pins'], startType: 'iso2338', startSize: '6' },
 ] as const
 
 export default function App() {
@@ -44,7 +44,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(() => TABS.find((t) => location.hash === `#${t.id}`)?.id ?? 'bolts')
   // A tab is loaded when first opened and then kept, so switching doesn't lose what was chosen.
   const [opened, setOpened] = useState<Tab[]>([tab])
-  const [diagnostics, setDiagnostics] = useState(false)
+  const [dialog, setDialog] = useState<'folders' | 'diagnostics' | null>(null)
   const [systems, setSystems] = useState<CadSystem[]>([])
   // What the page is dressed as, remembered between runs (null until it is read). It says nothing about
   // which CAD system builds: that is the backend's.
@@ -55,6 +55,7 @@ export default function App() {
   // Requests name the CAD system: set before any panel's effects ask the program something.
   useLayoutEffect(() => setApiCad(cad.id), [cad.id])
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const { copy, copied } = useCopyReport(systems, backend, look ?? 'solidworks')
 
   const show = (next: Tab) => {
     setTab(next)
@@ -93,6 +94,9 @@ export default function App() {
   const connected = status?.isConnected ?? false
   const panel = { connected, busy, setBusy, batch }
 
+  const toggle = (which: 'folders' | 'diagnostics') => setDialog((d) => (d === which ? null : which))
+  const close = () => setDialog(null)
+
   if (look === null) return null // a moment, rather than showing one look and then another
 
   return (
@@ -125,7 +129,11 @@ export default function App() {
             <RibbonGroup label="Manage">
               <RibbonButton icon="STANDARD_REBUILD" title={connected ? status?.message : undefined} label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : `Connect ${cad.name}`} disabled={busy !== null || connected} onClick={() => void connect()} />
               <RibbonStack commands={[
-                { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) },
+                { key: 'folders', icon: 'STANDARD_OPTIONS', label: 'Save Folders', title: 'Where each kind of file is saved', pressed: dialog === 'folders', onClick: () => toggle('folders') },
+                { key: 'data', icon: 'STANDARD_OPEN', label: 'Data Folder', title: 'Open the folder with the program’s settings', onClick: () => void api.openFolder('data').catch((e: unknown) => window.alert(message(e))) },
+                { key: 'help', icon: 'STANDARD_HELP', label: 'Help', title: 'Read about the program (opens GitHub)', onClick: () => window.open(HELP, '_blank', 'noopener,noreferrer') },
+                { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', title: 'What the program finds here, this session’s builds, and a test part', pressed: dialog === 'diagnostics', onClick: () => toggle('diagnostics') },
+                { key: 'report', icon: 'STANDARD_COPY', label: copied ? 'Copied' : 'Copy Report', title: 'Copy the diagnostics as text, to paste into a message', onClick: copy },
               ]} />
             </RibbonGroup>
           </div>
@@ -143,7 +151,7 @@ export default function App() {
             )}
             {opened.includes('misc') && (
               <div className="page" hidden={tab !== 'misc'}>
-                <MiscPanel active={tab === 'misc'} {...panel} />
+                <MiscHardwarePage active={tab === 'misc'} {...panel} />
               </div>
             )}
             {opened.includes('profiles') && (
@@ -162,7 +170,10 @@ export default function App() {
               </div>
             )}
           </RibbonSlot>
-          {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}
+          {dialog === 'folders' && <FoldersDialog close={close} />}
+          {dialog === 'diagnostics' && (
+            <DiagnosticsDialog close={close} systems={systems} backend={backend} look={look} connected={connected} busy={busy} setBusy={setBusy} copy={copy} copied={copied} />
+          )}
         </main>
 
         <footer className="status-bar">
@@ -178,68 +189,5 @@ export default function App() {
         </footer>
       </div>
     </CadContext>
-  )
-}
-
-function TestCylinder(props: {
-  connected: boolean
-  busy: Busy
-  setBusy: (b: Busy) => void
-}) {
-  const cad = useCad()
-  const [diameter, setDiameter] = useState('20')
-  const [length, setLength] = useState('50')
-  const [result, setResult] = useForCad<BuildResult>()
-  const [error, setError] = useState<string | null>(null)
-
-  const build = async (e: FormEvent) => {
-    e.preventDefault()
-    props.setBusy('build')
-    setResult(null)
-    setError(null)
-    try {
-      setResult(await api.testCylinder(Number(diameter), Number(length)))
-    } catch (err) {
-      setError(message(err))
-    } finally {
-      props.setBusy(null)
-    }
-  }
-
-  const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
-
-  return (
-    <section className="dialog" aria-labelledby="test-heading">
-      <h2 id="test-heading">Test part: cylinder</h2>
-      <p className="hint">Builds a new, unsaved part along +Z from the origin. Nothing is saved.</p>
-      <form onSubmit={(e) => void build(e)}>
-        <label className="field">
-          Diameter (mm)
-          <input type="number" step="any" value={diameter} onChange={(e) => setDiameter(e.target.value)} required />
-        </label>
-        <label className="field">
-          Length (mm)
-          <input type="number" step="any" value={length} onChange={(e) => setLength(e.target.value)} required />
-        </label>
-        <button type="submit" className="primary" disabled={!props.connected || props.busy !== null}>
-          {props.busy === 'build' ? 'Building…' : `Build in ${cad.name}`}
-        </button>
-      </form>
-
-      {error && <p className="status bad" role="alert">{error}</p>}
-
-      {result && (
-        <div className="result">
-          <p className={`status ${allPass ? 'ok' : 'bad'}`}>
-            Built <strong>{result.document}</strong>:{' '}
-            {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
-          </p>
-          {result.warnings.map((w) => (
-            <p key={w} className="status idle">{w}</p>
-          ))}
-          <CheckTable checks={result.checks} />
-        </div>
-      )}
-    </section>
   )
 }

@@ -1,3 +1,4 @@
+import { note } from './activity'
 // Thin client for the local FastenerStudio server. All values come from the server (core);
 // nothing about standards is duplicated here.
 
@@ -181,6 +182,8 @@ export type BearingRequest = {
   boreCode: number
   closure: string
   material?: string
+  /** Rings, balls or rollers, cage and seals in place of the plain envelope. */
+  detailed?: boolean
 }
 
 export type BearingEvaluation = {
@@ -201,7 +204,7 @@ export type BearingEvaluation = {
 
 export type BearingBuildResult = BuildResult & { fileName: string; featureTree: string[] }
 
-export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string }
+export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string; detailed?: boolean }
 
 export type MiscType = {
   id: string
@@ -246,6 +249,14 @@ export const setApiCad = (id: string) => {
   cad = id
 }
 
+/** A build's answer goes into the session's log. */
+function record(answer: unknown) {
+  const built = answer as Partial<BuildResult> | null
+  if (!built?.document || !built.checks) return
+  const passed = built.checks.length > 0 && built.checks.every((c) => c.pass)
+  note([`Built ${built.document}: geometry ${passed ? 'matches' : 'check FAILED'}.`, ...(built.warnings ?? [])].join(' '), passed)
+}
+
 async function call<T>(path: string, init?: RequestInit, system = cad): Promise<T> {
   let response: Response
   try {
@@ -253,11 +264,17 @@ async function call<T>(path: string, init?: RequestInit, system = cad): Promise<
   } catch {
     throw new ApiError('The FastenerStudio program is not running. Start it and reload this page.')
   }
-  if (response.ok) return (await response.json()) as T
+  if (response.ok) {
+    const answer = (await response.json()) as T
+    record(answer)
+    return answer
+  }
 
   const problem = (await response.json().catch(() => ({}))) as Problem
   const details = problem.errors ? Object.values(problem.errors).flat().join(' ') : problem.detail
-  throw new ApiError([problem.title, details].filter(Boolean).join(': ') || `HTTP ${response.status}`)
+  const failed = [problem.title, details].filter(Boolean).join(': ') || `HTTP ${response.status}`
+  note(failed, false)
+  throw new ApiError(failed)
 }
 
 const post = (body?: unknown): RequestInit => ({
@@ -350,6 +367,9 @@ export const api = {
   checkFastener: (request: FastenerRequest) => call<Checked<Evaluation>>('/api/fasteners/check', post(request)),
   buildFastener: (request: FastenerRequest) => call<FastenerBuildResult>('/api/fasteners/build', post(request)),
   settings: () => call<UserSettings>('/api/settings'),
+  manage: () => call<ManageInfo>('/api/manage'),
+  saveFolders: (folders: Partial<UserSettings>) => call<UserSettings>('/api/settings/folders', post(folders)),
+  openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
   saveLook: (look: string) => call<{ look: string }>('/api/settings/look', post({ look })),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
   batchStart: (batch: BatchRequest, folder: string, replaceExisting: boolean) =>
@@ -376,8 +396,6 @@ export const api = {
   bearingPage: (supplier: SupplierId) => call<BearingPage>(`/api/bearings/${supplier}`),
 
   skfCatalogue: () => call<CatalogueState>('/api/skf/catalogue'),
-  readCatalogue: (pdf: Blob) =>
-    call<CatalogueState>('/api/skf/catalogue', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: pdf }),
   searchCatalogue: (query: CatalogueQuery) => call<CatalogueMatches>('/api/skf/search', post(query)),
   catalogueBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}`),
   scanAssembly: () => call<IdentifiedBearings>('/api/skf/scan', post()),
@@ -391,4 +409,14 @@ export const api = {
     call<BatchPlan>('/api/bearings/batch/plan', post({ batch, folder })),
   bearingBatchStart: (batch: BearingBatchRequest, folder: string, replaceExisting: boolean) =>
     call<{ progress: BatchProgress | null }>('/api/bearings/batch/start', post({ batch, folder, replaceExisting })),
+}
+
+export type FolderKind = 'data' | 'parts' | 'batch' | 'profiles' | 'bearings'
+export type ManageInfo = {
+  version: string | null
+  runtime: string
+  windows: string
+  settingsFolder: string
+  catalogue: { count: number; imported: string | null }
+  installs: { name: string; icons: boolean; colours: boolean }[]
 }

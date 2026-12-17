@@ -67,7 +67,7 @@ const printed = (value: string) => value.replace(/(\d),(\d)/g, '$1.$2')
 
 const show = (value: number | null) => (value === null ? '—' : value.toLocaleString('en-AU', { maximumFractionDigits: 5 }))
 
-/** Search of the SKF catalogue read from the owner's PDF, and building what is found. */
+/** Search of the SKF catalogue the program holds, and building what is found. */
 export function CataloguePanel(props: {
   active: boolean
   connected: boolean
@@ -77,7 +77,6 @@ export function CataloguePanel(props: {
 }) {
   const { active, ribbonStart } = props
   const [catalogue, setCatalogue] = useState<CatalogueState | null>(null)
-  const [reading, setReading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>(EMPTY)
   const [order, setOrder] = useState<{ sort: CatalogueSort; descending: boolean }>({ sort: 'bore', descending: false })
@@ -96,7 +95,6 @@ export function CataloguePanel(props: {
   const [result, setResult] = useForCad<BearingBuildResult>()
   const [buildError, setBuildError] = useForCad<string>()
   const chosenRef = useRef('')
-  const file = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     api.skfCatalogue().then(setCatalogue, (e: unknown) => setError(message(e)))
@@ -142,22 +140,6 @@ export function CataloguePanel(props: {
   const update = (patch: Partial<Filters>) => {
     setTake(PAGE)
     setFilters((f) => ({ ...f, ...patch }))
-  }
-
-  const read = async (pdf: File) => {
-    setReading(true)
-    setError(null)
-    try {
-      setCatalogue(await api.readCatalogue(pdf))
-      setDetail(null)
-      setModel(null)
-      setView('list')
-      setScan(null)
-    } catch (e) {
-      setError(message(e))
-    } finally {
-      setReading(false)
-    }
   }
 
   const select = (item: CatalogueItem) => {
@@ -233,30 +215,7 @@ export function CataloguePanel(props: {
 
   const panel = (
     <>
-      <Group title="SKF catalogue">
-        <p className="hint">
-          {reading
-            ? 'Reading the catalogue… this takes about half a minute.'
-            : loaded
-              ? `${catalogue.count.toLocaleString('en-AU')} bearings, ${imported ? `read from your PDF on ${new Date(imported).toLocaleDateString('en-AU')}` : 'built into this copy'}.`
-              : 'Choose SKF’s “Rolling bearings” catalogue (PDF). Its figures are kept on this computer only.'}
-        </p>
-        <button type="button" disabled={reading} onClick={() => file.current?.click()}>
-          {reading ? 'Reading…' : loaded ? 'Read another PDF' : 'Read the catalogue PDF…'}
-        </button>
-        <input
-          ref={file}
-          type="file"
-          accept="application/pdf,.pdf"
-          hidden
-          onChange={(e) => {
-            const chosen = e.target.files?.[0]
-            e.target.value = ''
-            if (chosen) void read(chosen)
-          }}
-        />
-        {error && <p className="status bad" role="alert">{error}</p>}
-      </Group>
+      {error && <p className="status bad" role="alert">{error}</p>}
 
       {loaded && (
         <Group title="Filter">
@@ -373,7 +332,6 @@ export function CataloguePanel(props: {
       <Ribbon active={active}>
         {ribbonStart}
         <RibbonGroup label="Catalogue">
-          <RibbonButton icon="STANDARD_OPEN" label="Read PDF" title="Read your SKF catalogue PDF" disabled={reading} onClick={() => file.current?.click()} />
           <RibbonButton
             icon="STANDARD_UNDO"
             label="Clear"
@@ -413,10 +371,16 @@ export function CataloguePanel(props: {
         {view === 'scan' && scan ? (
           <ScanResults scan={scan} chosen={detail?.bearing} select={select} listSize={listSize} />
         ) : !loaded ? (
-          <p className="sheet-empty">{catalogue === null ? 'Loading…' : 'No catalogue read yet.'}</p>
+          <p className="sheet-empty">{catalogue === null ? 'Loading…' : 'This copy was built without the catalogue (data/skf-catalogue.csv).'}</p>
         ) : (
           <>
-            <table>
+            {matches && (
+              <p className="results-total" role="status">
+                <strong>{matches.total.toLocaleString('en-AU')}</strong> {matches.total === 1 ? 'bearing' : 'bearings'}
+                {matches.total < catalogue.count ? ` match the filter, of ${catalogue.count.toLocaleString('en-AU')}` : ' in the catalogue'}
+              </p>
+            )}
+            <table className="bearings">
               <thead>
                 <tr>
                   {COLUMNS.map((c) => (

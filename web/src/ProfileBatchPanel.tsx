@@ -3,6 +3,7 @@ import { api, type BatchPlan, type ProfileBatchRequest, type ProfileType } from 
 import type { Batch } from './batch'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
+import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -18,19 +19,12 @@ export function ProfileBatchPanel(props: {
   const { type, grade, busy } = props
   const { progress, setProgress, running } = props.batch
   const [open, setOpen] = useState(false)
-  const [folder, setFolder] = useState('')
+  const [folder, setFolder] = useRememberedFolder('profileFolder')
   const [scope, setScope] = useState<ProfileBatchRequest['scope']>('Type')
   const [replace, setReplace] = useState(false)
   const [test, setTest] = useState(false)
   const [plan, setPlan] = useState<BatchPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    api.settings().then(
-      (s) => setFolder((f) => f || s.profileFolder || ''),
-      () => {},
-    )
-  }, [])
 
   // What the batch would do, kept up to date while the panel is open
   useEffect(() => {

@@ -74,6 +74,7 @@ body,
   padding: 0.25rem 0.5rem;
   background: var(--title-bg);
   color: var(--title-text);
+  border: 1px solid var(--line); /* sets it apart from what is below, as SOLIDWORKS' own does */
   font-size: 12px;
 }
 .title-bar > .icon {
@@ -743,6 +744,44 @@ progress {
   margin: 0 0 0.25rem;
   font-size: 1rem;
 }
+.dialog h3 {
+  margin: 0.9rem 0 0.25rem;
+  font-size: 0.85rem;
+}
+.dialog-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+}
+.dialog-head button {
+  padding: 0 0.4rem;
+  line-height: 1.2;
+}
+.dialog td small {
+  display: block;
+  color: var(--muted);
+}
+.dialog th {
+  white-space: nowrap;
+  padding-right: 0.75rem;
+}
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.folder-row .field {
+  flex: 1;
+}
+.activity {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.activity .bad {
+  color: var(--bad);
+}
 
 .status-bar {
   display: flex;
@@ -818,6 +857,34 @@ progress {
   background: var(--chrome);
   color: var(--ribbon-text);
   white-space: nowrap;
+}
+/* how many the filter leaves, always in sight above the column bar */
+.results-total {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 2rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  line-height: 2rem;
+  background: var(--chrome);
+  color: var(--ribbon-text);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.results-total strong {
+  font-size: 1.15rem;
+}
+/* columns keep their widths whatever the filter leaves in them */
+.results .bearings {
+  table-layout: fixed;
+}
+.results .bearings th:first-child {
+  width: 28%;
+}
+.results .bearings thead th {
+  top: 2rem;
 }
 .results button {
   padding: 0;

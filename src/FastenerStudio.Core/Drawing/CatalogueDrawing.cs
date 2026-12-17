@@ -9,8 +9,6 @@ namespace FastenerStudio.Core.Drawing;
 /// catalogue says about it.</summary>
 public static partial class CatalogueDrawingSheet
 {
-    private const int LongestNote = 80; // characters that fit a column of notes at full size
-
     private static readonly (string Symbol, string Words)[] Ratings = [("C", "DYNAMIC"), ("C0", "STATIC")];
     private static readonly string[] SpeedKinds = ["Reference", "Limiting"];
 
@@ -18,6 +16,17 @@ public static partial class CatalogueDrawingSheet
     {
         ArgumentNullException.ThrowIfNull(detail);
         ArgumentNullException.ThrowIfNull(model);
+        var bearing = detail.Bearing;
+        var title = new TitleBlock(
+            model.Recipe.Properties["Description"] + (model.Envelope ? " (SIMPLIFIED)" : ""),
+            model.Recipe.FileStem!, model.Recipe.Material!, TitleData.NotApplicable, TitleData.NotApplicable,
+            TitleData.Weight(bearing.Mass, model.Recipe.Expected!.VolumeMm3 ?? 0, model.Recipe.Material!));
+        return Views(detail, model, title, Tables(detail, model));
+    }
+
+    /// <summary>The two views of a modelled bearing under the title given, beside any tables.</summary>
+    internal static DrawingSheet Views(CatalogueDetail detail, CatalogueModel model, TitleBlock title, List<SheetTable>? tables)
+    {
         var bearing = detail.Bearing;
         var bodies = model.Recipe.Operations.OfType<RevolveProfile>().ToList();
         var patterns = model.Recipe.Operations.OfType<PatternedRevolve>().ToList();
@@ -108,11 +117,9 @@ public static partial class CatalogueDrawingSheet
             view.CentreMarks(reach);
         });
 
-        var title = new TitleBlock(
-            model.Recipe.Properties["Description"] + (model.Envelope ? " (SIMPLIFIED)" : ""),
-            model.Recipe.FileStem!, model.Recipe.Material!, TitleData.NotApplicable, TitleData.NotApplicable,
-            TitleData.Weight(bearing.Mass, model.Recipe.Expected!.VolumeMm3 ?? 0, model.Recipe.Material!));
-        return SheetLayout.Compose(title, [end, section], notes: Notes(detail, model));
+        return tables is null
+            ? SheetLayout.Compose(title, [end, section])
+            : SheetLayout.WithTables(SheetLayout.Compose(title, [end, section], SheetLayout.AreaBesideTables), tables);
     }
 
     /// <summary>A ball or roller cut along its own axis, in the plane of the section.</summary>
@@ -193,87 +200,102 @@ public static partial class CatalogueDrawingSheet
     }
 
     /// <summary>What the catalogue's table line says about the bearing, and what of the model is not from it.</summary>
-    private static List<string> Notes(CatalogueDetail detail, CatalogueModel model)
+    private static List<SheetTable> Tables(CatalogueDetail detail, CatalogueModel model)
     {
         var bearing = detail.Bearing;
         var given = detail.Figures
             .Where(f => f.Value.Trim() is not ("" or "–" or "-"))
             .Select(f => f with { Value = Decimal().Replace(f.Value.Trim(), ".") })
+            .DistinctBy(f => (f.Symbol, f.Unit, f.Label))
             .ToList();
         CatalogueFigure? Of(string symbol, params string[] units) => given.FirstOrDefault(f => f.Symbol == symbol && units.Contains(f.Unit));
         CatalogueFigure? Speed(string kind) => given.FirstOrDefault(f => f.Unit == "r/min" && f.Label.Contains(kind, StringComparison.OrdinalIgnoreCase));
-        var notes = new List<string>
+        static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+        var tables = new List<SheetTable>();
+        void Add(string heading, string unit, IEnumerable<(string, string)> rows)
         {
-            detail.Title.ToUpperInvariant(),
-            string.Create(CultureInfo.InvariantCulture, $"SKF CATALOGUE PDF PAGE {detail.Page}. DIMENSIONS IN mm."),
-        };
-
-        // As many "name value" pairs to a line as fit
-        void List(string heading, IEnumerable<string> entries)
-        {
-            var line = "";
-            foreach (var entry in entries)
+            var list = rows.ToList();
+            if (list.Count > 0)
             {
-                if (line.Length > 0 && heading.Length + line.Length + entry.Length + 3 > LongestNote)
-                {
-                    notes.Add($"{heading}: {line}");
-                    line = "";
-                }
-
-                line += (line.Length > 0 ? ", " : "") + entry;
-            }
-
-            if (line.Length > 0)
-            {
-                notes.Add($"{heading}: {line}");
+                tables.Add(new SheetTable(heading, unit, list));
             }
         }
 
-        List<string> Listed(Func<CatalogueFigure, bool> wanted) =>
-            [.. given.Where(wanted).Select(f => $"{f.Symbol} {f.Value}").Distinct()];
-
-        List("LOAD RATINGS", Ratings
-            .Select(x => Of(x.Symbol, "kN") is { } f ? $"{f.Symbol} {f.Value} kN {x.Words}" : null).OfType<string>());
-        // With the mass on the same line: the notes are held to two short columns
-        var mass = given.FirstOrDefault(f => f.Unit is "kg" or "g");
-        List("FATIGUE LOAD LIMIT", Of("Pu", "kN") is { } pu
-            ? [$"Pu {pu.Value} kN" + (mass is null ? "" : $". CATALOGUE MASS: {mass.Value} {mass.Unit}")]
-            : mass is null ? [] : [$"- . CATALOGUE MASS: {mass.Value} {mass.Unit}"]);
-        List("SPEEDS", SpeedKinds
-            .Select(kind => Speed(kind) is { } f ? $"{kind.ToUpperInvariant()} {f.Value} r/min" : null).OfType<string>());
-        var sealing = bearing.Closure switch
+        List<(string, string)> about =
+        [
+            (detail.Title, ""),
+            ("Catalogue PDF page", detail.Page.ToString(CultureInfo.InvariantCulture)),
+            ("Seals / shields", bearing.Closure switch
+            {
+                "seals" => "Seals both sides",
+                "shields" => "Shields both sides",
+                "one-side" => "One side",
+                _ => "None",
+            }),
+        ];
+        if (bearing.Groove)
         {
-            "seals" => "SEALS BOTH SIDES",
-            "shields" => "SHIELDS BOTH SIDES",
-            "one-side" => "SEAL OR SHIELD ONE SIDE",
-            _ => "NONE",
-        };
-        List("SEALS / SHIELDS", [sealing]);
-        List("OUTER RING", bearing.Groove
-            ? [bearing.Designation.EndsWith("NR", StringComparison.Ordinal) ? "SNAP RING GROOVE, WITH SNAP RING" : "SNAP RING GROOVE"]
-            : []);
-        List("CORNERS", Listed(f => f.Symbol.StartsWith('r') && f.Symbol.EndsWith("min", StringComparison.Ordinal)));
-        List("MOUNTING", Listed(f => f.Unit is "mm" or "mm/in." && Abutment().IsMatch(f.Symbol)));
-        List("FACTORS", Listed(f => f.Symbol is "kr" or "f0" or "e" or "Y" or "Y0" or "Y1" or "Y2" or "k1" or "k2" or "A"));
+            about.Add(("Snap ring groove", bearing.Designation.EndsWith("NR", StringComparison.Ordinal) ? "With snap ring" : "Yes"));
+        }
 
-        var made = model.Recipe.Operations.OfType<PatternedRevolve>().Any();
+        Add("SKF " + bearing.Designation, "", about);
+
+        var width = CatalogueReader.Chapter(bearing.Section) switch { 5 or 11 or 13 => "Height H", 8 => "Overall width T", _ => "Width B" };
+        List<(string, string)> sizes = [("Bore d", F(bearing.Bore!.Value)), ("Outside diameter D", F(bearing.Outside!.Value)), (width, F(bearing.Width!.Value))];
+        sizes.AddRange(given.Where(f => f.Symbol.StartsWith('r') && f.Symbol.EndsWith("min", StringComparison.Ordinal))
+            .Select(f => ($"Corner {f.Symbol}", f.Value)));
+        Add("DIMENSIONS", "mm", sizes);
+        Add("MOUNTING", "mm", given.Where(f => f.Unit is "mm" or "mm/in." && Abutment().IsMatch(f.Symbol))
+            // A column the program has no words for is headed with its symbol's letters
+            .Select(f => (Unspaced(f.Label) == Unspaced(f.Symbol) ? $"Abutment {f.Symbol}" : $"{f.Label} {f.Symbol}", f.Value)));
+
+        var ratings = new List<(string, string)>();
+        void Rating(string label, CatalogueFigure? figure)
+        {
+            if (figure is not null)
+            {
+                ratings.Add((label.Replace("{unit}", figure.Unit, StringComparison.Ordinal), figure.Value));
+            }
+        }
+
+        Rating("Dynamic load C, kN", Of("C", "kN"));
+        Rating("Static load C0, kN", Of("C0", "kN"));
+        Rating("Fatigue load limit Pu, kN", Of("Pu", "kN"));
+        foreach (var kind in SpeedKinds)
+        {
+            Rating($"{kind} speed, r/min", Speed(kind));
+        }
+
+        Rating("Catalogue mass, {unit}", given.FirstOrDefault(f => f.Unit is "kg" or "g"));
+        Add("RATINGS", "", ratings);
+
+        Add("FACTORS", "", given.Where(f => f.Symbol is "kr" or "f0" or "e" or "Y" or "Y0" or "Y1" or "Y2" or "k1" or "k2" or "A")
+            .Select(f => (f.Symbol is "kr" or "f0" ? $"{f.Label} {f.Symbol}" : $"Factor {f.Symbol}", f.Value)));
+
+        // What the model shows that the catalogue doesn't give
+        var made = new List<(string, string)>();
         if (model.Envelope)
         {
-            notes.Add("SHOWN AS ITS BOUNDARY RING ONLY.");
+            made.Add(("Shape", "Boundary ring only"));
         }
-        else if (made)
+        else if (model.Recipe.Operations.OfType<PatternedRevolve>().Any())
         {
-            notes.Add("BALLS/ROLLERS, CAGE AND RACEWAYS ARE REPRESENTATIVE, NOT SKF DIMENSIONS.");
+            made.Add(("Balls / rollers, cage", "Representative"));
+            made.Add(("Raceways", "Representative"));
         }
 
         if (model.Notes.Any(n => n.Contains("seals or shields", StringComparison.Ordinal)
             || n.Contains("plain discs", StringComparison.Ordinal)))
         {
-            notes.Add("SEAL AND SHIELD SHAPES ARE REPRESENTATIVE, NOT SKF DIMENSIONS.");
+            made.Add(("Seal and shield shapes", "Representative"));
         }
 
-        return notes;
+        Add("NOT SKF DIMENSIONS", "", made);
+        return tables;
     }
+
+    private static string Unspaced(string text) => text.Replace(" ", "", StringComparison.Ordinal);
 
     // The catalogue writes decimals with a comma
     [GeneratedRegex(@"(?<=\d),(?=\d)")]

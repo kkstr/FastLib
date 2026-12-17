@@ -4,16 +4,22 @@ namespace FastenerStudio.Core.Bearings;
 
 /// <summary>
 /// The macro's simplified envelope: one solid ring from d to D with its four corners rounded. Axis = model Y,
-/// centred on the origin. Balls, rollers and seals are not modelled yet.
+/// centred on the origin. With more detail asked for, <see cref="BearingDetail"/> builds it instead.
 /// </summary>
 public static class BearingRecipe
 {
-    public static PartRecipe Build(BearingEvaluation evaluation)
+    /// <param name="internals">Whether the CAD system can build balls and rollers (higher detail only).</param>
+    public static PartRecipe Build(BearingEvaluation evaluation, bool internals = true)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
         if (!evaluation.IsValid)
         {
             throw new ArgumentException("The bearing is not valid: " + string.Join(" ", evaluation.Problems), nameof(evaluation));
+        }
+
+        if (evaluation.Detailed)
+        {
+            return BearingDetail.Build(evaluation, internals).Model.Recipe;
         }
 
         var ri = evaluation.Bore / 2;

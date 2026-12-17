@@ -140,10 +140,11 @@ public class BearingInternalsTests
         var sheet = CatalogueDrawingSheet.Build(detail, model);
         var text = string.Join("\n", sheet.Texts.Select(t => t.Text));
 
-        Assert.Contains("NOTES", text, StringComparison.Ordinal);
-        Assert.Contains("TEST BEARINGS", text, StringComparison.Ordinal);
-        Assert.Contains("MOUNTING: da min 25.6", text, StringComparison.Ordinal);
-        Assert.Contains("SEALS / SHIELDS: SEALS BOTH SIDES", text, StringComparison.Ordinal);
-        Assert.Contains("REPRESENTATIVE, NOT SKF DIMENSIONS", text, StringComparison.Ordinal);
+        // Tables down the right: a heading with its unit, then a name and a value to a line
+        Assert.All(["SKF 999-2RS1", "DIMENSIONS", "MOUNTING", "NOT SKF DIMENSIONS"], heading => Assert.Contains(sheet.Texts, t => t.Text == heading));
+        Assert.Contains("da min", text, StringComparison.Ordinal);
+        Assert.Contains("25.6", text, StringComparison.Ordinal);
+        Assert.Contains("Seals both sides", text, StringComparison.Ordinal);
+        Assert.Contains("Representative", text, StringComparison.Ordinal);
     }
 }

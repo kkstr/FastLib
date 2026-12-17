@@ -186,6 +186,10 @@ reference/vba/                     original macros = the spec (read-only)
   - Sizes are ISO 15 / ISO 104, shared by both suppliers (a test keeps them identical to the macro).
   - Designations are per supplier (SKF 6204-2Z / -2RS1, "NU 204"; NSK 6204ZZ / DDU / VV, "NU204"); files are
     prefixed with the supplier so the two can be open together.
+  - **Higher detail** (2026-12-17, owner's request; off unless ticked): the standard sizes with rings, balls or
+    rollers, cage and seals, built by `CatalogueShape` from ISO sizes plus estimated shoulders (`BearingDetail`).
+    Named `_DETAIL` and "(REPRESENTATIVE)". Inventor gets rings and seals only. Built in core for every size;
+    not yet checked in SOLIDWORKS by the owner.
   - **No custom bearing sizes** (2026-12-17, owner: a bearing can't be made to order): never add dimension
     inputs to a bearing.
   - **No supplier figures are in the repo.** Never fill these from memory. The owner had the
@@ -208,7 +212,7 @@ reference/vba/                     original macros = the spec (read-only)
   - Rubber materials map to the nearest SOLIDWORKS library names (NBR -> "Rubber", FKM -> "VITON" ...).
 - **2D drawing instead of the 3D view** (2026-12-16, owner's request; three.js removed): the owner's
   **A3 AS 1100 template** (2026-12-17; positions in `SheetLayout`, measured off their blank sheet;
-  sign-off and revision stay empty) with
+  sign-off stays empty; both REV No. boxes read 0, owner 2026-12-17) with
   dimensions and title block for every fastener, bearing and profile, printable (or save as PDF from the
   print dialog). `Core/Drawing`: `FastenerDrawing`, `PartDrawings`, `SheetLayout`, `SheetBuilder`; the web
   `DrawingView` only draws what it is given. `Preview/RecipeMesher` and `ICadAdapter.GetMesh` are no longer
@@ -239,8 +243,8 @@ reference/vba/                     original macros = the spec (read-only)
 - **Looks are skins; the CAD system is chosen apart** (2026-12-17, owner's request). `useCad()` gives the CAD
   system that builds (`id`, name, capabilities) and `look` ('solidworks' | 'inventor' | 'nx'). Styling and
   icons follow `look` (`data-look`, `/api/icons/{name}?look=`); requests (`X-Cad`), file names, capabilities
-  and the drawing's logo follow `id`. Never tie one to the other. One exception (owner's request): on NX's
-  look the drawing shows NX's pre-Designcenter logo (`/api/cad/logo/nx-classic`), as NX builds nothing.
+  and the drawing's logo follow `id`. Never tie one to the other. (The NX look once put NX's own logo on the
+  drawing; the owner had that removed, 2026-12-17: the logo is the building system's in every look.)
   - "Build in" menu at the top right (`CadMenu`, `backend.ts`): Automatic (default) or a named system.
   - Automatic: keep the one in use while it is open; else the one that is open; with several, the one the look
     is modelled on (NX: SOLIDWORKS). Nothing changes while a build or batch runs.
@@ -259,9 +263,15 @@ reference/vba/                     original macros = the spec (read-only)
   drawing, or "Connected to ..." text in the status bar (it shows only what is wrong or awaited). Build, Reset
   and Print are ribbon commands; the drawing pans by drag, zooms by wheel and fits on double-click.
 - On the SOLIDWORKS look the tabs are **under** the ribbon, as in SOLIDWORKS (2026-12-17, owner's request).
+- The title bar has a border in every look (2026-12-17, owner: it looked empty).
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs
-  (Bolts & Screws, Nuts & Washers, Pins, Misc Hardware, Weldments, SKF, NSK); each page puts its buttons there with
+  (Bolts & Screws, Nuts & Washers, Misc Hardware, Weldments, SKF, NSK); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
+- **Pins are in Misc Hardware** (2026-12-17, owner's request): one ribbon (`MiscHardwarePage`) chooses between
+  the misc panel and the fastener panel for pins; they stay fasteners in the core.
+- **Manage group** (2026-12-17; owner: it was a bit empty): connect, save folders, data folder, help,
+  diagnostics (with the test cylinder and this session's log) and copy report. `ManageApi` opens only its own
+  named folders.
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
   Dassault's artwork: never copy them into the repo or the program.
@@ -301,8 +311,9 @@ reference/vba/                     original macros = the spec (read-only)
 - **SKF catalogue search** (2026-12-17; owner: focus on SKF, filter every style in the "Rolling bearings"
   catalogue, internals later, CAD as close to the real outside as possible, later scan an assembly and link
   to SKF). Plan: (1) import + search, (2) external geometry style by style, (3) assembly scan.
-  - **Stage 1 built 2026-12-17**, not yet checked by the owner. The owner picks their own PDF on the SKF
-    page; it is read (about 10 s) into `bearings\skf-catalogue.csv` next to the settings (`CatalogueCsv`;
+  - **Stage 1 built 2026-12-17**, not yet checked by the owner. (**The PDF button was removed** the same day,
+    owner: it wouldn't work for other catalogues. The data is built in; `POST /api/skf/catalogue` and the reader
+    remain, unused, to remake the CSV for a new edition.) The owner's PDF was read (about 10 s) into `bearings\skf-catalogue.csv` next to the settings (`CatalogueCsv`;
     an older `.json` is converted). **Catalogue figures are never in the repo** (public); tests use made-up pages.
   - **Built-in copy** (2026-12-17, owner: rather than carry the 21 MB PDF): a build embeds `data/skf-catalogue.csv`
     if this computer has it (gitignored; copy it from the settings folder after reading a new PDF). What was last
@@ -314,6 +325,7 @@ reference/vba/                     original macros = the spec (read-only)
   - 8 276 bearings from the owner's edition (PDF pages 262-1058; accessories, chapters 22-25, left out).
     All have a bore below the outside diameter; chapter 1 figures spot-checked against skf.com.
   - The SKF tab now opens on the catalogue; the macro's envelope builder is its "Simplified" button.
+  - The list shows how many match above it, and its columns keep their widths as filters change (owner).
   - SKF links are `skf.com/group/productinfo/productid-<designation>`: the form SKF's own indexed pages use,
     but not loadable without a browser, so **the owner has to confirm it**.
   - **Stage 2, first part: built and API-verified 2026-12-17** (volume, extents and body count on deep groove
@@ -353,9 +365,9 @@ reference/vba/                     original macros = the spec (read-only)
       SOLIDWORKS: revolve, "Bearing Axis" (hidden), circular pattern of the body or the cut.
       **Inventor: not built** (`SupportsBearingInternals` false; the box is disabled). Seals work in both.
     - Seals: moulded section with a bead and lip, or a pressed shield, in a groove in the outer ring.
-    - **Drawing notes** (`CatalogueDrawingSheet.Notes`): from the table line (title, PDF page, C, C0, Pu,
-      speeds, mass, seals, snap ring, r min, abutments, factors) and what is representative. Two columns of
-      seven lines over the title block; more would be dropped.
+    - **Drawing tables** (2026-12-17, owner: like the circlip's; `CatalogueDrawing.Tables`,
+      `SheetLayout.WithTables`): down the right side, from the table line: dimensions, mounting, ratings,
+      factors, and which dimensions are not SKF's.
   - **Stage 3, reverse search: built 2026-12-17, checked on a test assembly**, not yet on the owner's own.
     SKF page > Scan reads the assembly in front (nothing changed, saved or resolved). Core:
     `Cad/AssemblyScan` (what an adapter describes), `Bearings/Catalogue/BearingIdentifier`: by "Designation"

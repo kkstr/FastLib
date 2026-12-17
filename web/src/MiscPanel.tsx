@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { api, type BearingBuildResult, type MiscPage, type MiscRequest } from './api'
 import type { Batch } from './batch'
 import type { Busy } from './busy'
@@ -11,6 +11,7 @@ import { useCad } from './cad'
 import { MiscBatchPanel } from './MiscBatchPanel'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
+import type { TypeChooser } from './typeChooser'
 import { DesignChecker, Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -22,7 +23,16 @@ const defaults: MiscRequest = { typeId: 'din471', size: '20' }
 const START: Record<string, string> = { din471: '20', din472: '40', iso3601: '011', iso6194: '30x47x7' }
 
 /** Circlips, O-rings and shaft seals. Sizes, names and checks all come from the program. */
-export function MiscPanel(props: { active: boolean; connected: boolean; busy: Busy; setBusy: (b: Busy) => void; batch: Batch }) {
+export function MiscPanel(props: {
+  active: boolean
+  connected: boolean
+  busy: Busy
+  setBusy: (b: Busy) => void
+  batch: Batch
+  ref?: Ref<TypeChooser>
+  /** Buttons for the ribbon after this page's types. */
+  ribbonEnd?: ReactNode
+}) {
   const [page, setPage] = useState<MiscPage | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<MiscRequest>(defaults)
@@ -47,13 +57,14 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
 
   const type = page?.types.find((t) => t.id === request.typeId)
 
+  const choose = (typeId: string) => {
+    const next = page?.types.find((t) => t.id === typeId)
+    if (next) update({ typeId, size: START[typeId] ?? next.sizes[0].key, dimensions: undefined, material: undefined })
+  }
+  useImperativeHandle(props.ref, () => ({ choose }))
+
   if (loadError && !page) return <p className="status bad page-message">{loadError}</p>
   if (!page || !type) return <p className="status idle page-message">Loading…</p>
-
-  const choose = (typeId: string) => {
-    const next = page.types.find((t) => t.id === typeId)!
-    update({ typeId, size: START[typeId] ?? next.sizes[0].key, dimensions: undefined, material: undefined })
-  }
 
   const setDimension = (key: string, text: string) => {
     const dims = { ...request.dimensions }
@@ -204,6 +215,7 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
             />
           ))}
         </RibbonGroup>
+        {props.ribbonEnd}
         <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} onBuild={() => void build()} onReset={reset} />
       </Ribbon>
       <DrawingView sheet={evaluation?.valid ? sheet : null} />

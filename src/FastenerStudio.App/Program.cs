@@ -150,11 +150,10 @@ api.MapGet("/cad/logo", (CadWorker cad, CadLogos logos, HttpContext context) =>
     return Results.Bytes(png, "image/png");
 });
 
-// Application icons by system, for the title bar in their looks. "nx-classic" is NX's from before the
-// Designcenter name, which its look puts on the drawing.
-api.MapGet("/cad/logo/{system}", (string system, CadLogos logos, NxIcons nx, HttpContext context) =>
+// Application icons by system, for the title bar in their looks
+api.MapGet("/cad/logo/{system}", (string system, CadLogos logos, HttpContext context) =>
 {
-    if ((system == "nx-classic" ? nx.ClassicLogo : logos.Png(system)) is not { } png)
+    if (logos.Png(system) is not { } png)
     {
         return Results.NotFound();
     }
@@ -322,6 +321,7 @@ api.MapProfiles();
 api.MapBearings();
 api.MapCatalogue();
 api.MapMisc();
+api.MapManage();
 
 api.MapFallback(() => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles });
