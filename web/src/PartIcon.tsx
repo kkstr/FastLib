@@ -134,6 +134,14 @@ const ICONS: Record<string, () => ReactNode> = {
     </>
   ),
 
+  catalogue: () => (
+    <>
+      {body('M5 4H21L25 8V28H5Z')}
+      {detail('M9 10H21M9 15H17M9 20H14')}
+      <circle className="pi-accent" cx="21" cy="20" r="6" />
+      <path className="pi-mark" d="M25 24L30 29" />
+    </>
+  ),
   iso4762: () => socketScrew(body('M8 4L10 2H22L24 4V13H8Z'), 13, 2),
   iso10642: () => socketScrew(body('M3 4H29V6L20.5 13H11.5L3 6Z'), 13, 4),
   'iso7380-1': () => socketScrew(body('M5 12C5 6 10 3 16 3S27 6 27 12Z'), 12, 3),

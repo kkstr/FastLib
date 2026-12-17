@@ -33,6 +33,7 @@ builder.Services.AddSingleton<CadThemes>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
 builder.Services.AddSingleton<BearingLibrary>();
+builder.Services.AddSingleton<CatalogueStore>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -318,6 +319,7 @@ api.MapPost("/batch/cancel", (BatchService batch) =>
 
 api.MapProfiles();
 api.MapBearings();
+api.MapCatalogue();
 api.MapMisc();
 
 api.MapFallback(() => Results.NotFound());

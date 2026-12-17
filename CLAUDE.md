@@ -292,6 +292,24 @@ reference/vba/                     original macros = the spec (read-only)
     buttons for a ribbon command. (The other looks still fly the built part's feature tree over the drawing.)
   - Icons are NX's own, read from `UGII\bitmaps\*.bma` in the install (`App/NxIcons`, `/api/icons/{name}?look=nx`,
     by SOLIDWORKS names; add new icons to its table). Siemens' artwork: never in the repo or the program.
+- **SKF catalogue search** (2026-12-17; owner: focus on SKF, filter every style in the "Rolling bearings"
+  catalogue, internals later, CAD as close to the real outside as possible, later scan an assembly and link
+  to SKF). Plan: (1) import + search, (2) external geometry style by style, (3) assembly scan.
+  - **Stage 1 built 2026-12-17**, not yet checked by the owner. The owner picks their own PDF on the SKF
+    page; it is read (about 10 s) into `bearings\skf-catalogue.json` next to the settings. **Catalogue
+    figures are never in the repo or the program**; tests use made-up pages.
+  - Core `Bearings/Catalogue/`: `TableReader` (one page's table from positioned words: the units line and the
+    symbols above it give the columns, nothing is per-table), `CatalogueReader` (headed left page + facing
+    page joined line for line; bore carried down and over "cont."; inch tables), `CatalogueIndex` (filter,
+    detail). App: `CatalogueStore`, `CatalogueApi` (PdfPig reads the words). Web: `SkfPage`, `CataloguePanel`.
+  - 8 276 bearings from the owner's edition (PDF pages 262-1058; accessories, chapters 22-25, left out).
+    All have a bore below the outside diameter; chapter 1 figures spot-checked against skf.com.
+  - The SKF tab now opens on the catalogue; the macro's envelope builder is its "Simplified" button.
+  - SKF links are `skf.com/group/productinfo/productid-<designation>`: the form SKF's own indexed pages use,
+    but not loadable without a browser, so **the owner has to confirm it**.
+  - Stage 2 data is already read per bearing: shoulders d1/d2/D1/D2, snap ring groove D3, b, C (face to
+    groove), r0, ring D4 x f, corner radii. Recess depths behind seals are not printed: draw them as
+    plain steps and say so.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
