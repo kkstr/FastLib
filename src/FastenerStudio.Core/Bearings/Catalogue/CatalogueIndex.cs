@@ -116,11 +116,15 @@ public sealed partial class CatalogueIndex
                 .OrderBy(g => int.Parse(g.Key.Split('.')[1], CultureInfo.InvariantCulture))
                 .Select(g => new CatalogueStyle(g.Key, _catalogue.Tables[g.First().Table].Title, g.Count()))]))];
 
-    public CatalogueMatches Search(CatalogueQuery query)
+    public CatalogueMatches Search(CatalogueQuery query) => Search(_items, query);
+
+    /// <summary>The same search over any list of bearings.</summary>
+    public static CatalogueMatches Search(IEnumerable<CatalogueItem> items, CatalogueQuery query)
     {
+        ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(query);
         var text = Squash(query.Text);
-        var found = _items.Where(i =>
+        var found = items.Where(i =>
                 (query.Chapter is null || CatalogueReader.Chapter(i.Section) == query.Chapter)
                 && (string.IsNullOrEmpty(query.Section) || i.Section == query.Section)
                 && (text.Length == 0 || Squash(i.Designation).Contains(text, StringComparison.OrdinalIgnoreCase))

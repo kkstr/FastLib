@@ -8,7 +8,7 @@ import { useForCad } from './forCad'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { ScanResults } from './ScanResults'
-import { skfPage } from './skf'
+import type { BearingList } from './bearingLists'
 import { Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -32,7 +32,7 @@ const EMPTY = {
 type Filters = typeof EMPTY
 
 const COLUMNS: { key: CatalogueSort; label: string; title: string }[] = [
-  { key: 'designation', label: 'Designation', title: 'SKF designation' },
+  { key: 'designation', label: 'Designation', title: 'Designation' },
   { key: 'bore', label: 'd', title: 'Bore, mm' },
   { key: 'outside', label: 'D', title: 'Outside diameter, mm' },
   { key: 'width', label: 'B', title: 'Width or height, mm' },
@@ -67,15 +67,16 @@ const printed = (value: string) => value.replace(/(\d),(\d)/g, '$1.$2')
 
 const show = (value: number | null) => (value === null ? '—' : value.toLocaleString('en-AU', { maximumFractionDigits: 5 }))
 
-/** Search of the SKF catalogue the program holds, and building what is found. */
+/** Search of a supplier's bearings, and building what is found. */
 export function CataloguePanel(props: {
+  list: BearingList
   active: boolean
   connected: boolean
   busy: Busy
   setBusy: (b: Busy) => void
   ribbonStart: ReactNode
 }) {
-  const { active, ribbonStart } = props
+  const { active, ribbonStart, list } = props
   const [catalogue, setCatalogue] = useState<CatalogueState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>(EMPTY)
@@ -84,9 +85,9 @@ export function CataloguePanel(props: {
   const [matches, setMatches] = useState<CatalogueMatches | null>(null)
   const [detail, setDetail] = useState<CatalogueDetail | null>(null)
   const [model, setModel] = useState<CatalogueModel | null>(null)
-  // What to build besides the outside: off unless asked for
-  const [internals, setInternals] = useState(false)
-  const [seals, setSeals] = useState(false)
+  // What to build besides the outside: both unless unticked
+  const [internals, setInternals] = useState(true)
+  const [seals, setSeals] = useState(true)
   const [view, setView] = useState<'list' | 'drawing' | 'scan'>('list') // what the graphics area shows
   const drawing = view === 'drawing'
   const cad = useCad()
@@ -97,14 +98,14 @@ export function CataloguePanel(props: {
   const chosenRef = useRef('')
 
   useEffect(() => {
-    api.skfCatalogue().then(setCatalogue, (e: unknown) => setError(message(e)))
-  }, [])
+    list.state().then(setCatalogue, (e: unknown) => setError(message(e)))
+  }, [list])
 
   // The drawing shows what would be built, so it follows the options
   useEffect(() => {
     if (!detail) return
     let stale = false
-    api.catalogueModel(detail.bearing, { internals: withInternals, seals }).then(
+    list.model(detail, { internals: withInternals, seals }).then(
       (m) => {
         if (!stale) setModel(m)
       },
@@ -113,7 +114,7 @@ export function CataloguePanel(props: {
     return () => {
       stale = true
     }
-  }, [detail, withInternals, seals])
+  }, [list, detail, withInternals, seals])
 
   const loaded = catalogue?.loaded === true
   const imported = catalogue?.imported
@@ -122,7 +123,7 @@ export function CataloguePanel(props: {
     let stale = false
     // Typing waits a moment; an answer that has been overtaken is dropped
     const timer = setTimeout(() => {
-      api.searchCatalogue({ ...query(filters), ...order, take }).then(
+      list.search({ ...query(filters), ...order, take }).then(
         (found) => {
           if (!stale) setMatches(found)
         },
@@ -135,7 +136,7 @@ export function CataloguePanel(props: {
       stale = true
       clearTimeout(timer)
     }
-  }, [filters, order, take, loaded, imported])
+  }, [list, filters, order, take, loaded, imported])
 
   const update = (patch: Partial<Filters>) => {
     setTake(PAGE)
@@ -149,7 +150,7 @@ export function CataloguePanel(props: {
     setBuildError(null)
     setModel(null)
     // An answer for a bearing that is no longer the chosen one is dropped
-    api.catalogueBearing(item).then(
+    list.bearing(item).then(
       (d) => {
         if (chosenRef.current === key) setDetail(d)
       },
@@ -184,7 +185,7 @@ export function CataloguePanel(props: {
     setResult(null)
     setBuildError(null)
     try {
-      setResult(await api.buildCatalogueBearing(detail.bearing, { internals: withInternals, seals }))
+      setResult(await list.build(detail, { internals: withInternals, seals }))
     } catch (e) {
       setBuildError(message(e))
     } finally {
@@ -239,20 +240,30 @@ export function CataloguePanel(props: {
           <Field icon="CW_BEARING_CONNECTION" label="Seals and shields">
             <select aria-label="Seals and shields" value={filters.closure} onChange={(e) => update({ closure: e.target.value })}>
               <option value="">Any sealing</option>
-              <option value="open">No seals or shields</option>
-              <option value="shields">Shields both sides (2Z)</option>
-              <option value="seals">Seals both sides</option>
-              <option value="one-side">Seal or shield one side</option>
+              {list.sealing.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </Field>
-          <label className="check">
-            <input type="checkbox" checked={filters.snapRingGroove} onChange={(e) => update({ snapRingGroove: e.target.checked })} />
-            Snap ring groove
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={filters.popularOnly} onChange={(e) => update({ popularOnly: e.target.checked })} />
-            Popular items only (SKF’s ▶)
-          </label>
+          {list.moreFilters && (
+            <>
+              <label className="check">
+                <input type="checkbox" checked={filters.snapRingGroove} onChange={(e) => update({ snapRingGroove: e.target.checked })} />
+                Snap ring groove
+              </label>
+              <label className="check">
+                <input type="checkbox" checked={filters.popularOnly} onChange={(e) => update({ popularOnly: e.target.checked })} />
+                Popular items only (SKF’s ▶)
+              </label>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setTake(PAGE)
+              setFilters(EMPTY)
+            }}
+          >
+            Clear filters
+          </button>
         </Group>
       )}
 
@@ -268,7 +279,7 @@ export function CataloguePanel(props: {
           </label>
           <p className="hint">
             {cad.bearingInternals
-              ? 'Both are estimates that fit the catalogue’s outside figures.'
+              ? `Both are estimates that fit ${list.outside}.`
               : `Internal geometry can’t be built in ${cad.name} yet. Seals are an estimate.`}
           </p>
         </Group>
@@ -277,11 +288,13 @@ export function CataloguePanel(props: {
       {detail && (
         <Group title={detail.bearing.designation}>
           <p className="hint">
-            {detail.bearing.section} {detail.title} · PDF page {detail.page}
+            {detail.bearing.section} {detail.title}{detail.page > 0 && ` · PDF page ${detail.page}`}
           </p>
-          <p>
-            <a href={skfPage(detail.bearing.designation)} target="_blank" rel="noreferrer">Open on skf.com</a>
-          </p>
+          {list.page && (
+            <p>
+              <a href={list.page(detail.bearing.designation)} target="_blank" rel="noreferrer">Open on skf.com</a>
+            </p>
+          )}
           {model?.notes.map((n) => <p key={n} className="status idle">{n}</p>)}
           <table className="figures">
             <tbody>
@@ -331,27 +344,18 @@ export function CataloguePanel(props: {
     <Workspace panel={panel}>
       <Ribbon active={active}>
         {ribbonStart}
-        <RibbonGroup label="Catalogue">
-          <RibbonButton
-            icon="STANDARD_UNDO"
-            label="Clear"
-            title="Clear the filters"
-            onClick={() => {
-              setTake(PAGE)
-              setFilters(EMPTY)
-            }}
-          />
-        </RibbonGroup>
-        <RibbonGroup label="Assembly">
-          <RibbonButton
-            icon="ASSEMBLIES_FASTENER_STACK"
-            label={props.busy === 'scan' ? 'Scanning…' : 'Scan'}
-            title={cad.assemblyScan ? 'Find the bearings in the assembly open in ' + cad.name : `Scanning isn’t available for ${cad.name} yet`}
-            pressed={view === 'scan'}
-            disabled={!loaded || !cad.assemblyScan || !props.connected || props.busy !== null}
-            onClick={() => void scanAssembly()}
-          />
-        </RibbonGroup>
+        {list.canScan && (
+          <RibbonGroup label="Assembly">
+            <RibbonButton
+              icon="ASSEMBLIES_FASTENER_STACK"
+              label={props.busy === 'scan' ? 'Scanning…' : 'Scan'}
+              title={cad.assemblyScan ? 'Find the bearings in the assembly open in ' + cad.name : `Scanning isn’t available for ${cad.name} yet`}
+              pressed={view === 'scan'}
+              disabled={!loaded || !cad.assemblyScan || !props.connected || props.busy !== null}
+              onClick={() => void scanAssembly()}
+            />
+          </RibbonGroup>
+        )}
         <RibbonGroup label="Create">
           <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list" pressed={view === 'list'} onClick={() => setView('list')} />
           <RibbonButton icon="DIMENSIONS_HORIZ" label="Drawing" title="Show the chosen bearing’s drawing" pressed={drawing} disabled={model === null} onClick={() => setView('drawing')} />

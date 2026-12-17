@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { api, setApiCad, type CadSystem } from './api'
 import { useBackend } from './backend'
-import { BearingPanel } from './BearingPanel'
+import { BearingsPage } from './BearingsPage'
 import { useBatch } from './batch'
 import { CadContext, LOOKS, SOLIDWORKS, type Look } from './cad'
 import { CadMenu } from './CadMenu'
@@ -13,14 +13,13 @@ import { DiagnosticsDialog, FoldersDialog } from './Manage'
 import { MiscHardwarePage } from './MiscHardwarePage'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
-import { SkfPage } from './SkfPage'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
 const HELP = 'https://github.com/kkstr/FastenerStudio#readme'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Tab = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'skf' | 'nsk'
+type Tab = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings'
 
 // The tab strip over the CommandManager
 const TABS: { id: Tab; label: string }[] = [
@@ -28,8 +27,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'nuts', label: 'Nuts & Washers' },
   { id: 'misc', label: 'Misc Hardware' },
   { id: 'profiles', label: 'Weldments' },
-  { id: 'skf', label: 'SKF Bearings' },
-  { id: 'nsk', label: 'NSK Bearings' },
+  { id: 'bearings', label: 'Bearings' },
 ]
 
 // Which of the fastener groups each fastener tab offers, and where it starts
@@ -159,14 +157,9 @@ export default function App() {
                 <ProfilePanel active={tab === 'profiles'} {...panel} />
               </div>
             )}
-            {opened.includes('skf') && (
-              <div className="page" hidden={tab !== 'skf'}>
-                <SkfPage active={tab === 'skf'} {...panel} />
-              </div>
-            )}
-            {opened.includes('nsk') && (
-              <div className="page" hidden={tab !== 'nsk'}>
-                <BearingPanel supplier="nsk" active={tab === 'nsk'} {...panel} />
+            {opened.includes('bearings') && (
+              <div className="page" hidden={tab !== 'bearings'}>
+                <BearingsPage active={tab === 'bearings'} {...panel} />
               </div>
             )}
           </RibbonSlot>

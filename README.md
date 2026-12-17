@@ -42,7 +42,8 @@ and run `publish\FastenerStudio.exe`. It opens the page in your default browser.
 
 ## Searching the SKF catalogue
 
-The SKF page lists the bearings of SKF's *Rolling bearings* catalogue, where the program was built with that data
+The **Bearings** tab has a tab on its ribbon for each supplier. SKF's **Catalogue** lists the bearings of SKF's
+*Rolling bearings* catalogue, where the program was built with that data
 (below). You can filter them by style, size, designation and sealing, see their table figures, and open their
 pages on skf.com.
 
@@ -54,7 +55,7 @@ bearings, cam rollers and followers, needle bearings, roller thrust bearings and
 shapes. A few hundred (combined needle bearings, double row tapered and some others) are built as their
 boundary ring only. The page says what each model leaves out or had to estimate.
 
-Two **build options**, both off until ticked:
+Two **build options**, both ticked to start with:
 
 - **Internal geometry** (SOLIDWORKS only): balls or rollers, their cage, and the raceways that hold them.
 - **Shaped seals and shields**: moulded seals and pressed shields seated in a groove, in place of plain discs.
@@ -65,7 +66,10 @@ The drawing carries **tables** from the bearing's catalogue line down its right 
 limit, speeds, mass, corner and mounting dimensions, calculation factors and the PDF page, and which dimensions are
 not SKF's.
 
-**Finding the bearings in an assembly:** with the assembly open in SOLIDWORKS, press **Scan** on the SKF page.
+NSK's **Catalogue** works the same way over the standard sizes under NSK's designations, without load ratings,
+speeds or masses, which the program doesn't hold.
+
+**Finding the bearings in an assembly:** with the assembly open in SOLIDWORKS, press **Scan** on SKF's list.
 It reads each component without changing anything and lists the bearings, how many there are and a link to
 each on skf.com. A part built by this program is known by its properties; another by a designation in its file
 name, checked against its measured size. Failing that, anything round with a bearing's exact bore, outside
@@ -75,7 +79,7 @@ The catalogue data is built in from `data/skf-catalogue.csv`, where that file ex
 it: neither the catalogue nor its figures are part of this repository, and a program built with them should not
 be published. (A catalogue read by an earlier version, in `%APPDATA%\FastenerStudio\bearings`, is used instead.)
 
-The **Simplified** SKF page and the NSK page build standard sizes from ISO dimensions. Two build options, both
+Each supplier's **Simplified** page builds standard sizes from ISO dimensions. Two build options, both
 ticked to start with, add **internal geometry** (balls or rollers and cage, SOLIDWORKS only) and **shaped seals
 and shields**; the inside is representative. With both unticked the part is a plain envelope.
 

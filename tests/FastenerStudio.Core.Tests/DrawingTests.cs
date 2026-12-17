@@ -277,6 +277,7 @@ public class DrawingTests
         }
 
         Assert.Equal(2, sheet.Texts.Count(t => t.Text == "REV No."));
+        Assert.DoesNotContain(sheet.Texts, t => t.Text.Contains("PDM", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
