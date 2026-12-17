@@ -1114,7 +1114,7 @@ progress {
 .gear-values input, .gear-values select { width: 100%; box-sizing: border-box; }
 .gear-values td:nth-child(3) { width: 30px; white-space: nowrap; }
 
-/* ---- the macro library: its ribbon's drop-downs, and the chosen macro in the graphics area */
+/* ---- the macro library: the CAD systems on its ribbon, and a category's list beside the chosen macro */
 /* three CAD systems to choose from, one over the other */
 .rb-systems .rb-row {
   gap: 1px;
@@ -1124,54 +1124,65 @@ progress {
   padding: 2px 0;
   font-size: 11px;
 }
-.rb-drop {
-  margin-left: auto;
-  font-size: 10px;
+.macro-browse {
+  display: grid;
+  grid-template-columns: minmax(15rem, 26rem) minmax(0, 1fr);
+  height: 100%;
 }
-.rb-menu {
-  position: fixed;
-  z-index: 50;
+.macro-list,
+.macro-detail {
+  min-height: 0;
+  overflow: auto;
+}
+.macro-list {
+  border-right: 1px solid rgb(255 255 255 / 18%);
+}
+.macro-list ul {
+  margin: 0;
+  padding: 0 0.35rem;
+  list-style: none;
+}
+.macro-count {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  background: var(--chrome);
+  color: var(--ribbon-text);
+}
+.macro-list button {
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  gap: 2px;
   box-sizing: border-box;
-  padding: 3px;
-  background: var(--chrome);
-  border: 1px solid var(--line);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 45%);
-}
-.rb-menu button,
-.macro-found button {
-  flex: none;
-  padding: 3px 8px;
+  width: 100%;
+  padding: 0.5rem;
   background: none;
   border: 1px solid transparent;
+  border-bottom-color: rgb(255 255 255 / 12%);
   border-radius: 2px;
-  color: var(--ribbon-text);
-  font-size: 12px;
-  line-height: 1.3;
+  color: inherit;
+  line-height: 1.35;
   text-align: left;
 }
-.rb-menu button:hover,
-.rb-menu button:focus-visible,
-.macro-found button:hover {
-  background: var(--hover);
-  border-color: var(--hover-line);
+.macro-list button:hover {
+  background: rgb(255 255 255 / 7%);
 }
-.rb-menu button[aria-checked='true'] {
-  background: var(--pressed);
-  border-color: var(--pressed-line);
+.macro-list button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 14%);
+  border-color: var(--accent);
+}
+.macro-list span {
+  color: #d6d6d6;
+  font-size: 0.88rem;
+}
+.macro-list small {
+  color: #ffd666;
 }
 /* can't be run from here: still there to read */
-.rb-menu button.muted,
-.macro-found button.muted {
-  opacity: 0.6;
-}
-.macro-found {
-  display: flex;
-  flex-direction: column;
-  max-height: 15rem;
-  overflow-y: auto;
+.macro-list button.blocked strong,
+.macro-list button.blocked span {
+  color: #a9a9a9;
 }
 .macro-about {
   max-width: 46rem;

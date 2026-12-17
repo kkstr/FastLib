@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type MacroDetail, type MacroLibrary, type MacroSetting } from './api'
+import { api, type Macro, type MacroDetail, type MacroLibrary, type MacroSetting } from './api'
 import type { Busy } from './busy'
 import { useCad } from './cad'
-import { Ribbon, RibbonButton, RibbonGroup, RibbonMenus, type Menu } from './Ribbon'
+import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -52,8 +52,22 @@ function Setting({ setting, value, change }: { setting: MacroSetting; value: str
   )
 }
 
-/** The macro library: each category a drop-down on the ribbon; set what a macro asks for and run it on what
- * is open. */
+/** One macro in the list: its name, what it does, and what to know before picking it. */
+function Listed({ macro, chosen, choose }: { macro: Macro; chosen: boolean; choose: () => void }) {
+  return (
+    <li>
+      <button type="button" className={macro.blocked ? 'blocked' : undefined} aria-pressed={chosen} onClick={choose}>
+        <strong>{macro.name}</strong>
+        <span>{macro.summary}</span>
+        {macro.cautions.length > 0 && <small>{macro.cautions.join(' · ')}</small>}
+        {macro.blocked && <small>Can’t be run from here. {macro.blocked}</small>}
+      </button>
+    </li>
+  )
+}
+
+/** The macro library: a button on the ribbon for each category lists its macros; pick one to set what it asks
+ * for and run it on what is open. */
 export function MacroPanel(props: { active: boolean; connected: boolean; busy: Busy; setBusy: (b: Busy) => void }) {
   const cad = useCad()
   const [library, setLibrary] = useState<MacroLibrary | null>(null)
@@ -61,6 +75,7 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
   // The system whose macros are shown; until one is picked, the one that builds
   const [picked, setPicked] = useState<string | null>(null)
   const [text, setText] = useState('')
+  const [group, setGroup] = useState('')
   const [detail, setDetail] = useState<MacroDetail | null>(null)
   // Only the settings that have been changed
   const [values, setValues] = useState<Record<string, string>>({})
@@ -73,12 +88,12 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
   }, [])
 
   const select = (id: string) => {
-    setText('')
     if (chosenRef.current === id) return
     chosenRef.current = id
     setDetail(null)
     setValues({})
     setOutcome(null)
+    if (id === '') return
     api.macro(id).then(
       (d) => {
         if (chosenRef.current === id) setDetail(d)
@@ -87,35 +102,33 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
     )
   }
 
+  // A category's list; a macro chosen from another one is put down
+  const list = (name: string) => {
+    setGroup(name)
+    setText('')
+    if (detail?.macro.group !== name) select('')
+  }
+
   const system = SYSTEMS.find((s) => s.id === (picked ?? cad.id)) ?? SYSTEMS[0]
   // The library is CodeStack's, which is all for SOLIDWORKS
   const own = system.id === 'solidworks'
   const macros = own ? (library?.macros ?? []) : []
   const looked = text.trim().toLowerCase()
-  const found = looked === '' ? [] : macros.filter((m) => `${m.name} ${m.summary}`.toLowerCase().includes(looked))
+  // A search looks through every category; without one, the chosen category is listed
+  const listed = macros.filter((m) => (looked === '' ? m.group === group : `${m.name} ${m.summary}`.toLowerCase().includes(looked)))
 
   const shown = own ? detail : null
   const chosen = shown?.macro
   const canRun = chosen !== undefined && chosen.blocked === null && cad.macros && props.connected && props.busy === null
 
-  const menus: Menu[] = [...new Set(macros.map((m) => m.group))].sort().map((group) => {
-    const inGroup = macros.filter((m) => m.group === group)
-    return {
-      key: group,
-      icon: picture(group),
-      label: group,
-      title: `${group}: ${inGroup.length} ${inGroup.length === 1 ? 'macro' : 'macros'}`,
-      pressed: chosen?.group === group,
-      items: inGroup.map((m) => ({
-        key: m.id,
-        label: m.name,
-        title: m.blocked ? `Can’t be run from here. ${m.blocked}` : m.summary,
-        muted: m.blocked !== null,
-        chosen: chosen?.id === m.id,
-      })),
-      onChoose: select,
-    }
-  })
+  const categories = [...new Set(macros.map((m) => m.group))].sort().map((name) => ({
+    key: name,
+    icon: picture(name),
+    label: name,
+    title: `List the ${name} macros`,
+    pressed: looked === '' && group === name,
+    onClick: () => list(name),
+  }))
 
   const run = async () => {
     if (!shown) return
@@ -151,16 +164,6 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
             <Field icon="NUMERICAL_PARAMETERS" label="Search">
               <input type="text" aria-label="Search" placeholder="Search all macros" value={text} onChange={(e) => setText(e.target.value)} />
             </Field>
-            {looked !== '' && (
-              <div className="macro-found" role="group" aria-label="Macros found">
-                {found.length === 0 && <p className="hint">No macro matches.</p>}
-                {found.map((m) => (
-                  <button key={m.id} type="button" className={m.blocked ? 'muted' : undefined} title={m.summary} onClick={() => select(m.id)}>
-                    {m.name}
-                  </button>
-                ))}
-              </div>
-            )}
           </Group>
 
           {outcome && <p className={`status ${outcome.ok ? 'ok' : 'bad'}`} role="status">{outcome.text}</p>}
@@ -197,9 +200,9 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
           <RibbonButton icon="FLYOUT_MACROS" label={props.busy === 'macro' ? 'Running…' : 'Run'} title={`Run the chosen macro in ${cad.name}`} disabled={!canRun} onClick={() => void run()} />
           <RibbonButton icon="STANDARD_OPEN" label="Source" title="Show the chosen macro’s code" pressed={showSource} disabled={!shown?.source} onClick={() => setShowSource((s) => !s)} />
         </RibbonGroup>
-        {menus.length > 0 && (
+        {categories.length > 0 && (
           <RibbonGroup label="Library">
-            <RibbonMenus menus={menus} />
+            <RibbonStack commands={categories} />
           </RibbonGroup>
         )}
       </Ribbon>
@@ -209,31 +212,54 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
           <p className="sheet-empty">There are no {system.name} macros yet. The library is CodeStack’s, which is written for SOLIDWORKS.</p>
         ) : library === null ? (
           <p className="sheet-empty">{error ?? 'Loading…'}</p>
-        ) : !shown || !chosen ? (
+        ) : looked === '' && group === '' ? (
           <p className="sheet-empty">
-            Choose a macro from a heading on the ribbon.
+            Choose a category on the ribbon to list its macros.
             <br />
             {macros.length} macros from CodeStack (Xarial, MIT licence), {library.date}.
           </p>
-        ) : showSource && shown.source ? (
-          <pre className="macro-source">{shown.source}</pre>
         ) : (
-          <article className="macro-about">
-            <p className="macro-where">{chosen.group}</p>
-            <h2>{chosen.name}</h2>
-            <p>{chosen.summary}</p>
-            {chosen.blocked && <p className="macro-warn">Can’t be run from here. {chosen.blocked}</p>}
-            {chosen.cautions.length > 0 && <p className="macro-warn">{chosen.cautions.join(' · ')}</p>}
-            {chosen.notes && (
-              <>
-                <h3>How to use</h3>
-                <p className="macro-notes">{chosen.notes}</p>
-              </>
-            )}
-            <p className="macro-where">
-              From CodeStack (Xarial, MIT licence), {library.date} · <a href={chosen.url} target="_blank" rel="noreferrer">Open on codestack.net</a>
-            </p>
-          </article>
+          <div className="macro-browse">
+            <div className="macro-list" key={looked === '' ? group : 'search'}>
+              <p className="macro-count" role="status">
+                <strong>{listed.length}</strong> {looked === '' ? `${group} ` : ''}{listed.length === 1 ? 'macro' : 'macros'}
+                {looked === '' ? '' : ' found'}
+              </p>
+              <ul>
+                {listed.map((m) => (
+                  <Listed key={m.id} macro={m} chosen={chosen?.id === m.id} choose={() => {
+                    setGroup(m.group)
+                    select(m.id)
+                  }} />
+                ))}
+              </ul>
+            </div>
+
+            <div className="macro-detail">
+              {!shown || !chosen ? (
+                <p className="sheet-empty">Pick a macro from the list to read how it is used and to run it.</p>
+              ) : showSource && shown.source ? (
+                <pre className="macro-source">{shown.source}</pre>
+              ) : (
+                <article className="macro-about">
+                  <p className="macro-where">{chosen.group}</p>
+                  <h2>{chosen.name}</h2>
+                  <p>{chosen.summary}</p>
+                  {chosen.blocked && <p className="macro-warn">Can’t be run from here. {chosen.blocked}</p>}
+                  {chosen.cautions.length > 0 && <p className="macro-warn">{chosen.cautions.join(' · ')}</p>}
+                  {chosen.notes && (
+                    <>
+                      <h3>How to use</h3>
+                      <p className="macro-notes">{chosen.notes}</p>
+                    </>
+                  )}
+                  <p className="macro-where">
+                    From CodeStack (Xarial, MIT licence), {library.date} · <a href={chosen.url} target="_blank" rel="noreferrer">Open on codestack.net</a>
+                  </p>
+                </article>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </Workspace>

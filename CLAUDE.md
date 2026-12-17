@@ -462,8 +462,8 @@ reference/vba/                     original macros = the spec (read-only)
   in SOLIDWORKS 2026 (two run for real), not yet checked by the owner.
   - Layout (2026-12-18, owner: not a list like the bearings; own headings in the ribbon, and a selector for Inventor
     and NX too): SOLIDWORKS / Inventor / NX at the start of the ribbon (follows the building system until picked),
-    Run and Source, then a drop-down button per category (`RibbonMenus`); the chosen macro's description is in the
-    graphics area and its settings in the panel. **Inventor and NX have no macros**: their pages say so (CodeStack
+    Run and Source, then a button per category. (Same day: not drop-downs) a category button lists its macros with
+    their details in the graphics area, the chosen one's description beside the list, its settings in the panel. **Inventor and NX have no macros**: their pages say so (CodeStack
     is SOLIDWORKS only). Don't fill them from another source without the owner naming one. A new category needs its
     picture in `PartIcon` (`macro-<name>`).
   - `tools/import-codestack.py <clone>` makes `Core/Macros/codestack/`; sources are copied unchanged. **Read new or
