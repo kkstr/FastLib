@@ -32,10 +32,11 @@
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
-  <!-- The bearing catalogue's figures, where this computer has them: never committed (see .gitignore) -->
+  <!-- The bearing catalogue's figures, where this computer has them: never committed (see .gitignore).
+       -p:PublicBuild=true leaves them out, for a program that is handed out. -->
   <ItemGroup>
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv" LogicalName="skf-catalogue.csv"
-                      Condition="Exists('$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv')" />
+                      Condition="'$(PublicBuild)' != 'true' And Exists('$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv')" />
   </ItemGroup>
 
   <!-- Build the web UI (only when its sources changed) and embed web/dist as wwwroot.

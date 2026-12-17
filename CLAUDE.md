@@ -101,7 +101,8 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
 - Installer: `installer\build.ps1` -> `publish\FastenerStudio-Setup-<version>.msi` (WiX 5 from NuGet, per user, no
   administrator, runtimes included; 2026-12-17, owner's request). Raise `Version` in `Directory.Build.props` for a
   new release, and never change the `UpgradeCode`. Built where `data/skf-catalogue.csv` exists, it holds SKF's
-  figures: in-house only. Unsigned.
+  figures: in-house only. **For a public release use `-Public`** (-> `publish\public\`; figures and debug
+  data with local paths left out, and checked). Unsigned.
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.

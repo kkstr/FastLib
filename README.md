@@ -50,6 +50,9 @@ makes `publish\FastenerStudio-Setup-<version>.msi`, with the runtimes inside. It
 (no administrator), adds Start menu and desktop shortcuts, and is removed from Windows' list of installed apps.
 SOLIDWORKS or Inventor is still needed to build parts.
 
+Add `-Public` for a setup that will be handed out: it leaves out the SKF catalogue figures (below) and the debug
+data, and builds into `publish\public\`.
+
 ## Searching the SKF catalogue
 
 The **Bearings** tab has a tab on its ribbon for each supplier. SKF's **Catalogue** lists the bearings of SKF's
