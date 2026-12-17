@@ -1,15 +1,16 @@
 import type { CatalogueItem, FoundBearing, IdentifiedBearings } from './api'
-import { skfPage } from './skf'
+import type { BearingList } from './bearingLists'
 
 /** The bearings found in the open assembly. Choosing one shows its figures in the panel. */
 export function ScanResults(props: {
+  list: BearingList
   scan: IdentifiedBearings
   chosen: CatalogueItem | undefined
   select: (item: CatalogueItem) => void
   /** Lists every bearing of a size */
   listSize: (found: FoundBearing) => void
 }) {
-  const { scan, chosen } = props
+  const { list, scan, chosen } = props
   const same = (a: CatalogueItem) => chosen !== undefined && a.table === chosen.table && a.row === chosen.row && a.index === chosen.index
 
   return (
@@ -24,7 +25,7 @@ export function ScanResults(props: {
             <tr>
               <th>Component</th>
               <th title="How many places it is used">Qty</th>
-              <th>SKF bearing</th>
+              <th>{list.name} bearing</th>
               <th title="Measured in the model, mm">d × D × B</th>
               <th>Found by</th>
             </tr>
@@ -38,7 +39,9 @@ export function ScanResults(props: {
                   {f.candidates.slice(0, f.certain ? 1 : 4).map((c) => (
                     <span key={c.designation} className="candidate" aria-current={same(c)}>
                       <button type="button" title="Show its figures" onClick={() => props.select(c)}>{c.designation}</button>
-                      <a href={skfPage(c.designation)} target="_blank" rel="noreferrer" title={`${c.designation} on skf.com`}>skf.com</a>
+                      {list.page && (
+                        <a href={list.page(c.designation)} target="_blank" rel="noreferrer" title={`${c.designation} on skf.com`}>skf.com</a>
+                      )}
                     </span>
                   ))}
                   {f.size && f.totalCandidates > (f.certain ? 1 : 4) && (

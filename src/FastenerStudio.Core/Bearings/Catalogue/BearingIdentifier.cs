@@ -18,8 +18,9 @@ public sealed record IdentifiedBearings(
     string Assembly, IReadOnlyList<FoundBearing> Bearings, int Checked, IReadOnlyList<string> Warnings);
 
 /// <summary>
-/// Finds catalogue bearings among an assembly's components: by their properties, else by a designation in
-/// their name (checked against their size), else by size alone.
+/// Finds one supplier's bearings among an assembly's components: by their properties, else by a designation
+/// in their name (checked against their size), else by size alone. Another supplier's bearing is matched by its
+/// name to this one's equivalent.
 /// </summary>
 public sealed class BearingIdentifier
 {
@@ -31,32 +32,60 @@ public sealed class BearingIdentifier
     private static readonly string[] Units = ["4.2", "9.2", "9.3", "10.2", "10.3"];
 
     // A name with one of these in it is meant to be a bearing
-    private static readonly string[] BearingWords = ["SKF", "BEARING", "BRG"];
+    private static readonly string[] BearingWords = ["SKF", "NSK", "BEARING", "BRG"];
+
+    // How other people write a supplier's seals and shields: what ends the name here, and there
+    private static readonly Dictionary<string, (string Ours, string[] Theirs)[]> Suffixes = new()
+    {
+        ["SKF"] =
+        [
+            // SKF itself has only one of its contact seals for many sizes
+            ("2RS1", ["2RS", "2RSH", "DDU", "DD"]), ("2RSH", ["2RS", "2RS1", "DDU", "DD"]), ("2RSL", ["2RS", "2RS1", "DDU", "DD"]),
+            ("2RZ", ["VV"]), ("2Z", ["ZZ"]),
+        ],
+        ["NSK"] =
+        [
+            ("DDU", ["2RS", "2RS1", "2RSH"]), ("DD", ["2RS", "2RS1", "2RSH"]), ("VV", ["2RZ"]),
+            ("ZZ", ["2Z"]), ("ZZ1", ["ZZ", "2Z"]), ("ZZS", ["ZZ", "2Z"]),
+        ],
+    };
 
     private readonly IReadOnlyList<CatalogueItem> _items;
     private readonly Dictionary<string, List<CatalogueItem>> _names = [];
 
+    private readonly string _supplier;
+
     public BearingIdentifier(CatalogueIndex index)
+        : this((index ?? throw new ArgumentNullException(nameof(index))).Items, index.Supplier)
     {
-        ArgumentNullException.ThrowIfNull(index);
-        _items = [.. index.Items.OrderBy(Rank).ThenBy(i => i.Designation.Length).ThenBy(i => i.Section, StringComparer.Ordinal)];
+    }
+
+    /// <param name="items">The supplier's bearings: its catalogue, or its list of standard sizes.</param>
+    /// <param name="supplier">"SKF" or "NSK".</param>
+    public BearingIdentifier(IEnumerable<CatalogueItem> items, string supplier)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(supplier);
+        _supplier = supplier;
+        _items = [.. items.OrderBy(Rank).ThenBy(i => i.Designation.Length).ThenBy(i => i.Section, StringComparer.Ordinal)];
         var aliases = new List<(string Key, CatalogueItem Item)>();
         foreach (var item in _items)
         {
             var key = Squeeze(item.Designation);
             Add(key, item);
 
-            // How other people write SKF's seals and shields
-            foreach (var (skf, other) in new[] { ("2RS1", "2RS"), ("2RSH", "2RS"), ("2RSL", "2RS"), ("2Z", "ZZ") })
+            foreach (var (ours, theirs) in Suffixes.GetValueOrDefault(supplier, []))
             {
-                if (key.EndsWith(skf, StringComparison.Ordinal))
+                if (key.EndsWith(ours, StringComparison.Ordinal))
                 {
-                    aliases.Add((key[..^skf.Length] + other, item));
+                    aliases.AddRange(theirs.Select(other => (key[..^ours.Length] + other, item)));
                 }
             }
         }
 
-        foreach (var (key, item) in aliases)
+        // Another spelling only stands in where no bearing is spelled that way
+        var listed = _names.Keys.ToHashSet();
+        foreach (var (key, item) in aliases.Where(a => !listed.Contains(a.Key)))
         {
             Add(key, item);
         }
@@ -106,15 +135,23 @@ public sealed class BearingIdentifier
     private FoundBearing? ByProperties(ScannedComponent component)
     {
         if (!component.Properties.TryGetValue("Designation", out var designation)
-            || (component.Properties.TryGetValue("Supplier", out var supplier) && supplier.Length > 0
-                && !supplier.Equals("SKF", StringComparison.OrdinalIgnoreCase))
+            || OtherSupplier(component) is not null
             || !_names.TryGetValue(Squeeze(designation), out var items))
         {
             return null;
         }
 
-        return Result(component, "Properties", true, items, null);
+        // "60/22" and "6022" squeeze to the same letters: the one spelled the same is meant
+        var spelled = items.Where(i => Unspaced(i.Designation).Equals(Unspaced(designation), StringComparison.OrdinalIgnoreCase)).ToList();
+        return Result(component, "Properties", true, spelled.Count > 0 ? spelled : items, null);
     }
+
+    /// <summary>The supplier the component's properties name, if it isn't the one being searched.</summary>
+    private string? OtherSupplier(ScannedComponent component) =>
+        component.Properties.TryGetValue("Supplier", out var supplier) && supplier.Length > 0
+        && !supplier.Equals(_supplier, StringComparison.OrdinalIgnoreCase)
+            ? supplier
+            : null;
 
     private FoundBearing? ByName(ScannedComponent component, bool saidBearing)
     {
@@ -147,7 +184,10 @@ public sealed class BearingIdentifier
             var agreeing = items.Where(i => Fits(i, size, NameTolerance)).ToList();
             if (agreeing.Count > 0)
             {
-                return Result(component, "Name and size", true, agreeing, null);
+                var note = OtherSupplier(component) is { } other
+                    ? $"Its properties say {other}: this is {_supplier}’s equivalent."
+                    : null;
+                return Result(component, "Name and size", true, agreeing, note);
             }
 
             // A number in a file name is only a bearing if something else says so
@@ -196,6 +236,8 @@ public sealed class BearingIdentifier
 
         items.Add(item);
     }
+
+    private static string Unspaced(string text) => text.Replace(" ", "", StringComparison.Ordinal);
 
     private static string Squeeze(string text) =>
         new([.. text.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant)]);

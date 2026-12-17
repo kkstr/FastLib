@@ -312,6 +312,33 @@ public class DrawingTests
     }
 
     [Fact]
+    public void ALengthIsNotAFactorAndNsksLettersAreTaken()
+    {
+        var item = new CatalogueItem(0, 0, 0, "6204", false, "13.1", 20, 47, 14, 99, 88, 1234, 0.5, "open", false);
+        var found = new CatalogueDetail(item, "Made-up bearings", 7,
+            [new("A", "A", "mm", "31"), new("Y3", "Y3", "", "2.7"), new("ds1 max", "ds1 max", "mm", "41")], [], "NSK");
+
+        var texts = BearingDrawingSheet.Build(BearingEvaluator.Evaluate(new("nsk", "deep-groove", "62", 4)), found, held: true)
+            .Texts.Select(t => t.Text).ToList();
+
+        Assert.Contains("Factor Y3", texts);
+        Assert.Contains("Abutment ds1 max", texts);
+        Assert.DoesNotContain("Factor A", texts);
+    }
+
+    [Theory]
+    [InlineData("skf", false, "Load ratings, speeds, mass: not held")]
+    [InlineData("skf", true, "No catalogue line of exactly this name")]
+    [InlineData("nsk", false, "Load ratings, speeds, mass: not held")]
+    [InlineData("nsk", true, "No catalogue line of exactly this name")]
+    public void BothSuppliersSayWhyThereAreNoRatings(string supplier, bool held, string words)
+    {
+        var sheet = BearingDrawingSheet.Build(BearingEvaluator.Evaluate(new(supplier, "deep-groove", "62", 4)), held: held);
+
+        Assert.Contains(sheet.Texts, t => t.Text == words);
+    }
+
+    [Fact]
     public void EveryBearingHasADrawingOnTheSheet()
     {
         foreach (var type in BearingData.Types)

@@ -82,6 +82,68 @@ public class BearingIdentifierTests
         Assert.Empty(Find(Part("part42", new RoundSize(20, 50, 16.2))));
     }
 
+    private static readonly BearingIdentifier NskFinder = new(new CatalogueIndex(new BearingCatalogue(
+    [
+        Table("1.1", ("7001", "20", "50", "16"), ("7001DDU", "20", "50", "16"), ("7001VV", "20", "50", "16"),
+            ("7001ZZ", "20", "50", "16"), ("60/22", "22", "44", "12"), ("6022", "110", "170", "28")),
+    ]), "NSK"));
+
+    private static FoundBearing FindNsk(ScannedComponent part) =>
+        Assert.Single(NskFinder.Identify(new AssemblyScan("Test", [part], [])).Bearings);
+
+    [Fact]
+    public void EachSupplierTakesItsOwnProperties()
+    {
+        var found = FindNsk(Part("anything", designation: "7001DDU", supplier: "NSK"));
+
+        Assert.Equal(("Properties", true, "7001DDU"), (found.FoundBy, found.Certain, found.Candidates[0].Designation));
+        Assert.Empty(NskFinder.Identify(new AssemblyScan("Test", [Part("anything", designation: "7001", supplier: "SKF")], [])).Bearings);
+    }
+
+    [Theory]
+    [InlineData("NSK_7001DDU", "7001DDU")]
+    [InlineData("SKF_7001-2RS1", "7001DDU")]
+    [InlineData("7001-2Z", "7001ZZ")]
+    [InlineData("7001 2RZ", "7001VV")]
+    public void NskFindsItsOwnNameForABearing(string file, string designation)
+    {
+        var found = FindNsk(Part(file, Size));
+
+        Assert.Equal(("Name and size", true, designation), (found.FoundBy, found.Certain, found.Candidates[0].Designation));
+    }
+
+    [Theory]
+    [InlineData("NSK_7001DDU", "7001-2RS1")]
+    [InlineData("NSK_7001ZZ", "7001")] // no shielded one here
+    public void SkfFindsItsOwnNameForAnNskBearing(string file, string designation) =>
+        Assert.Equal(designation, Assert.Single(Find(Part(file, Size))).Candidates[0].Designation);
+
+    [Fact]
+    public void ASealSkfListsUnderAnotherSuffixIsStillSealed()
+    {
+        var finder = new BearingIdentifier(new CatalogueIndex(new BearingCatalogue(
+            [Table("1.1", ("7001", "20", "50", "16"), ("7001-2RSH", "20", "50", "16"))])));
+
+        var found = Assert.Single(finder.Identify(new AssemblyScan("Test", [Part("SKF_7001-2RS1", Size, "7001-2RS1", "SKF")], [])).Bearings);
+
+        Assert.Equal(("Properties", "7001-2RSH"), (found.FoundBy, found.Candidates[0].Designation));
+    }
+
+    [Fact]
+    public void AnotherSuppliersPartSaysSo()
+    {
+        var found = FindNsk(Part("SKF_7001", Size, designation: "7001", supplier: "SKF"));
+
+        Assert.Contains("SKF", found.Note, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ASlashInTheDesignationCounts()
+    {
+        Assert.Equal("60/22", FindNsk(Part("anything", designation: "60/22")).Candidates[0].Designation);
+        Assert.Equal("6022", FindNsk(Part("anything", designation: "6022")).Candidates[0].Designation);
+    }
+
     [Fact]
     public void LooksInsideAssembliesAndCountsRepeats()
     {

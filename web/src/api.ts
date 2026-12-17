@@ -446,7 +446,7 @@ export const api = {
   catalogueState: (s: SupplierId) => call<CatalogueState>(`/api/${s}/catalogue`),
   searchCatalogue: (s: SupplierId, query: CatalogueQuery) => call<CatalogueMatches>(`/api/${s}/search`, post(query)),
   catalogueBearing: (s: SupplierId, b: CatalogueItem) => call<CatalogueDetail>(`/api/${s}/bearings/${b.table}/${b.row}/${b.index}`),
-  scanAssembly: () => call<IdentifiedBearings>('/api/skf/scan', post()),
+  scanAssembly: (s: SupplierId) => call<IdentifiedBearings>(`/api/${s}/scan`, post()),
   catalogueModel: (s: SupplierId, b: CatalogueItem, o: CatalogueOptions) =>
     call<CatalogueModel>(`/api/${s}/bearings/${b.table}/${b.row}/${b.index}/model${withOptions(o)}`),
   buildCatalogueBearing: (s: SupplierId, b: CatalogueItem, o: CatalogueOptions) =>

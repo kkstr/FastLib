@@ -50,6 +50,8 @@ public sealed class StandardList
 
     public int Count => _entries.Count;
 
+    public IEnumerable<CatalogueItem> Items => _entries.Select(e => e.Item);
+
     public IReadOnlyList<CatalogueChapter> Chapters() => _chapters;
 
     public CatalogueMatches Search(CatalogueQuery query) => CatalogueIndex.Search(_entries.Select(e => e.Item), query);

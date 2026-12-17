@@ -10,8 +10,11 @@ namespace FastenerStudio.App;
 internal static class BearingApi
 {
     // A bearing's tables are filled from its line in its supplier's catalogue, where that has one of that very name
-    private static DrawingSheet Drawing(BearingEvaluation e, CatalogueStore catalogue) =>
-        BearingDrawingSheet.Build(e, catalogue.Index(e.Supplier)?.Named(e.Designation, e.Bore, e.Outside, e.Width));
+    private static DrawingSheet Drawing(BearingEvaluation e, CatalogueStore catalogue)
+    {
+        var held = catalogue.Index(e.Supplier);
+        return BearingDrawingSheet.Build(e, held?.Named(e.Designation, e.Bore, e.Outside, e.Width), held is not null);
+    }
 
     public static void MapBearings(this RouteGroupBuilder api)
     {
