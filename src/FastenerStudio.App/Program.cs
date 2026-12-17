@@ -41,9 +41,9 @@ if (instance is { IsFirst: false })
     return;
 }
 
-// Local only: never listen on a network interface. Port 0 = pick a free port.
-// In Development a fixed port is used so the Vite dev server can proxy /api.
-var port = builder.Environment.IsDevelopment() ? 5136 : 0;
+// Local only: never listen on a network interface. The same address every run, so the page can be bookmarked
+// (port 0 = any free one, if something else has it). Development has its own, which the Vite dev server proxies to.
+var port = builder.Environment.IsDevelopment() ? 5136 : LocalPort.Usual();
 builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
 // Answer only to the names of this computer: stops a web site reaching the API through a DNS name of its own.
 builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localhost", "127.0.0.1"]);

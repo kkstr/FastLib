@@ -46,6 +46,9 @@ and run `publish\FastLib.exe`. It opens the page in your default browser and sho
 its icon by the clock opens the page again or exits, and starting it twice just opens the page. That exe needs the .NET 10
 ASP.NET Core and Desktop runtimes on the PC.
 
+The page is at <http://127.0.0.1:5137> every time, so it can be bookmarked
+(another port is used only if something else has that one); FastLib has to be running for it to load.
+
 For a PC with nothing installed, build a setup instead: `powershell -ExecutionPolicy Bypass -File installer\build.ps1`
 makes `publish\FastLib-Setup-<version>.msi`, with the runtimes inside. It installs for the person running it
 (no administrator), adds Start menu and desktop shortcuts, and is removed from Windows' list of installed apps.

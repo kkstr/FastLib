@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.IO.MemoryMappedFiles;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Windows.Forms;
 
 namespace FastenerStudio.App;
@@ -11,6 +14,33 @@ namespace FastenerStudio.App;
 internal static class Browser
 {
     public static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+}
+
+internal static class LocalPort
+{
+    private const int Fixed = 5137;
+
+    /// <summary>The program's own port, or 0 (any free one) when it can't be had.</summary>
+    public static int Usual()
+    {
+        // A listener on every address wouldn't stop this one being opened beside it, so look for any first
+        if (IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(l => l.Port == Fixed))
+        {
+            return 0;
+        }
+
+        try
+        {
+            // Windows can reserve a port that nothing is listening on
+            using var probe = new TcpListener(IPAddress.Loopback, Fixed);
+            probe.Start();
+            return Fixed;
+        }
+        catch (SocketException)
+        {
+            return 0;
+        }
+    }
 }
 
 internal sealed class SingleInstance : IDisposable
