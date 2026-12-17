@@ -15,6 +15,7 @@ import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { MaterialField } from './MaterialField'
 import { useForCad } from './forCad'
+import { buttonTypes } from './hardened'
 import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
@@ -27,7 +28,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 /** The ribbon's picture for a type, by its group. */
 /** The common types get a large button; the rest of their group sit beside them as small ones. */
 const LARGE = ['iso4017', 'iso4014', 'iso4162', 'iso4762', 'iso10642', 'iso4029', 'iso4032', 'iso4161', 'iso7040',
-  'iso7089', 'iso7090', 'iso2338', 'iso8734']
+  'iso7089', 'iso7090', 'iso2338']
 
 const OPTIONS = [
   ['tip', 'tipChamfer', 'Tip chamfer'],
@@ -82,6 +83,9 @@ export function FastenerPanel(props: {
   const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.id === request.typeId)
+  // The plain type this one is chosen under, and its hardened version, where there is such a pair
+  const plain = types.find((t) => t.id === request.typeId && t.hardenedId) ?? types.find((t) => t.hardenedId === request.typeId)
+  const hardened = types.find((t) => t.id === plain?.hardenedId)
 
   useEffect(() => {
     api.fastenerTypes().then(setTypes, (e: unknown) => setLoadError(message(e)))
@@ -122,6 +126,8 @@ export function FastenerPanel(props: {
   }
 
   const changeType = (typeId: string) => {
+    // Its button, pressed again, leaves a hardened part hardened
+    if (typeId === plain?.id && request.typeId === hardened?.id) return
     const next = types.find((t) => t.id === typeId)
     // Pins are sized "10", screws "M10": keep the same diameter when switching between them.
     const other = request.size.startsWith('M') ? request.size.slice(1) : `M${request.size}`
@@ -182,6 +188,21 @@ export function FastenerPanel(props: {
       )}
 
       <Group title="Fastener">
+        {plain && hardened && (
+          <>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={request.typeId === hardened.id}
+                disabled={request.typeId === plain.id && !hardened.sizes.includes(request.size)}
+                // Size, length and dimensions stay: the grades and material are the other standard's
+                onChange={(e) => update({ typeId: e.target.checked ? hardened.id : plain.id, grade: undefined, material: undefined })}
+              />
+              Hardened ({hardened.coarseStandard})
+            </label>
+            {!hardened.sizes.includes(request.size) && <p className="hint">{hardened.coarseStandard} stops at ⌀{hardened.sizes[hardened.sizes.length - 1]}.</p>}
+          </>
+        )}
         <Field icon="FEAT_CYLINDRICAL_FACE" label="Size">
           <select aria-label="Size" value={request.size} onChange={(e) => update({ size: e.target.value, pitch: undefined, length: undefined, dimensions: undefined })}>
             {type.sizes.map((s) => (
@@ -302,15 +323,18 @@ export function FastenerPanel(props: {
       <Ribbon active={props.active}>
         {props.ribbonStart}
         {props.groups.map((group) => {
-          const offered = types.filter((t) => t.group === group)
+          const offered = buttonTypes(types).filter((t) => t.group === group)
+          const pressed = (t: FastenerType) => t.id === request.typeId || t.hardenedId === request.typeId
+          // A hardened part shows its own picture on its plain type's button
+          const picture = (t: FastenerType) => `part:${t.hardenedId === request.typeId ? request.typeId : t.id}`
           return (
             <RibbonGroup key={group} label={group}>
               {offered.filter((t) => LARGE.includes(t.id)).map((t) => (
-                <RibbonButton key={t.id} icon={`part:${t.id}`} label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => changeType(t.id)} />
+                <RibbonButton key={t.id} icon={picture(t)} label={t.shortName} title={t.label} pressed={pressed(t)} onClick={() => changeType(t.id)} />
               ))}
               <RibbonStack
                 commands={offered.filter((t) => !LARGE.includes(t.id)).map((t) => ({
-                  key: t.id, icon: `part:${t.id}`, label: t.shortName, title: t.label, pressed: t.id === request.typeId, onClick: () => changeType(t.id),
+                  key: t.id, icon: picture(t), label: t.shortName, title: t.label, pressed: pressed(t), onClick: () => changeType(t.id),
                 }))}
               />
             </RibbonGroup>

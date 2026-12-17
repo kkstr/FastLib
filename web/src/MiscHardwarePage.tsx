@@ -3,6 +3,7 @@ import { api, type FastenerType, type MiscPage } from './api'
 import type { Batch } from './batch'
 import type { Busy } from './busy'
 import { FastenerPanel } from './FastenerPanel'
+import { buttonTypes } from './hardened'
 import { HardwareButtons } from './HardwareButtons'
 import { MiscPanel } from './MiscPanel'
 import { RibbonButton, RibbonGroup } from './Ribbon'
@@ -33,7 +34,7 @@ export function MiscHardwarePage(props: {
 
   const pinButtons = (
     <RibbonGroup label="Pins">
-      {pins.map((t) => (
+      {buttonTypes(pins).map((t) => (
         <RibbonButton
           key={t.id}
           icon={`part:${t.id}`}

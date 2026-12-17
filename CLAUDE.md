@@ -272,6 +272,8 @@ reference/vba/                     original macros = the spec (read-only)
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
 - **Pins are in Misc Hardware** (2026-12-17, owner's request): one ribbon (`MiscHardwarePage`) chooses between
   the misc panel and the fastener panel for pins; they stay fasteners in the core.
+- **One Dowel Pin button** (2026-12-17, owner's request): **Hardened (ISO 8734)** is a tick box, not a second
+  button (`FastenerType.HardenedId`; web `hardened.ts`). The core still has two types, with their own file names.
 - **Manage group** (2026-12-17; owner: it was a bit empty): connect, save folders, data folder, help,
   diagnostics (with the test cylinder and this session's log) and copy report. `ManageApi` opens only its own
   named folders. Save folders has **Browse** (Windows' folder picker, saved at once). The picker and Explorer are

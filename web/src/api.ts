@@ -32,6 +32,8 @@ export type FastenerType = {
   partiallyThreaded: boolean
   needsLength: boolean
   hasThread: boolean
+  /** The type that is this one hardened: offered as a tick box, not as a button of its own. */
+  hardenedId?: string | null
   optionFlags: ('tip' | 'head' | 'headFinish' | 'nutChamfer' | 'countersink' | 'washerFace')[]
   sizes: string[]
 }
