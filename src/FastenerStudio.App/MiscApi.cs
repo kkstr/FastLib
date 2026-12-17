@@ -18,6 +18,7 @@ internal static class MiscApi
                 type.Label,
                 type.ShortName,
                 type.Standard,
+                type.Group,
                 Materials = type.Materials.Select(m => new { m.Id, m.Label }),
                 Sizes = type.Sizes.Select(s => new { s.Key, s.Label }),
             }),

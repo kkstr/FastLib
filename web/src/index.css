@@ -765,13 +765,33 @@ progress {
   white-space: nowrap;
   padding-right: 0.75rem;
 }
-.folder-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+.folders-dialog {
+  width: 34rem;
+  max-width: calc(100% - 1rem);
+  box-sizing: border-box;
 }
-.folder-row .field {
-  flex: 1;
+.folders-dialog .hint {
+  margin: 0 0 0.75rem;
+}
+.folders-dialog .status {
+  margin: 0.75rem 0 0;
+}
+/* one gap between everything, one height for the boxes and buttons */
+.folders {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.folders input,
+.folders button {
+  box-sizing: border-box;
+  height: 1.85rem;
+  margin: 0;
+}
+.folders button[type='submit'] {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 .activity {
   margin: 0;

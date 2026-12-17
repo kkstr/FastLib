@@ -222,7 +222,7 @@ public class DrawingTests
                 {
                     var e = BearingEvaluator.Evaluate(new("skf", type.Id, series.Key, size.BoreCode));
                     sheets.Add((e.FileStem, BearingDrawingSheet.Build(e)));
-                    e = BearingEvaluator.Evaluate(new("skf", type.Id, series.Key, size.BoreCode, Detailed: true));
+                    e = BearingEvaluator.Evaluate(new("skf", type.Id, series.Key, size.BoreCode, Internals: true, Seals: true));
                     sheets.Add((e.FileStem, BearingDrawingSheet.Build(e)));
                 }
             }

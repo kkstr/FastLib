@@ -51,7 +51,7 @@ internal static class BearingApi
                     document = result.DocumentTitle,
                     fileName = evaluation.FileStem + cad.PartExtension,
                     checks,
-                    warnings = evaluation.Detailed && !cad.SupportsBearingInternals
+                    warnings = evaluation.Internals && !cad.SupportsBearingInternals
                         ? [.. result.Warnings, $"Balls or rollers and the cage can’t be built in {cad.AdapterName} yet: rings and seals only."]
                         : result.Warnings,
                     featureTree = result.FeatureTree,

@@ -5,11 +5,12 @@ import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { HardwareButtons } from './HardwareButtons'
 import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
 import { MiscBatchPanel } from './MiscBatchPanel'
-import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
+import { Ribbon } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import type { TypeChooser } from './typeChooser'
 import { DesignChecker, Field, Group, Workspace } from './Workspace'
@@ -203,18 +204,7 @@ export function MiscPanel(props: {
   return (
     <Workspace panel={panel} panelRef={panelRef}>
       <Ribbon active={props.active}>
-        <RibbonGroup label="Hardware">
-          {page.types.map((t) => (
-            <RibbonButton
-              key={t.id}
-              icon={`part:${t.id}`}
-              label={t.shortName}
-              title={t.label}
-              pressed={t.id === request.typeId}
-              onClick={() => choose(t.id)}
-            />
-          ))}
-        </RibbonGroup>
+        <HardwareButtons types={page.types} pressed={request.typeId} choose={choose} />
         {props.ribbonEnd}
         <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} onBuild={() => void build()} onReset={reset} />
       </Ribbon>

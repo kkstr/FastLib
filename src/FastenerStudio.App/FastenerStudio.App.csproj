@@ -11,7 +11,14 @@
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
     <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
     <WebDir>$(MSBuildThisFileDirectory)..\..\web\</WebDir>
+    <!-- For the folder picker only -->
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Drawing" />
+    <Using Remove="System.Windows.Forms" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\FastenerStudio.Core\FastenerStudio.Core.csproj" />

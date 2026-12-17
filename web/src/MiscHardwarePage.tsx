@@ -3,6 +3,7 @@ import { api, type FastenerType, type MiscPage } from './api'
 import type { Batch } from './batch'
 import type { Busy } from './busy'
 import { FastenerPanel } from './FastenerPanel'
+import { HardwareButtons } from './HardwareButtons'
 import { MiscPanel } from './MiscPanel'
 import { RibbonButton, RibbonGroup } from './Ribbon'
 import type { TypeChooser } from './typeChooser'
@@ -49,20 +50,13 @@ export function MiscHardwarePage(props: {
   )
 
   const hardwareButtons = (
-    <RibbonGroup label="Hardware">
-      {hardware.map((t) => (
-        <RibbonButton
-          key={t.id}
-          icon={`part:${t.id}`}
-          label={t.shortName}
-          title={t.label}
-          onClick={() => {
-            misc.current?.choose(t.id)
-            setView('misc')
-          }}
-        />
-      ))}
-    </RibbonGroup>
+    <HardwareButtons
+      types={hardware}
+      choose={(typeId) => {
+        misc.current?.choose(typeId)
+        setView('misc')
+      }}
+    />
   )
 
   return (
