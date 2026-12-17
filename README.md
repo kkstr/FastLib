@@ -59,7 +59,8 @@ then build. A public setup leaves them out: they are their makers' artwork.
 
 To release on GitHub, raise `Version` in `Directory.Build.props`, merge it, then on `main` run
 `powershell -ExecutionPolicy Bypass -File installer\release.ps1` (add `-Draft` to look it over before it is public).
-It builds the public setup and attaches it to a new release; GitHub adds the source.
+It builds the public setup and attaches it to a new release; GitHub adds the source. `-Everything` releases the
+setup with the SKF figures and CAD artwork instead.
 
 ## Searching the SKF catalogue
 
@@ -99,8 +100,9 @@ name, checked against its measured size. Failing that, anything round with a bea
 diameter and width is listed as possible, for you to check.
 
 The catalogue data is built in from `data/skf-catalogue.csv`, where that file exists when you build. Git ignores
-it: neither the catalogue nor its figures are part of this repository, and a program built with them should not
-be published. (A catalogue read by an earlier version, in `%APPDATA%\FastenerStudio\bearings`, is used instead.)
+it: neither the catalogue nor its figures are part of this repository's source. The setup on the Releases page from
+v0.2.0 carries them, with the CAD systems' logos and icons; those belong to their owners and are not covered by the
+MIT licence. (A catalogue read by an earlier version, in `%APPDATA%\FastenerStudio\bearings`, is used instead.)
 
 Each supplier's **Simplified** page builds standard sizes from ISO dimensions. Two build options, both
 ticked to start with, add **internal geometry** (balls or rollers and cage, SOLIDWORKS only) and **shaped seals

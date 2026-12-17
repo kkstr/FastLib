@@ -1,13 +1,21 @@
-# Releases on GitHub: builds the public setup from main and attaches it to a new release v<version>, to which
-# GitHub adds the source. Raise Version in Directory.Build.props (and merge) first.
-# -Draft leaves it unpublished, to look over on the site. Needs the GitHub CLI, signed in.
-param([switch]$Draft, [string]$Notes = 'Windows setup with .NET included. Needs SOLIDWORKS or Autodesk Inventor to build parts (developed on SOLIDWORKS 2026 and Inventor 2027). The setup is unsigned, so Windows may warn. The SKF bearing catalogue is not included; Simplified bearings work.')
+# Releases on GitHub: builds a setup from main and attaches it to a new release v<version>, to which GitHub adds
+# the source. Raise Version in Directory.Build.props (and merge) first.
+# The setup is the public one, unless -Everything: that carries SKF's figures and the CAD systems' artwork from
+# data\, which are theirs. -Draft leaves it unpublished, to look over on the site. Needs the GitHub CLI, signed in.
+param([switch]$Draft, [switch]$Everything, [string]$Notes)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
 if (-not $gh) { $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe' }
 $version = ([xml](Get-Content (Join-Path $root 'Directory.Build.props'))).Project.PropertyGroup.Version
 $tag = "v$version"
+if (-not $Notes) {
+    $Notes = 'Windows setup with .NET included. Needs SOLIDWORKS or Autodesk Inventor to build parts (developed on SOLIDWORKS 2026 and Inventor 2027). The setup is unsigned, so Windows may warn. '
+    $Notes += if ($Everything) {
+        'Includes the SKF bearing catalogue figures, and logos, icons and colours of SOLIDWORKS, Inventor and NX. These belong to SKF, Dassault Systemes, Autodesk and Siemens and are not covered by the MIT licence of this repository; this project is not affiliated with or endorsed by them.'
+    }
+    else { 'The SKF bearing catalogue is not included; Simplified bearings work.' }
+}
 
 Push-Location $root
 try {
@@ -24,13 +32,19 @@ try {
         throw "$tag exists already: raise Version in Directory.Build.props."
     }
 
-    & (Join-Path $PSScriptRoot 'build.ps1') -Public
+    if ($Everything) {
+        foreach ($needed in 'data\skf-catalogue.csv', 'data\art\logos\solidworks.png') {
+            if (-not (Test-Path $needed)) { throw "$needed is missing: this computer can't build a setup with everything." }
+        }
+    }
+    & (Join-Path $PSScriptRoot 'build.ps1') -Public:(-not $Everything)
+    $folder = if ($Everything) { 'publish' } else { 'publish\public' }
 
     $options = @('--target', $commit, '--title', "FastenerStudio $version", '--notes', $Notes)
     # After the first release, GitHub lists what changed since the last one
     if ($released.Count -gt 0) { $options += '--generate-notes' }
     if ($Draft) { $options += '--draft' }
-    & $gh release create $tag (Join-Path $root "publish\public\FastenerStudio-Setup-$version.msi") @options
+    & $gh release create $tag (Join-Path $root "$folder\FastenerStudio-Setup-$version.msi") @options
     if ($LASTEXITCODE -ne 0) { throw 'Creating the release failed.' }
 }
 finally {
