@@ -11,9 +11,10 @@ internal static class CatalogueApi
 {
     private const long LargestPdf = 200_000_000; // the catalogue is some 23 MB
 
-    private static (CatalogueDetail Detail, CatalogueModel Model)? Model(CatalogueStore store, int table, int row, int index) =>
+    private static (CatalogueDetail Detail, CatalogueModel Model)? Model(
+        CatalogueStore store, int table, int row, int index, CatalogueOptions options) =>
         store.Index() is { } catalogue && catalogue.Detail(table, row, index) is { } detail
-        && CatalogueShape.Build(detail, catalogue.Basic(detail)) is { } model
+        && CatalogueShape.Build(detail, catalogue.Basic(detail), options) is { } model
             ? (detail, model)
             : null;
 
@@ -42,8 +43,8 @@ internal static class CatalogueApi
 
         // What building it would make: the drawing, the file name and what the model leaves out.
         api.MapGet("/skf/bearings/{table:int}/{row:int}/{index:int}/model",
-            (int table, int row, int index, CatalogueStore store, CadWorker cad) =>
-                Model(store, table, row, index) is not var (detail, model)
+            (int table, int row, int index, bool? internals, bool? seals, CatalogueStore store, CadWorker cad) =>
+                Model(store, table, row, index, new(internals == true, seals == true)) is not var (detail, model)
                     ? Results.NotFound()
                     : Results.Ok(new
                     {
@@ -74,9 +75,15 @@ internal static class CatalogueApi
         });
 
         api.MapPost("/skf/bearings/{table:int}/{row:int}/{index:int}/build",
-            async (int table, int row, int index, CatalogueStore store, CadWorker cad) =>
+            async (int table, int row, int index, bool? internals, bool? seals, CatalogueStore store, CadWorker cad) =>
             {
-                if (Model(store, table, row, index) is not var (_, model))
+                if (internals == true && !cad.SupportsBearingInternals)
+                {
+                    return Results.Problem(title: "Not available",
+                        detail: $"Internal geometry can’t be built in {cad.AdapterName} yet.", statusCode: StatusCodes.Status400BadRequest);
+                }
+
+                if (Model(store, table, row, index, new(internals == true, seals == true)) is not var (_, model))
                 {
                     return Results.NotFound();
                 }

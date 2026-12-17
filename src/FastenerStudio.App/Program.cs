@@ -114,6 +114,7 @@ api.MapGet("/cad/systems", (CadRouter cads) => cads.Systems.Select(c => new
     Profiles = c.SupportsProfiles,
     ModelledThreads = c.SupportsModelledThreads,
     AssemblyScan = c.SupportsAssemblyScan,
+    BearingInternals = c.SupportsBearingInternals,
 }));
 
 // The CAD systems' own icons, read from their installs on this computer (never shipped with the program).

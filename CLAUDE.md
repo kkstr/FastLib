@@ -213,8 +213,8 @@ reference/vba/                     original macros = the spec (read-only)
   print dialog). `Core/Drawing`: `FastenerDrawing`, `PartDrawings`, `SheetLayout`, `SheetBuilder`; the web
   `DrawingView` only draws what it is given. `Preview/RecipeMesher` and `ICadAdapter.GetMesh` are no longer
   used by the server; kept in case a 3D view comes back.
-- **Sheet details** (2026-12-17, owner's request): no notes on the drawing (CUSTOM and SIMPLIFIED are in
-  the title); beige SOLIDWORKS sheet on screen, white in print; the box over the title holds the CAD
+- **Sheet details** (2026-12-17, owner's request): no notes on a drawing (CUSTOM and SIMPLIFIED are in
+  the title), **except catalogue bearings** (below); beige SOLIDWORKS sheet on screen, white in print; the box over the title holds the CAD
   system's logo, from `ICadAdapter.Logo()` (`/api/cad/logo`), so another adapter shows its own. Like the
   icons it is read from the local install, never stored in the repo.
 - **Dimension text** (2026-12-17, owner's request): size 5, always level (vertical dimensions break their
@@ -335,6 +335,20 @@ reference/vba/                     original macros = the spec (read-only)
   - Still boundary rings (454): needle cage assemblies (that is their real outside), combined needle
     bearings (7.5-7.10), needle thrust, double row / flanged / tandem tapered, ICOS, ConCentra on sleeve
     (2.7), 4.3, encoder units. Also open: the snap ring gap.
+  - **Build options** (2026-12-17; owner: internal geometry and seals, an educated estimate representative of
+    the outside, plus catalogue notes on the drawing). **Built and API-verified**, not yet checked by the owner.
+    - Both off by default. `CatalogueOptions(Internals, Seals)`; `CatalogueShape.Internals/.Seals/.Faces.cs`.
+    - Internals: raceways cut into the rings, balls / rollers / needles and a cage, for 7 992 bearings (all
+      the shaped ones but NNCF 5076 CV, plus the 7.1 needle cages). Sizes and counts are estimates
+      (roller diameter from E - F where the table gives it). No cage in full complement bearings.
+    - `Recipes/PatternedRevolve`: a solid of revolution about its own axis, repeated round the part axis (or
+      cut as cage pockets); the core integrates the pocket volume, so the geometry check still holds.
+      SOLIDWORKS: revolve, "Bearing Axis" (hidden), circular pattern of the body or the cut.
+      **Inventor: not built** (`SupportsBearingInternals` false; the box is disabled). Seals work in both.
+    - Seals: moulded section with a bead and lip, or a pressed shield, in a groove in the outer ring.
+    - **Drawing notes** (`CatalogueDrawingSheet.Notes`): from the table line (title, PDF page, C, C0, Pu,
+      speeds, mass, seals, snap ring, r min, abutments, factors) and what is representative. Two columns of
+      seven lines over the title block; more would be dropped.
   - **Stage 3, reverse search: built 2026-12-17, checked on a test assembly**, not yet on the owner's own.
     SKF page > Scan reads the assembly in front (nothing changed, saved or resolved). Core:
     `Cad/AssemblyScan` (what an adapter describes), `Bearings/Catalogue/BearingIdentifier`: by "Designation"

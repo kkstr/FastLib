@@ -46,6 +46,8 @@ public sealed class CadWorker : IDisposable
 
     public bool SupportsAssemblyScan => _adapter.SupportsAssemblyScan;
 
+    public bool SupportsBearingInternals => _adapter.SupportsBearingInternals;
+
     public byte[]? Logo() => _adapter.Logo();
 
     /// <summary>A call is running or waiting.</summary>

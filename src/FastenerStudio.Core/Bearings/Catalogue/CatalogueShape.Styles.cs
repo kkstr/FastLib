@@ -136,17 +136,15 @@ public static partial class CatalogueShape
         CatalogueDetail detail, double ri, double ro, double h, bool drawnCup,
         List<RecipeOperation> operations, List<string> notes)
     {
-        // Without an inner ring the bore is Fw, under the needles; with one, F is its outside
         var ringed = Figure(detail, "F") is not null;
-        var under = ringed ? Figure(detail, "F")!.Value / 2 : ri;
+        var (under, over, lip) = NeedleSizes(detail, ri, ro, h, drawnCup);
         var span = ro - under;
         if (!(span > 0 && (!ringed || under > ri)))
         {
             return null;
         }
 
-        var wall = (drawnCup ? 0.3 : 0.55) * span;
-        var lip = Math.Min(drawnCup ? wall : 0.12 * 2 * h, 0.4 * h);
+        var wall = ro - over;
         var lipBore = under + (0.08 * span);
         var corner = Math.Clamp(Figure(detail, "r1,2 min") ?? Figure(detail, "r min") ?? 0, 0, 0.6 * Math.Min(wall, lip));
         var shell = new List<ProfilePoint>
@@ -169,6 +167,17 @@ public static partial class CatalogueShape
         notes.Add("The ring's wall and flanges are not in the catalogue: they are drawn in proportion.");
         notes.Add("The needles and cage are not modelled.");
         return new Mates(-h, ri, -h, ro);
+    }
+
+    /// <summary>The radius under the needles (Fw, or the inner ring's F), over them (inside the outer ring) and
+    /// how thick the outer ring's end flanges are.</summary>
+    private static (double Under, double Over, double Lip) NeedleSizes(
+        CatalogueDetail detail, double ri, double ro, double h, bool drawnCup)
+    {
+        // Without an inner ring the bore is Fw, under the needles; with one, F is its outside
+        var under = Figure(detail, "F") / 2 ?? ri;
+        var wall = (drawnCup ? 0.3 : 0.55) * (ro - under);
+        return (under, ro - wall, Math.Min(drawnCup ? wall : 0.12 * 2 * h, 0.4 * h));
     }
 
     /// <summary>A loose needle bearing inner ring: all its sizes are in the table.</summary>
@@ -259,7 +268,7 @@ public static partial class CatalogueShape
     /// <summary>Two single row tapered roller bearings as one set: face to face (/DF) or back to back (/DB),
     /// with a spacer where they stand apart.</summary>
     private static Mates? Pair(
-        CatalogueDetail detail, CatalogueDetail basic, double ri, double ro, double h,
+        CatalogueDetail detail, CatalogueDetail basic, double ri, double ro, double h, bool internals,
         List<RecipeOperation> operations, List<string> notes)
     {
         if (basic.Bearing.Width is not { } single || !(single > 0 && single <= h + 1e-6))
@@ -273,13 +282,31 @@ public static partial class CatalogueShape
             return null;
         }
 
+        var inside = internals && AddInternals(basic, ri, ro, single / 2, one, notes);
         var faceToFace = detail.Bearing.Designation.Contains("/DF", StringComparison.Ordinal);
         var shift = h - (single / 2);
         foreach (var (side, centre) in new[] { ("Left", -shift), ("Right", shift) })
         {
             // Back to back the cups' back faces meet in the middle; face to face they point outwards
             var mirrored = (side == "Right") != faceToFace;
-            operations.AddRange(one.OfType<RevolveProfile>().Select(p => Placed(p, $"{side} {p.Name}", centre, mirrored)));
+            foreach (var op in one)
+            {
+                if (op is RevolveProfile p && !p.Name.StartsWith("Cage", StringComparison.Ordinal))
+                {
+                    operations.Add(Placed(p, $"{side} {p.Name}", centre, mirrored));
+                }
+                else if (op is PatternedRevolve pattern)
+                {
+                    var placed = Placed(pattern, side, centre, mirrored);
+                    // The cage goes in with its pockets, built from the band they are cut from
+                    if (placed.CutsFrom is { } band)
+                    {
+                        operations.Add(band.Profile($"{side} Cage", CageBrass));
+                    }
+
+                    operations.Add(placed);
+                }
+            }
         }
 
         // Whatever rings the arrangement leaves apart in the middle get a spacer
@@ -302,15 +329,30 @@ public static partial class CatalogueShape
         }
 
         notes.Add("The raceways and ribs inside are not in the catalogue: they are drawn from the contact angle and in proportion.");
-        notes.Add(NoRollers);
+        if (!inside)
+        {
+            notes.Add(NoRollers);
+        }
+
         return new Mates(-h, ri, h, ro);
+    }
+
+    private static PatternedRevolve Placed(PatternedRevolve pattern, string side, double centre, bool mirrored)
+    {
+        var flip = mirrored ? -1 : 1;
+        var element = Placed(pattern.Element, $"{side} {pattern.Element.Name}", 0, mirrored);
+        var band = pattern.CutsFrom is not { } b ? null : new CageBand(
+            mirrored ? centre - b.ZHigh : centre + b.ZLow, mirrored ? centre - b.ZLow : centre + b.ZHigh,
+            b.InnerR - (flip * b.Slope * centre), b.OuterR - (flip * b.Slope * centre), flip * b.Slope);
+        return new PatternedRevolve($"{side} {pattern.Name}", element, centre + (flip * pattern.CentreZ), pattern.CentreR,
+            flip * pattern.TiltDegrees, pattern.Count, band);
     }
 
     private static RevolveProfile Placed(RevolveProfile profile, string name, double centre, bool mirrored)
     {
         ProfilePoint Move(ProfilePoint p) => new(centre + (mirrored ? -p.Z : p.Z), p.R);
-        return new RevolveProfile(name, [.. profile.Points.Select(Move)],
-            Arcs: profile.Arcs?.Select(a => new ProfileArc(a.Index, Move(a.Mid))).ToList(), Body: profile.Body);
+        return new RevolveProfile(name, [.. profile.Points.Select(Move)], profile.IsCut,
+            profile.Arcs?.Select(a => new ProfileArc(a.Index, Move(a.Mid))).ToList(), profile.Body);
     }
 
     /// <summary>The designation of the basic bearing in a sleeve unit or a matched pair.</summary>

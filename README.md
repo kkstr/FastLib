@@ -22,8 +22,8 @@ It replaces three working SOLIDWORKS VBA macros:
 - **Weldment profiles:** the whole catalogue (88 types, 1446 sizes) with cross-section drawing, custom
   dimensions, save as `.SLDLFP` into standard / type folders, structural member test and batch.
 - **Bearings (framework):** SKF and NSK pages for the four bearing types as simplified envelopes, with mate
-  references and batch, in their ISO sizes only. Balls, rollers and seals are not modelled yet. Catalogue
-  figures come with the bearings built from your SKF catalogue (below).
+  references and batch, in their ISO sizes only. Catalogue figures, balls, rollers, cages and seals come with
+  the bearings built from your SKF catalogue (below).
 - **Inventor:** fasteners, misc hardware and bearings build as `.ipt` parts.
   Threads are cosmetic there and weldment profiles are SOLIDWORKS only
   ([notes](docs/inventor-porting-notes.md)).
@@ -51,8 +51,18 @@ Pick a bearing and press **Drawing** or **Build Part**. Ball and roller bearings
 inner and outer rings, seals or shields, and snap ring groove and ring, each as its own body. Thrust ball
 bearings are built as their washers, tapered roller bearings as cone and cup (matched pairs too), and insert
 bearings, cam rollers and followers, needle bearings, roller thrust bearings and sleeve units have their own
-shapes. Balls, rollers and cages are not modelled. A few hundred (combined needle bearings, double row
-tapered and some others) are built as their boundary ring only. The page says what each model leaves out or had to estimate.
+shapes. A few hundred (combined needle bearings, double row tapered and some others) are built as their
+boundary ring only. The page says what each model leaves out or had to estimate.
+
+Two **build options**, both off until ticked:
+
+- **Internal geometry** (SOLIDWORKS only): balls or rollers, their cage, and the raceways that hold them.
+- **Shaped seals and shields**: moulded seals and pressed shields seated in a groove, in place of plain discs.
+
+The catalogue prints neither, so both are estimates that fit its outside figures, not SKF's designs.
+
+The drawing carries **notes** from the bearing's catalogue line: load ratings, fatigue limit, speeds, mass,
+corner and mounting dimensions, calculation factors and the PDF page, and says what is only representative.
 
 **Finding the bearings in an assembly:** with the assembly open in SOLIDWORKS, press **Scan** on the SKF page.
 It reads each component without changing anything and lists the bearings, how many there are and a link to

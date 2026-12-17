@@ -85,9 +85,13 @@ export function CataloguePanel(props: {
   const [matches, setMatches] = useState<CatalogueMatches | null>(null)
   const [detail, setDetail] = useState<CatalogueDetail | null>(null)
   const [model, setModel] = useState<CatalogueModel | null>(null)
+  // What to build besides the outside: off unless asked for
+  const [internals, setInternals] = useState(false)
+  const [seals, setSeals] = useState(false)
   const [view, setView] = useState<'list' | 'drawing' | 'scan'>('list') // what the graphics area shows
   const drawing = view === 'drawing'
   const cad = useCad()
+  const withInternals = internals && cad.bearingInternals
   const [scan, setScan] = useForCad<IdentifiedBearings>()
   const [result, setResult] = useForCad<BearingBuildResult>()
   const [buildError, setBuildError] = useForCad<string>()
@@ -97,6 +101,21 @@ export function CataloguePanel(props: {
   useEffect(() => {
     api.skfCatalogue().then(setCatalogue, (e: unknown) => setError(message(e)))
   }, [])
+
+  // The drawing shows what would be built, so it follows the options
+  useEffect(() => {
+    if (!detail) return
+    let stale = false
+    api.catalogueModel(detail.bearing, { internals: withInternals, seals }).then(
+      (m) => {
+        if (!stale) setModel(m)
+      },
+      () => {}, // no bore, outside diameter and width to build from
+    )
+    return () => {
+      stale = true
+    }
+  }, [detail, withInternals, seals])
 
   const loaded = catalogue?.loaded === true
   const imported = catalogue?.imported
@@ -154,12 +173,6 @@ export function CataloguePanel(props: {
       },
       (e: unknown) => setError(message(e)),
     )
-    api.catalogueModel(item).then(
-      (m) => {
-        if (chosenRef.current === key) setModel(m)
-      },
-      () => {}, // no bore, outside diameter and width to build from
-    )
   }
 
   const scanAssembly = async () => {
@@ -189,7 +202,7 @@ export function CataloguePanel(props: {
     setResult(null)
     setBuildError(null)
     try {
-      setResult(await api.buildCatalogueBearing(detail.bearing))
+      setResult(await api.buildCatalogueBearing(detail.bearing, { internals: withInternals, seals }))
     } catch (e) {
       setBuildError(message(e))
     } finally {
@@ -281,6 +294,24 @@ export function CataloguePanel(props: {
             <input type="checkbox" checked={filters.popularOnly} onChange={(e) => update({ popularOnly: e.target.checked })} />
             Popular items only (SKF’s ▶)
           </label>
+        </Group>
+      )}
+
+      {detail && (
+        <Group title="Build options">
+          <label className="check">
+            <input type="checkbox" checked={withInternals} disabled={!cad.bearingInternals} onChange={(e) => setInternals(e.target.checked)} />
+            Internal geometry (balls or rollers, cage)
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={seals} onChange={(e) => setSeals(e.target.checked)} />
+            Shaped seals and shields
+          </label>
+          <p className="hint">
+            {cad.bearingInternals
+              ? 'Both are estimates that fit the catalogue’s outside figures.'
+              : `Internal geometry can’t be built in ${cad.name} yet. Seals are an estimate.`}
+          </p>
         </Group>
       )}
 
