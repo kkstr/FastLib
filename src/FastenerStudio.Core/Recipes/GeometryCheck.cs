@@ -39,17 +39,17 @@ public static class GeometryCheck
         if (expected.VolumeMm3 is { } volume)
         {
             checks.Add(new("Volume (mm³)", Fmt(volume), Fmt(measured.VolumeMm3),
-                Math.Abs(measured.VolumeMm3 - volume) <= VolumeRelativeTolerance * Math.Max(1, Math.Abs(volume))));
+                Math.Abs(measured.VolumeMm3 - volume) <= expected.VolumeTolerance * Math.Max(1, Math.Abs(volume))));
         }
 
         checks.AddRange(
         [
-            Length("Z min (mm)", e.MinZ, m.MinZ),
-            Length("Z max (mm)", e.MaxZ, m.MaxZ),
-            Length("X min (mm)", e.MinX, m.MinX),
-            Length("X max (mm)", e.MaxX, m.MaxX),
-            Length("Y min (mm)", e.MinY, m.MinY),
-            Length("Y max (mm)", e.MaxY, m.MaxY),
+            Length("Z min (mm)", e.MinZ, m.MinZ, expected.LengthTolerance),
+            Length("Z max (mm)", e.MaxZ, m.MaxZ, expected.LengthTolerance),
+            Length("X min (mm)", e.MinX, m.MinX, expected.LengthTolerance),
+            Length("X max (mm)", e.MaxX, m.MaxX, expected.LengthTolerance),
+            Length("Y min (mm)", e.MinY, m.MinY, expected.LengthTolerance),
+            Length("Y max (mm)", e.MaxY, m.MaxY, expected.LengthTolerance),
         ]);
         return checks;
     }
@@ -62,18 +62,18 @@ public static class GeometryCheck
         var checks = new List<CheckResult>
         {
             new("Sketch curves", Fmt(expected.Curves), Fmt(measured.Curves), expected.Curves == measured.Curves),
-            Length("Outline length (mm)", expected.LengthMm, measured.LengthMm),
+            Length("Outline length (mm)", expected.LengthMm, measured.LengthMm, LengthToleranceMm),
         };
         if (expected.ConstructionLengthMm > 0 || measured.ConstructionLengthMm > 0)
         {
-            checks.Add(Length("Construction length (mm)", expected.ConstructionLengthMm, measured.ConstructionLengthMm));
+            checks.Add(Length("Construction length (mm)", expected.ConstructionLengthMm, measured.ConstructionLengthMm, LengthToleranceMm));
         }
 
         return checks;
     }
 
-    private static CheckResult Length(string name, double expected, double actual) =>
-        new(name, Fmt(expected), Fmt(actual), Math.Abs(actual - expected) <= LengthToleranceMm);
+    private static CheckResult Length(string name, double expected, double actual, double tolerance) =>
+        new(name, Fmt(expected), Fmt(actual), Math.Abs(actual - expected) <= tolerance);
 
     private static string Fmt(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
 }

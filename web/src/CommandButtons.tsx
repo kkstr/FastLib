@@ -25,6 +25,8 @@ export function CommandButtons(props: {
   canPrint: boolean
   onBuild: () => void
   onReset: () => void
+  /** Leave out the batch command: this kind of part has no library to build. */
+  noBatch?: boolean
 }) {
   const cad = useCad()
   return (
@@ -39,7 +41,7 @@ export function CommandButtons(props: {
       <RibbonStack
         commands={[
           { key: 'save', icon: 'STANDARD_SAVE', label: 'Save', title: 'Save the part just built', disabled: !props.canSave, onClick: () => reveal(props.panel.current, 'save') },
-          { key: 'batch', icon: 'DRAWING_BATCH', label: 'Batch Library', title: 'Build and save many sizes', onClick: () => reveal(props.panel.current, 'batch') },
+          ...(props.noBatch ? [] : [{ key: 'batch', icon: 'DRAWING_BATCH', label: 'Batch Library', title: 'Build and save many sizes', onClick: () => reveal(props.panel.current, 'batch') }]),
           { key: 'reset', icon: 'STANDARD_UNDO', label: 'Reset', title: 'Back to the default settings', onClick: props.onReset },
           { key: 'print', icon: 'STANDARD_PRINT', label: 'Print', title: 'Print the drawing (or save it as PDF)', disabled: !props.canPrint, onClick: () => window.print() },
         ]}

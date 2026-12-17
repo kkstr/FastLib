@@ -30,6 +30,9 @@ public interface ICadAdapter
     /// <summary>Whether it can build the balls or rollers and cage of a bearing (patterned revolves).</summary>
     bool SupportsBearingInternals => false;
 
+    /// <summary>Gear teeth (<see cref="Recipes.ToothCut"/>) can be cut; a rack needs none.</summary>
+    bool SupportsGearTeeth => false;
+
     /// <summary>Describes the components of the assembly in front, changing nothing.</summary>
     /// <exception cref="CadException">No assembly is in front, or this CAD system can't be read.</exception>
     AssemblyScan ScanAssembly() => throw new CadException("scan assembly", $"Scanning an assembly isn't available for {Name} yet.");

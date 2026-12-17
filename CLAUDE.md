@@ -402,6 +402,16 @@ reference/vba/                     original macros = the spec (read-only)
   `InventorMaterials` (add a density to `TitleData` with each new material). All 15 SOLIDWORKS names checked in
   SOLIDWORKS 2026. Four Inventor names (Steel, Mild; Aluminum 7075; Bronze, Soft Tin; Acetal Resin, Black) are
   unchecked: a running Inventor lists only those its libraries hold. Weldments take their material from the grade.
+- **Gears tab** (2026-12-17, owner's request; "the profiles don't need to be exactly involute just
+  representative"): spur, helical, internal (ring), rack, worm, worm wheel. Built and API-verified, not yet checked
+  by the owner. Core: `Gears/` (`GearData` holds the fields the page shows; `ToothForm`, `GearEvaluator`,
+  `GearRecipe`), recipe op `ToothCut` (one tooth space, cut and patterned; swept with a twist for helical, worm and
+  wheel), `Drawing/GearDrawing`; App: `GearApi`; web: `GearPanel`.
+  - ISO 53 proportions (addendum m, dedendum 1.25 m; worm 1.2 m). No profile shift or undercut (the checker says so).
+    A helical gear's module is the normal one. Worm: ZA form, axial module. Wheel: throated blank, teeth a
+    straight helical cut at the worm's lead angle (not a generated worm-wheel flank).
+  - About 10-20 s a gear (150 teeth 35 s). No batch library. Bore mate reference on the z = 0 face.
+  - Teeth are cut in SOLIDWORKS only (`SupportsGearTeeth`); Inventor builds the rack. Not yet ported there.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

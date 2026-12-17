@@ -24,6 +24,10 @@ It replaces three working SOLIDWORKS VBA macros:
 - **Bearings (framework):** SKF and NSK pages for the four bearing types as simplified envelopes, with mate
   references and batch, in their ISO sizes only, with an option for representative balls, rollers, cages and
   seals. Catalogue figures come with the SKF catalogue list (below).
+- **Gears:** spur, helical, internal (ring), rack, worm and worm wheel, from module and tooth count, with a
+  drawing and gear data table. Tooth flanks are representative, not exact involutes: good for packaging and
+  appearance, not for cutting teeth from the model. Teeth are cut in SOLIDWORKS; Inventor builds the rack only.
+- **Materials:** the usual one, a few from your CAD system's own library, or any name typed.
 - **Inventor:** fasteners, misc hardware and bearings build as `.ipt` parts.
   Threads are cosmetic there and weldment profiles are SOLIDWORKS only
   ([notes](docs/inventor-porting-notes.md)).

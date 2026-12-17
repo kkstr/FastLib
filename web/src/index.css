@@ -1107,3 +1107,9 @@ progress {
 .cad-question button {
   border-color: var(--line);
 }
+
+/* The Gears page: each value by its name */
+.gear-values { width: 100%; table-layout: fixed; }
+.gear-values th { width: 40%; text-align: left; font-weight: normal; white-space: normal; }
+.gear-values input, .gear-values select { width: 100%; box-sizing: border-box; }
+.gear-values td:nth-child(3) { width: 30px; white-space: nowrap; }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using FastenerStudio.Core.Bearings;
 using FastenerStudio.Core.Fasteners;
+using FastenerStudio.Core.Gears;
 using FastenerStudio.Core.Misc;
 using FastenerStudio.Core.Profiles;
 using FastenerStudio.Core.Recipes;
@@ -99,6 +100,11 @@ internal static class TitleData
         catalogueKg is { } mass ? Grams(mass)
         : Densities.TryGetValue(material, out var density) ? Grams(volumeMm3 * 1e-9 * density) + " EST."
         : NotApplicable;
+
+    // ---------------------------------------------------------------- gears
+
+    public static string Weight(GearEvaluation evaluation, double volumeMm3) =>
+        Densities.TryGetValue(evaluation.Material, out var density) ? Grams(volumeMm3 * 1e-9 * density) : NotApplicable;
 
     // ---------------------------------------------------------------- misc
 

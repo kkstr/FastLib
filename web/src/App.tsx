@@ -7,6 +7,7 @@ import { CadContext, LOOKS, SOLIDWORKS, type Look } from './cad'
 import { CadMenu } from './CadMenu'
 import type { Busy } from './busy'
 import { FastenerPanel } from './FastenerPanel'
+import { GearPanel } from './GearPanel'
 import { LookMenu } from './LookMenu'
 import { useCopyReport } from './copyReport'
 import { DiagnosticsDialog, FoldersDialog } from './Manage'
@@ -19,7 +20,7 @@ const HELP = 'https://github.com/kkstr/FastenerStudio#readme'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Page = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings'
+type Page = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings' | 'gears'
 // The Manage tab changes the CommandManager only: the part page stays on the screen
 type Tab = Page | 'manage'
 
@@ -30,6 +31,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'misc', label: 'Misc Hardware' },
   { id: 'profiles', label: 'Weldments' },
   { id: 'bearings', label: 'Bearings' },
+  { id: 'gears', label: 'Gears' },
   { id: 'manage', label: 'Manage' },
 ]
 
@@ -169,6 +171,11 @@ export default function App() {
             {opened.includes('profiles') && (
               <div className="page" hidden={page !== 'profiles'}>
                 <ProfilePanel active={tab === 'profiles'} {...panel} />
+              </div>
+            )}
+            {opened.includes('gears') && (
+              <div className="page" hidden={page !== 'gears'}>
+                <GearPanel active={tab === 'gears'} connected={connected} busy={busy} setBusy={setBusy} />
               </div>
             )}
             {opened.includes('bearings') && (

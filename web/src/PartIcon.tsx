@@ -120,7 +120,57 @@ function profile(shape: string, letters: string) {
   )
 }
 
+/** A toothed wheel about (16, 16): `teeth` flat-topped teeth, turned by `lean` radians across their height. */
+function cog(teeth: number, outer: number, root: number, lean = 0) {
+  const at = (r: number, a: number) => `${(16 + r * Math.cos(a)).toFixed(1)} ${(16 + r * Math.sin(a)).toFixed(1)}`
+  const step = (2 * Math.PI) / teeth
+  const points = Array.from({ length: teeth }, (_, i) => {
+    const a = i * step
+    return [at(root, a - 0.32 * step), at(outer, a - 0.17 * step + lean), at(outer, a + 0.17 * step + lean), at(root, a + 0.32 * step)].join('L')
+  })
+  return `M${points.join('L')}Z`
+}
+
 const ICONS: Record<string, () => ReactNode> = {
+  spur: () => (
+    <>
+      {body(cog(10, 15, 11))}
+      <circle className="pi-hole" cx="16" cy="16" r="4.5" />
+    </>
+  ),
+  helical: () => (
+    <>
+      {body(cog(10, 15, 11, 0.22))}
+      {detail('M13 6L17 3M22 9L27 9M25 18L28 23')}
+      <circle className="pi-hole" cx="16" cy="16" r="4.5" />
+    </>
+  ),
+  internal: () => (
+    <>
+      <circle className="pi-steel" cx="16" cy="16" r="15" />
+      <path className="pi-hole" d={cog(12, 11, 8)} />
+    </>
+  ),
+  rack: () => (
+    <>
+      {body('M2 25V17H4L6 11H9L11 17H13L15 11H18L20 17H22L24 11H27L29 17H30V25Z')}
+      {detail('M2 14H30')}
+    </>
+  ),
+  worm: () => (
+    <>
+      {body('M2 13H5V19H2ZM27 13H30V19H27Z', 'pi-shade')}
+      {body('M5 9H27V23H5Z')}
+      {accent('M7 9H10L14 23H11ZM15 9H18L22 23H19Z')}
+    </>
+  ),
+  wheel: () => (
+    <>
+      {body(cog(12, 12, 9))}
+      <circle className="pi-hole" cx="16" cy="16" r="3.5" />
+      {accent('M2 26H30V31H2Z')}
+    </>
+  ),
   iso4017: () => hexScrew(false, false),
   iso4014: () => hexScrew(true, false),
   iso4018: () => hexScrew(false, true),

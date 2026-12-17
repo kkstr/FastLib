@@ -247,6 +247,8 @@ public class DrawingTests
             }
         }
 
+        sheets.AddRange(GearTests.Variants().Select(e => (e.FileStem, GearDrawingSheet.Build(e))));
+
         Assert.All(sheets, s => Assert.DoesNotContain(s.Sheet.Texts, t => t.Rotate != 0));
         var clashes = sheets.SelectMany(s => Clashes(s.Sheet).Select(c => $"{s.Name}: {c}")).ToList();
         Assert.True(clashes.Count == 0, $"{clashes.Count} clashes, e.g.\n" + string.Join('\n', clashes
@@ -326,6 +328,19 @@ public class DrawingTests
                     Assert.Contains(sheet.Paths, p => p.Style == LineStyle.Section);
                 }
             }
+        }
+    }
+
+    [Fact]
+    public void EveryGearHasADrawingOnTheSheet()
+    {
+        foreach (var e in GearTests.Variants())
+        {
+            var sheet = GearDrawingSheet.Build(e);
+
+            AssertOnSheet(sheet, e.FileStem);
+            Assert.Contains(sheet.Texts, t => t.Text == "GEAR DATA");
+            Assert.Contains(sheet.Texts, t => t.Text == e.FileStem);
         }
     }
 

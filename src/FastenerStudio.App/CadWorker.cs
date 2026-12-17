@@ -48,6 +48,8 @@ public sealed class CadWorker : IDisposable
 
     public bool SupportsBearingInternals => _adapter.SupportsBearingInternals;
 
+    public bool SupportsGearTeeth => _adapter.SupportsGearTeeth;
+
     public byte[]? Logo() => _adapter.Logo();
 
     /// <summary>A call is running or waiting.</summary>
