@@ -23,6 +23,12 @@ internal static class TitleData
     {
         ["Plain Carbon Steel"] = 7800,
         ["Alloy Steel"] = 7700,
+        ["AISI 1020"] = 7900,
+        ["AISI 1045 Steel, cold drawn"] = 7850,
+        ["AISI 4340 Steel, normalized"] = 7850,
+        ["7075-T6 (SN)"] = 2810,
+        ["Tin Bearing Bronze"] = 8300,
+        ["POM Acetal Copolymer"] = 1390,
         ["AISI 304"] = 8000,
         ["AISI 316 Stainless Steel Sheet (SS)"] = 8000,
         ["Ductile Iron"] = 7100,

@@ -60,12 +60,17 @@ public static class MiscEvaluator
             return Fail($"There is no size '{request.Size}' in {type.Standard}.");
         }
 
-        var material = string.IsNullOrEmpty(request.Material) ? type.Materials[0]
-            : type.Materials.FirstOrDefault(m => m.Id == request.Material);
-        if (material is null)
+        // One of the part's own materials, or else the CAD library name of any other
+        var asked = request.Material?.Trim();
+        if (asked?.Length > MaterialNames.Longest)
         {
-            return Fail($"'{request.Material}' is not a material offered for this part.");
+            return Fail("That material name is too long.");
         }
+
+        var material = string.IsNullOrEmpty(asked) ? type.Materials[0]
+            : type.Materials.FirstOrDefault(m => m.Id == asked || m.CadName.Equals(asked, StringComparison.OrdinalIgnoreCase))
+            ?? new MiscMaterial(MaterialNames.Tag(asked), asked, asked);
+        var shortName = type.Materials.Contains(material) ? material.Label.Split(' ')[0] : material.Label;
 
         double Given(string key) => request.Dimensions?.TryGetValue(key, out var v) == true ? v : size[key];
         DimensionValue Dimension(string key, string label) => new(key, label, Given(key), size[key], Applies: true);
@@ -132,7 +137,7 @@ public static class MiscEvaluator
         {
             MiscKind.ShaftCirclip or MiscKind.BoreCirclip => $"{type.Standard} - {N(size["d1"])} x {N(V("s"))}",
             MiscKind.ORing => $"O-ring ISO 3601-1 - {size.Key}A - {F2(V("d1"))} x {F2(V("d2"))} - N",
-            _ => $"DIN 3760 - A {N(V("d1"))} x {N(V("D"))} x {N(V("b"))} - {material.Label.Split(' ')[0]}",
+            _ => $"DIN 3760 - A {N(V("d1"))} x {N(V("D"))} x {N(V("b"))} - {shortName}",
         };
         var materialTag = material == type.Materials[0] && circlip ? "" : "_" + material.Id.ToUpperInvariant();
         var stem = type.Standard.Replace(" ", "", StringComparison.Ordinal) + "_" + sizeText + materialTag
@@ -141,8 +146,8 @@ public static class MiscEvaluator
         {
             MiscKind.ShaftCirclip => $"CIRCLIP FOR SHAFT {N(size["d1"])}x{N(V("s"))}",
             MiscKind.BoreCirclip => $"CIRCLIP FOR BORE {N(size["d1"])}x{N(V("s"))}",
-            MiscKind.ORing => $"O-RING {F2(V("d1"))}x{F2(V("d2"))} {material.Label.Split(' ')[0]}",
-            _ => $"SHAFT SEAL {N(V("d1"))}x{N(V("D"))}x{N(V("b"))} {material.Label.Split(' ')[0]} (SIMPLIFIED)",
+            MiscKind.ORing => $"O-RING {F2(V("d1"))}x{F2(V("d2"))} {shortName}",
+            _ => $"SHAFT SEAL {N(V("d1"))}x{N(V("D"))}x{N(V("b"))} {shortName} (SIMPLIFIED)",
         } + (custom ? " (CUSTOM)" : "");
 
         List<string> deviations =

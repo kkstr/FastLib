@@ -117,6 +117,9 @@ api.MapGet("/cad/systems", (CadRouter cads) => cads.Systems.Select(c => new
     BearingInternals = c.SupportsBearingInternals,
 }));
 
+// Materials from the chosen CAD system's library, under its names
+api.MapGet("/cad/materials", async (CadWorker cad) => Results.Ok(await cad.Invoke(a => a.Materials())));
+
 // The CAD systems' own icons, read from their installs on this computer (never shipped with the program).
 // Which icons follows the look of the page ("?look="), not the CAD system that builds. All are asked for by
 // their SOLIDWORKS names.

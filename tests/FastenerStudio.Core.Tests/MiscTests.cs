@@ -235,4 +235,17 @@ public class MiscTests
         Assert.All(items, i => Assert.True(i.IsValid));
         Assert.Equal(116, MiscBatchPlanner.Plan(new MiscBatchRequest("iso6194")).Count);
     }
+
+    [Fact]
+    public void AMaterialMayBeOneOfThePartsOwnOrAnyNameFromTheCadLibrary()
+    {
+        var own = MiscEvaluator.Evaluate(new MiscRequest("din471", "20", Material: "stainless"));
+        var sameByName = MiscEvaluator.Evaluate(new MiscRequest("din471", "20", Material: own.Material));
+        Assert.Equal(own.FileStem, sameByName.FileStem);
+
+        var other = MiscEvaluator.Evaluate(new MiscRequest("din471", "20", Material: " AISI 1045 Steel, cold drawn "));
+        Assert.True(other.IsValid);
+        Assert.Equal("AISI 1045 Steel, cold drawn", other.Material);
+        Assert.Contains("AISI-1045-STEEL-COLD-DRAWN", other.FileStem, StringComparison.Ordinal);
+    }
 }

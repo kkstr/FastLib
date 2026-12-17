@@ -6,6 +6,7 @@ import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { HardwareButtons } from './HardwareButtons'
+import { MaterialField } from './MaterialField'
 import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
@@ -116,11 +117,7 @@ export function MiscPanel(props: {
             {type.sizes.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
         </Field>
-        <Field icon="CW_MATERIAL_SELECTED_ITEMS" label="Material">
-          <select aria-label="Material" value={request.material ?? type.materials[0].id} onChange={(e) => update({ material: e.target.value })}>
-            {type.materials.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-          </select>
-        </Field>
+        <MaterialField value={request.material} own={type.materials} onChange={(material) => update({ material })} />
         {evaluation && evaluation.cadMaterial && (
           <p className="hint">
             {cad.id === 'solidworks' ? `Built with the SOLIDWORKS material "${evaluation.cadMaterial}".` : `Built with the nearest ${cad.name} material.`}

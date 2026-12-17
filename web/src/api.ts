@@ -10,6 +10,9 @@ export type CadStatus = {
 }
 
 /** A CAD system the program has an adapter for. */
+/** A material of the CAD system's library: the name requests use, and what that system calls it. */
+export type CadMaterial = { name: string; label: string }
+
 export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean; assemblyScan: boolean; bearingInternals: boolean }
 
 export type CheckResult = { name: string; expected: string; actual: string; pass: boolean }
@@ -361,6 +364,7 @@ export type CatalogueModel = { fileName: string; envelope: boolean; notes: strin
 
 export const api = {
   systems: () => call<CadSystem[]>('/api/cad/systems'),
+  materials: () => call<CadMaterial[]>('/api/cad/materials'),
   status: () => call<CadStatus>('/api/cad/status'),
   statusOf: (system: string) => call<CadStatus>('/api/cad/status', undefined, system),
   connect: () => call<CadStatus>('/api/cad/connect', post()),

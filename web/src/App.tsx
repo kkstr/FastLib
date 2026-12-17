@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { api, setApiCad, type CadSystem } from './api'
+import { api, setApiCad, type CadMaterial, type CadSystem } from './api'
 import { useBackend } from './backend'
 import { BearingsPage } from './BearingsPage'
 import { useBatch } from './batch'
@@ -53,7 +53,8 @@ export default function App() {
   const [look, setLook] = useState<Look | null>(null)
   const backend = useBackend(systems, look, busy !== null)
   const cad = systems.find((s) => s.id === backend.id) ?? SOLIDWORKS
-  const chosen = useMemo(() => ({ ...cad, look: look ?? 'solidworks' }), [cad, look])
+  const [materials, setMaterials] = useState<CadMaterial[]>([])
+  const chosen = useMemo(() => ({ ...cad, look: look ?? 'solidworks', materials }), [cad, look, materials])
   // Requests name the CAD system: set before any panel's effects ask the program something.
   useLayoutEffect(() => setApiCad(cad.id), [cad.id])
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -97,6 +98,10 @@ export default function App() {
   const status = typeof answer === 'object' ? answer : null
   const statusError = typeof answer === 'string' ? answer : null
   const connected = status?.isConnected ?? false
+  // Asked again on connecting: a running CAD system can say which materials it really has
+  useEffect(() => {
+    api.materials().then(setMaterials, () => setMaterials([]))
+  }, [cad.id, connected])
   const panel = { connected, busy, setBusy, batch }
 
   const toggle = (which: 'folders' | 'diagnostics') => setDialog((d) => (d === which ? null : which))

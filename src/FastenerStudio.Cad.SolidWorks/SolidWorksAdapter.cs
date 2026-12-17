@@ -1321,6 +1321,19 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
 
     private const string ProfileRecipeSketch = Core.Profiles.ProfileRecipe.SketchName;
     private const string MaterialLibrary = "SOLIDWORKS Materials";
+
+    // Names in SOLIDWORKS 2026's "SOLIDWORKS Materials" library
+    private static readonly CadMaterial[] UsefulMaterials =
+    [
+        .. new[]
+        {
+            "Plain Carbon Steel", "AISI 1020", "AISI 1045 Steel, cold drawn", "Alloy Steel", "AISI 4340 Steel, normalized",
+            "AISI 304", "AISI 316 Stainless Steel Sheet (SS)", "6061 Alloy", "7075-T6 (SN)", "Brass", "Tin Bearing Bronze",
+            "Gray Cast Iron", "Ductile Iron", "Nylon 6/10", "POM Acetal Copolymer",
+        }.Select(name => new CadMaterial(name, name)),
+    ];
+
+    public IReadOnlyList<CadMaterial> Materials() => UsefulMaterials;
     private const int CosmeticEndBlind = 0; // InsertCosmeticThread3 end type: 0 = blind (as in the macro)
 
     private static void ApplyMaterial(ModelDoc2 model, string material, List<string> warnings)

@@ -13,6 +13,7 @@ import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { MaterialField } from './MaterialField'
 import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
@@ -223,15 +224,7 @@ export function FastenerPanel(props: {
             ))}
           </select>
         </Field>
-        <Field icon="CW_MATERIAL_SELECTED_ITEMS" label="Material">
-          <input
-            aria-label="Material"
-            type="text"
-            placeholder={evaluation?.material ?? ''}
-            value={request.material ?? ''}
-            onChange={(e) => update({ material: e.target.value || undefined })}
-          />
-        </Field>
+        <MaterialField value={request.material} usual={evaluation?.material ?? undefined} onChange={(material) => update({ material })} />
       </Group>
 
       {(type.hasThread || optionsFor(type).length > 0) && <Group title="Options">
