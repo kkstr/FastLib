@@ -217,11 +217,12 @@ internal static class SheetLayout
 
         sheet.Line(LineStyle.Frame, 10, 257.5, 410, 257.5);
         sheet.Line(LineStyle.Frame, 292.3, 223.2, 410, 223.2);
-        sheet.Line(LineStyle.Frame, 292.3, 223.2, 292.3, 287);
-        foreach (var x in new[] { 93.5, 152.9, 225.6 })
-        {
-            Down(x, 257.5, 287);
-        }
+        sheet.Line(LineStyle.Frame, 292.3, 223.2, 292.3, 257.5); // the logo's box
+        sheet.Line(LineStyle.Frame, 225.6, 257.5, 225.6, 272); // the title reaches further left than that
+        sheet.Line(LineStyle.Frame, 292.3, 272, 292.3, 287);
+        Down(93.5, 257.5, 287);
+        Down(152.9, 257.5, 287);
+        Down(225.6, 279.3, 287);
 
         // Ownership, drawing practice, CAD file
         Across(271.1, 10, 93.5);
@@ -244,40 +245,33 @@ internal static class SheetLayout
             row += 4.75;
         }
 
-        // Material and treatments
-        Across(264.8, 152.9, 225.6);
+        // Heat treatment above the material, which runs on under the title's box
+        Across(272, 152.9, 410);
         Across(279.3, 152.9, 292.3);
-        Words(153.7, 260.6, "MATERIAL:", 3);
-        sheet.Fit(172, 263.2, title.Material.ToUpperInvariant(), 3.6, 52, bold: true);
-        Words(153.7, 268.8, "HEAT TREATMENT", 3.2);
-        sheet.Fit(189.3, 275.8, title.HeatTreatment, 3.6, 68, bold: true, anchor: "middle");
+        Words(153.7, 260.6, "HEAT TREATMENT", 3.2);
+        sheet.Fit(189.25, 268.8, title.HeatTreatment, 3.6, 68, bold: true, anchor: "middle");
+        Words(153.7, 275.1, "MATERIAL:", 3);
+        sheet.Fit(222.6, 277.6, title.Material.ToUpperInvariant(), 3.6, 100, bold: true, anchor: "middle");
         Words(153.7, 283.4, "SURFACE TREATMENT", 3.2);
         sheet.Fit(207.3, 283.4, title.SurfaceTreatment, 3.2, 34, bold: true, anchor: "middle");
 
-        // Sign off and weight
-        Across(264.8, 225.6, 292.3);
-        Across(272, 225.6, 292.3);
-        Down(253.4, 257.5, 279.3);
-        Words(226.6, 262.7, "DRAWN BY", 3.2);
-        Words(226.6, 269.9, "CHECKED BY", 3.2);
-        Words(226.6, 277.2, "APPROVED BY", 3.2);
+        // Weight
         Words(226.6, 284.4, "FINISHED WEIGHT", 3.2);
         sheet.Fit(274, 284.4, title.Weight, 3.6, 34, bold: true, anchor: "middle"); // the number, then its unit
 
         // Title, scale and number
-        Across(270.7, 292.3, 410);
-        Across(276.8, 292.3, 315.7);
-        Down(315.7, 270.7, 287);
-        Down(391.7, 270.7, 287);
-        Words(294.2, 261.8, "TITLE:");
-        // Centred in its box (292.3 to 410 across, 257.5 to 270.7 down), both ways
-        sheet.Fit(351.15, 265.8, title.Title, 4.6, 114, bold: true, anchor: "middle");
-        Words(293.6, 275, $"SCALE:{scale}", 3.5);
-        Words(304, 281.2, "DRAWING", 3.2, "middle");
-        Words(304, 285.6, "1 of 1", 3.4, "middle");
-        Words(353.7, 275, "DRAWING/PART NUMBER", 3.6, "middle");
-        sheet.Fit(353.7, 283.5, title.Number, 4.6, 72, bold: true, anchor: "middle");
-        Words(400.85, 275, "REV No.", 3.6, "middle");
-        sheet.Text(400.85, 283.5, Revision, 4.6, "middle", bold: true);
+        Across(278, 292.3, 315.7);
+        Down(315.7, 272, 287);
+        Down(391.7, 272, 287);
+        Words(227.5, 261.8, "TITLE:");
+        // Centred in its box (225.6 to 410 across, 257.5 to 272 down), both ways
+        sheet.Fit(317.8, 266.6, title.Title, 4.6, 175, bold: true, anchor: "middle");
+        Words(293.6, 276.3, $"SCALE:{scale}", 3.5);
+        Words(304, 281.9, "DRAWING", 3.2, "middle");
+        Words(304, 286, "1 of 1", 3.4, "middle");
+        Words(353.7, 276, "DRAWING/PART NUMBER", 3.6, "middle");
+        sheet.Fit(353.7, 284, title.Number, 4.6, 72, bold: true, anchor: "middle");
+        Words(400.85, 276, "REV No.", 3.6, "middle");
+        sheet.Text(400.85, 284, Revision, 4.6, "middle", bold: true);
     }
 }
