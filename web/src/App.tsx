@@ -9,6 +9,7 @@ import type { Busy } from './busy'
 import { FastenerPanel } from './FastenerPanel'
 import { GearPanel } from './GearPanel'
 import { LookMenu } from './LookMenu'
+import { MacroPanel } from './MacroPanel'
 import { useCopyReport } from './copyReport'
 import { DiagnosticsDialog, FoldersDialog } from './Manage'
 import { MiscHardwarePage } from './MiscHardwarePage'
@@ -20,7 +21,7 @@ const HELP = 'https://github.com/kkstr/FastLib#readme'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-type Page = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings' | 'gears'
+type Page = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings' | 'gears' | 'macros'
 // The Manage tab changes the CommandManager only: the part page stays on the screen
 type Tab = Page | 'manage'
 
@@ -32,6 +33,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'profiles', label: 'Weldments' },
   { id: 'bearings', label: 'Bearings' },
   { id: 'gears', label: 'Gears' },
+  { id: 'macros', label: 'Macros' },
   { id: 'manage', label: 'Manage' },
 ]
 
@@ -178,6 +180,11 @@ export default function App() {
                 <GearPanel active={tab === 'gears'} connected={connected} busy={busy} setBusy={setBusy} />
               </div>
             )}
+            {opened.includes('macros') && (
+              <div className="page" hidden={page !== 'macros'}>
+                <MacroPanel active={tab === 'macros'} connected={connected} busy={busy} setBusy={setBusy} />
+              </div>
+            )}
             {opened.includes('bearings') && (
               <div className="page" hidden={page !== 'bearings'}>
                 <BearingsPage active={tab === 'bearings'} {...panel} />
@@ -202,7 +209,7 @@ export default function App() {
             <button type="button" disabled={busy !== null} onClick={() => void connect()}>Connect {cad.name}</button>
           )}
           <span className="spacer" />
-          <span>{busy === 'build' ? 'Building…' : busy === 'scan' ? 'Scanning the assembly…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
+          <span>{busy === 'build' ? 'Building…' : busy === 'scan' ? 'Scanning the assembly…' : busy === 'macro' ? `Running a macro in ${cad.name}: answer it there` : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
           <span>{look === 'solidworks' ? 'MMGS' : 'mm'}</span>
         </footer>
       </div>

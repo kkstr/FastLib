@@ -10,4 +10,9 @@
     <EmbeddedResource Include="Profiles\catalogue.txt" LogicalName="profiles.txt" />
   </ItemGroup>
 
+  <!-- CodeStack's macro library (MIT), as tools/import-codestack.py leaves it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Macros\codestack\**\*" LogicalName="codestack/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

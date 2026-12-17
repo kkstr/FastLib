@@ -1113,3 +1113,56 @@ progress {
 .gear-values th { width: 40%; text-align: left; font-weight: normal; white-space: normal; }
 .gear-values input, .gear-values select { width: 100%; box-sizing: border-box; }
 .gear-values td:nth-child(3) { width: 30px; white-space: nowrap; }
+
+/* ---- the macro library: the list, and a macro's code, in the graphics area */
+.results .macros thead th {
+  top: 2rem;
+  text-align: left;
+}
+.results .macros td {
+  vertical-align: top;
+  text-align: left;
+}
+.results .macros td:first-child {
+  width: 24%;
+}
+.results .macros td:nth-child(2) {
+  white-space: nowrap;
+}
+.results .macros button {
+  text-align: left;
+}
+.results .macros small {
+  display: block;
+  color: #ffd666;
+}
+/* a colour, not opacity: a faded cell is painted over the column bar */
+.results .macros tr.blocked td {
+  color: #b9b9b9;
+}
+.macro-source {
+  margin: 0;
+  padding: 0.75rem;
+  font: 0.85rem/1.4 Consolas, monospace;
+  white-space: pre;
+  tab-size: 4;
+}
+.macro-setting {
+  margin-bottom: 0.4rem;
+}
+.macro-setting label:not(.check) {
+  display: block;
+}
+.macro-setting input[type='text'],
+.macro-setting select {
+  box-sizing: border-box;
+  width: 100%;
+}
+.macro-setting small {
+  display: block;
+  opacity: 0.75;
+}
+.macro-notes {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

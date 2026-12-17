@@ -142,6 +142,7 @@ api.MapGet("/cad/systems", (CadRouter cads) => cads.Systems.Select(c => new
     AssemblyScan = c.SupportsAssemblyScan,
     BearingInternals = c.SupportsBearingInternals,
     GearTeeth = c.SupportsGearTeeth,
+    Macros = c.SupportsMacros,
 }));
 
 // Materials from the chosen CAD system's library, under its names
@@ -353,6 +354,7 @@ api.MapBearings();
 api.MapCatalogue();
 api.MapMisc();
 api.MapGears();
+api.MapMacros();
 api.MapManage();
 
 api.MapFallback(() => Results.NotFound());

@@ -159,6 +159,17 @@ If SOLIDWORKS is installed somewhere other than the default folder, pass
 
 The CAD interop DLLs are referenced from the local installs and are never committed to this repository.
 
+## Macro library
+
+The **Macros** tab holds [CodeStack's SOLIDWORKS macros](https://www.codestack.net/solidworks-tools/) by Xarial,
+under their MIT licence. Search or pick a category, read how a macro is used, change its settings (a layer name,
+an output folder), and press **Run**: it works on whatever is open in SOLIDWORKS, and asks first if the macro
+deletes, saves, closes or prints. 91 run from here. The others need their own window, a class module or a
+Document Manager licence, or aren't VBA; they are listed with a link to their page.
+
+To bring the library up to date, clone `xarial/codestack` somewhere outside this repository, run
+`python -I tools/import-codestack.py <that folder>`, and read what changed before committing it.
+
 ## Using the original macros
 
 The `.bas` files in `reference/vba/` can be imported into the SOLIDWORKS VBA editor
@@ -169,3 +180,5 @@ of each file.
 
 [MIT](LICENSE). The standards data comes from published ISO, EN, AS/NZS and AISC tables.
 The catalogue PDF is read with [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0).
+The macro library is [CodeStack's](https://github.com/xarial/codestack), (c) Xarial Pty Limited (MIT, in
+`src/FastenerStudio.Core/Macros/codestack/LICENSE.md`).

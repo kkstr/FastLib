@@ -1,0 +1,1550 @@
+{
+ "source": "https://github.com/xarial/codestack",
+ "commit": "0cde3849a184cdbbface61238ef431a6ebb9d530",
+ "date": "2026-05-07",
+ "macros": [
+  {
+   "id": "add-display-data-marks",
+   "name": "Add Display Data Marks",
+   "group": "Assembly",
+   "summary": "VBA macro to add display data mark for configurations used in Large assembly to be opened in Large Design Review Mode or eDrawings",
+   "notes": "This VBA macro is useful for the users working with assemblies in the Large Design Review mode or when it is required to support configurations in eDrawings.\n\nBy default only active configuration is preserved for using the the Large Design Review mode and other configurations of the assembly cannot be activated:\n\nThis macro will traverse all components of the root assembly and find all the used configurations and add the display mark data to all of them.\n\nThis will allow to open all sub components in the Large Design Review mode and activate used configurations.\n\nAlternative version of the macro will only process configurations of the active part or assembly and add the Display Data marks",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/add-display-data-marks/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "add-display-data-marks"
+  },
+  {
+   "id": "add-display-data-marks-active-document",
+   "name": "Add Display Data Marks (Active Document)",
+   "group": "Assembly",
+   "summary": "VBA macro to add display data mark for configurations used in Large assembly to be opened in Large Design Review Mode or eDrawings",
+   "notes": "This VBA macro is useful for the users working with assemblies in the Large Design Review mode or when it is required to support configurations in eDrawings.\n\nBy default only active configuration is preserved for using the the Large Design Review mode and other configurations of the assembly cannot be activated:\n\nThis macro will traverse all components of the root assembly and find all the used configurations and add the display mark data to all of them.\n\nThis will allow to open all sub components in the Large Design Review mode and activate used configurations.\n\nAlternative version of the macro will only process configurations of the active part or assembly and add the Display Data marks",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/add-display-data-marks/",
+   "files": [
+    "ActiveDocumentMacro.vba"
+   ],
+   "blocked": null,
+   "folder": "add-display-data-marks"
+  },
+  {
+   "id": "collect-reference-documents",
+   "name": "Collect Reference Documents",
+   "group": "Assembly",
+   "summary": "VBA macro to collect all reference output files (e.g. DXF, PDF) from all folders into a single folder",
+   "notes": "This VBA macro allows to collect all output files such as DXF, DWG, PDF etc. from all referenced parts and sub-assembly documents on all levels and copy to a specified folder.\n\nReferenced parts and sub-assemblies can be located in any directory. It is not required those to be in the same folder or drive of a main assembly.\n\nFor example the main assembly TopAssm1.sldasm is saved in C:\\Assms folder and it refers 2 part files located in D:\\Parts\\A\\Part1.sldprt and D:\\Parts\\B\\Part2.sldprt. DXF and PDF files were created for Part1 and Part2 and saved in the same folder, i.e. D:\\Parts\\A\\Part1.dxf, D:\\Parts\\A\\Part1.pdf, D:\\Parts\\B\\Part2.dxf, D:\\Parts\\B\\Part2.pdf. As the result of running this macro all those 4 files will be copied to the specified output folder.\n\nNotes\n\n* Reference documents must have the same name as the file they derived from, i.e. Part1.pdf is derived from Part1.sldprt\n* Reference documents of the main assembly will also be included\n* Macro will open the folder browse dialog to select the output folder\n* All file paths which are copied are output to the Immediate window of VBA editor\n* Suppressed components will not be included into the collection\n* Assembly opened in Large Design Review mode is not supported\n\nConfiguration\n\nMacro can be configured by changing the constants at the beginning of the macro",
+   "url": "https://www.codestack.net/solidworks-api/application/documents/collect-reference-documents/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "collect-reference-documents"
+  },
+  {
+   "id": "permutation",
+   "name": "Components Configurations Permutation",
+   "group": "Assembly",
+   "summary": "Macro performs a permutation for each components in the root level of the assembly using SOLIDWORKS API and saves the results as individual files",
+   "notes": "This macro generates the assemblies for each combination of top level components configurations (permutation) using SOLIDWORKS API.\n\nResulting combinations are saved to the external assemblies (one file per combination).\n\nOptions\n* OUT_FOLDER - Full path to output folder where the resulting files need to be saved\n\n* PERMUTE_ASSEMBLY_CONF option allows to specify if the configurations of assembly need to be used in permutation or only components\n\nNotes\n\n* Original states of the components will not be restored as the result of running the macro. It is recommended to open the assembly as read only\n* Total number of files equals to {number of configuration of component 1}x{number of configuration of component 2}x...x{number of configuration of component n}",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/permutation/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "permutation"
+  },
+  {
+   "id": "name-to-component-reference",
+   "name": "Copy Component Name To Component Reference",
+   "group": "Assembly",
+   "summary": "VBA macro to copy component name to the component reference using SOLIDWORKS with an ability to filter virtual components only",
+   "notes": "This VBA macro allows to copy the name of the components in the active assembly to the component's reference using SOLIDWORKS API.\n\nMacro has an option to only process virtual components by settings the VIRTUAL_ONLY option to True.\n\nThis macro can be useful if component names are used to store the project attributes (e.g. Part Number) as component name cannot be added to the Bill Of Materials while Component Reference can be.",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/name-to-component-reference/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "name-to-component-reference"
+  },
+  {
+   "id": "copy-path",
+   "name": "Copy Component Path",
+   "group": "Assembly",
+   "summary": "Macro copies the path of the selected components in assembly or drawing into the clipboard using SOLIDWORKS API",
+   "notes": "This macro copies the full path to the selected components into the clipboard using SOLIDWORKS API.\n\n* Components can be selected in assembly or drawing document\n* Components can be selected in the feature tree or in the graphics area\n    * It is also possible to select a component entity (i.e. face or edge) to get the path to the component",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/copy-path/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "copy-path"
+  },
+  {
+   "id": "count-all-selected-components",
+   "name": "Count All Selected Components",
+   "group": "Assembly",
+   "summary": "Macro counts all unique components selected in the assembly and displays the result in the commands bar",
+   "notes": "This macro counts all unique components selected in the assembly using SOLIDWORKS API. Components can be either selected in the features manager tree or in the graphics area.\n\nMacro will also count component if only entity of the component is selected (e.g. face or edge) using ISelectionMgr SOLIDWORKS API Interface..",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/count-all-selected-components/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "count-all-selected-components"
+  },
+  {
+   "id": "export-positions",
+   "name": "Export Components Positions",
+   "group": "Assembly",
+   "summary": "This macro exports positions of components to an external CSV text file using SOLIDWORKS API",
+   "notes": "This macro exports the positions of components (X, Y, Z) from the active assembly to the comma separated values (CSV) file using SOLIDWORKS API. The file can be opened in Excel or any text editor.\n\nThe component position is a coordinate of the origin point (0, 0, 0) relative to the assembly origin.\n\nMacro can export all components or only the instances of the selected component.\n\n* Specify the path to output file via OUT_FILE_PATH constant\n\n* Specify the conversion factor from meters for the coordinates\n\n* Optionally select the component to only export its instances (i.e. all of the components with the same file path and referenced configuration). Clear selection to export all components\n\nAs the result the CSV file is created which contains\n\n* Component file full path\n* Referenced configuration\n* Component name\n* X, Y, Z coordinate of the origin in the specified units",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/export-positions/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-positions"
+  },
+  {
+   "id": "where-used",
+   "name": "Find Where Used",
+   "group": "Assembly",
+   "summary": "VBA macro to find the assemblies within active assembly which are using the selected component using SOLIDWORKS API",
+   "notes": "This VBA macro finds all parent components of the selected component instances (Where Used) in the active assembly using SOLIDWORKS API and displays the list for review.\n\nAll references can be selected in the form and corresponding component will be highlighted in the Feature Manager Tree.\n\nConfiguration\n\nMacro can be configured by changing the constant parameters at the beginning of the macro as shown below:\n\nCreating Macro\n\n* Create new macro\n* Add new User Form\n* Set the name of the form as WhereUsedForm\n* Drag-n-drop ListBox control onto the form\n* Name the ListBox control as ReferencesList\n\nPlace the code into corresponding modules\n\nMacro\n\nWhereUsedForm",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/where-used/",
+   "files": [
+    "Macro.vba",
+    "WhereUsedForm.vba"
+   ],
+   "blocked": "It has its own window, which has to be drawn in the SOLIDWORKS macro editor.",
+   "folder": "where-used"
+  },
+  {
+   "id": "make-independent-drawing",
+   "name": "Make Independent With Drawing",
+   "group": "Assembly",
+   "summary": "VBA macro allows to make an independent copy of the selected component, update reference in assembly and copy associated drawing",
+   "notes": "This VBA macro mimics the functionality of Make Independent feature of SOLIDWORKS, but will also additionally copy and rename the file associated with the copied part or assembly component.\n\nThis macro can work with a single component or multiple selected components, but all of the components must correspond to the same file.\n\nMacro will copy the associated drawing and place it next to the target file with the same name.\n\nNotes\n\n* Macro will only copy drawing which matches the name of the source file and placed in the same folder\n    * To specify the subfolder of the drawings set the sub folder name in DRAWINGS_FOLDER constant. It is also possible to use an absolute path to specify the external drawings folder\n* Macro will not overwrite the destination drawing file if already exists",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/make-independent-drawing/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "make-independent-drawing"
+  },
+  {
+   "id": "manage-external-references",
+   "name": "Manage All External References For Components",
+   "group": "Assembly",
+   "summary": "Example will break, lock or unlock all external references for the file or components in the active assembly using SOLIDWORKS API",
+   "notes": "This example will break, lock or unlock all external references for the active model or all or selected components in the active assembly using SOLIDWORKS API.\n\nConfiguration\n\nMacro can be configured by modifying the value of the constants",
+   "url": "https://www.codestack.net/solidworks-api/document/manage-external-references/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "manage-external-references"
+  },
+  {
+   "id": "move-suppressed-to-folder",
+   "name": "Move Suppressed Mates Into A Folder",
+   "group": "Assembly",
+   "summary": "VBA macro to move suppressed mates in assembly into feature folder using SOLIDWORKS API",
+   "notes": "This VBA macro allows to move all suppressed mates to a nominated feature manager folder using SOLIDWORKS API. Macro will create folder if it doesn't exist or move to already existing one.\n\nMacro will also move all unsuppressed mates of the folder if exist.\n\nTo configure the folder name, change the value of the FOLDER_NAME variable:",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/mates/move-suppressed-to-folder/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "move-suppressed-to-folder"
+  },
+  {
+   "id": "move-to-folder",
+   "name": "Move To Folder",
+   "group": "Assembly",
+   "summary": "Macro move the components selected in the graphics area into a new folder in the feature manager tree",
+   "notes": "This macro allows moving the selected components into the new folder in the feature manager tree using SOLIDWORKS API.\n\nComponents (or any of their entities) can be selected in the graphics area. For example only face or edge of the component(s) can be selected for macro to work.",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/move-to-folder/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "move-to-folder"
+  },
+  {
+   "id": "open-in-position",
+   "name": "Open Components In Positions",
+   "group": "Assembly",
+   "summary": "VBA macro to open each selected component in the assembly in the separate window in the same position they appear in the current assembly view",
+   "notes": "This VBA macro opens all selected components in the active assembly in their own windows in the same position as they appear in the original SOLIDWORKS assembly.\n\nThis macro emulates the Open Part In Position command in SOLIDWORKS toolbar, but allows to open multiple selected components at the same time.",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/open-in-position/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "open-in-position"
+  },
+  {
+   "id": "open-component-ldr",
+   "name": "Open components in LDR mode",
+   "group": "Assembly",
+   "summary": "VBA macro to open all selected sub-assemblies and part components in the Large Design Review (LDR) mode and view only mode correspondingly",
+   "notes": "This VBA macro can be run from the assembly opened in the Large Design Review (LDR) mode or drawing opened in the Detailing mode. Macro will open all selected components in their own windows, but unlike out-of-the-box functionality assemblies will not be resolved and will preserve the LDR mode.\n\nIt is then possible to enable the editing in the LDR mode, modify the assembly and update the graphics in the top level assembly.\n\nPreserving the LDR mode on all the steps will significantly improve the performance.\n\nDrawings\n\nThis macro can also work from the drawing opened in the Detailing mode. It is required to select drawing view(s) before running the macro.\n\nTo enable drawing support it is required to enable Document Manager API in the macro. Follow Activating Document Manager section for the detailed steps to request Document Manager license key.\n\nAdd the reference to SwDocumentMgr [Year] Type Library under the Tools->References menu in VBA editor. Follow Document Manager in VBA for more information.\n\nSet the license key in the DM_LIC_KEY variable. Note that this macro only requires swdocmgr_general portion of the key. The following format would be sufficient.\n\nThis routine is not required if macro will only be used from assemblies.\n\nNotes and limitations",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/open-component-ldr/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": "It uses SOLIDWORKS Document Manager, which needs its own library reference and licence key.",
+   "folder": "open-component-ldr"
+  },
+  {
+   "id": "purge-configurations",
+   "name": "Purge Components Configurations",
+   "group": "Assembly",
+   "summary": "VBA macro to create copies of all selected components in the assembly and purge configurations in each of them",
+   "notes": "In some cases it might be required to remove (purge) all unused configurations from the components in the assembly. It is in particular useful for the fastener or toolbox components as file can contain thousands of configurations but only few are used in the assembly.\n\nThis macro allows to create a copy of all selected components, purge their configurations and replace them in the assembly.\n\n> It is strongly recommended to backup your assembly before using this macro\n\nYou can either select components manually or use advanced component selection tool to select components based on the criteria (e.g. or fasteners or toolbars):\n\nFor additional criteria use the extended advanced selection macro.\n\nNotes",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/purge-configurations/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "purge-configurations"
+  },
+  {
+   "id": "fix-remove-mates",
+   "name": "Remove All Mates And Fix Components",
+   "group": "Assembly",
+   "summary": "VBA macro to remove all mates and fix all top level components in the active SOLIDWORKS assembly",
+   "notes": "This VBA macro remove all mates from the active assembly and fixes all the top level components.\n\nMacro allows to configure the actions to perform on the assembly by changing the values of the constants\n\n> Macro will fix all top level components, excluding all components which are instances of the pattern\n\nThis allows to significantly improve the performance of the assembly.",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/fix-remove-mates/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "fix-remove-mates"
+  },
+  {
+   "id": "replace",
+   "name": "Replace Components",
+   "group": "Assembly",
+   "summary": "Macro demonstrates how to replace selected components in the batch preserving original selections using SOLIDWORKS API",
+   "notes": "This macro allows to replace the selected components in the tree with the components from the nominated folder (optionally with additional suffix in name) using SOLIDWORKS API.\n\nThis could be useful when managing similar types of projects where some files were copied, updated and renamed and need to be replaced in the original assembly.\n\nThis macro is using the API only selections which allows to keep the original selected components and avoiding the need to use the temp collection variables to satisfy the requirement of IAssemblyDoc::ReplaceComponents2 SOLIDWORKS API method where each component needs to be selected for replacement.\n\n* Modify the input parameters. Set the directory where the replacement parts are located via REPLACEMENT_DIR and optional SUFFIX for file name.\n\n* Select components\n* Run macro. All components are replaced",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/replace/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "replace"
+  },
+  {
+   "id": "set-solving",
+   "name": "Set Components Solving (Rigid or Flexible)",
+   "group": "Assembly",
+   "summary": "VBA macro to batch set the rigid or flexible option for selected components in the assembly using SOLIDWORKS API",
+   "notes": "User can change the solving options (rigid or flexible) for assembly components using components options page or toolbar command. This is however only limited for one component at a time.\n\nThis VBA macro allows to set either rigid or solved options for all selected components as one command using SOLIDWORKS API.\n\nSpecify the option as follows:",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/set-solving/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "set-solving"
+  },
+  {
+   "id": "show-selected-assembly-component-window-folder",
+   "name": "Show Selected Assembly Component In The Window Folder",
+   "group": "Assembly",
+   "summary": "Example demonstrates how to open the folder of the selected component in the assembly in the Windows File Explorer",
+   "notes": "This macro demonstrates how to open the folder of the selected component in the assembly in the Windows File Explorer using SOLIDWORKS API.\n\nThe component's file will be preselected in the opened window.\n\nThis macro will produce similar results to the following manual steps:\n\n1. Open component in its own window\n1. Go to File Menu\n1. Select the file from the Open Recent\n1. Select \"Show In Folder\" option\n\nIf none of the components selected then the path of active model will be opened.\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/show-selected-assembly-component-window-folder/",
+   "files": [
+    "macro.vba"
+   ],
+   "blocked": null,
+   "folder": "show-selected-assembly-component-window-folder"
+  },
+  {
+   "id": "write-quantities",
+   "name": "Write Component Quantity To Custom Property",
+   "group": "Assembly",
+   "summary": "VBA macro which writes the total quantities of components in SOLIDWORKS assembly into custom property",
+   "notes": "This VBA macro calculates the total quantity of each component in the SOLIDWORKS assembly and writes it to the custom property.\n\nThis macro can be useful in conjunction with Export Flat Patterns From Part Or Assembly Components and Export To Multiple Formats macros.\n\nConfiguration\n\nMacro can be configured by changing the constant parameters at the beginning of the macro as shown below:\n\nNotes\n\n* Macro will consider the user assigned quantity set via custom property (UNIT_OF_MEASURE)\n* Macro will consider configuration BOM options for children components (show, promote or hide)\n* Macro will write the quantity property to configuration if MERGE_CONFIGURATIONS is set to false and to the document property otherwise\n* Macro will not clear existing quantity if it is not in the current scope (for example if component is excluded from BOM)\n* Macro will fail for the unloaded components (e.g. lightweight)\n* Macro will attempt to resolve all lightweight components",
+   "url": "https://www.codestack.net/solidworks-api/document/assembly/components/write-quantities/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "write-quantities"
+  },
+  {
+   "id": "auto-date",
+   "name": "Auto Date Custom Property",
+   "group": "Custom Properties",
+   "summary": "VBA macro which creates a date custom property in SOLIDWORKS file in the specified format with an option to automatically update",
+   "notes": "This VBA macro allows to insert custom property Date into file-specific custom property. User has an option to specify the format of the date. Refer Date and time format string for more information about supported formats.",
+   "url": "https://www.codestack.net/solidworks-api/data-storage/custom-properties/auto-date/",
+   "files": [
+    "Macro.vba",
+    "MacroFeature.vba"
+   ],
+   "blocked": "It adds a feature that calls the macro back, so the macro has to be saved somewhere permanent.",
+   "folder": "auto-date"
+  },
+  {
+   "id": "copy-custom-properties",
+   "name": "Copy Cut-List Custom Properties To Model",
+   "group": "Custom Properties",
+   "summary": "VBA macro to copy SOLIDWORKS custom properties from cut-list (sheet metal or weldment) to model or configuration",
+   "notes": "This VBA macro copies the specified or all SOLIDWORKS custom properties from the sheet metal or weldment cut-list item to model or configuration.\n\nProperties from the first found cut-list will be copied.\n\nConfiguration\n\nMacro can be configured by changing the constants\n\nProperties Scope\n\nCONF_SPEC_PRP constant sets the target properties scope.\n\n* True to copy properties to configuration specific tab\n* False to copy to Custom tab\n\nProperties Source\n\nCOPY_RES_VAL constant sets the property source\n\n* True to copy resolved values\n\n{ width=500 }\n\n* False to copy expressions\n\n{ width=500 }\n\nProperties List\n\nSRC_PROPERTIES array contains list of property names to copy, TARG_PROPERTIES array contains list of properties to copy to\n\nCopy specified properties\n\nCopy all properties",
+   "url": "https://www.codestack.net/solidworks-api/document/cut-lists/copy-custom-properties/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "copy-custom-properties"
+  },
+  {
+   "id": "copy-file-specific-to-configuration",
+   "name": "Copy File Specific Custom Properties To Configuration Properties",
+   "group": "Custom Properties",
+   "summary": "Macro copies all the file specific properties into the properties of the active configuration",
+   "notes": "This macro copies all the file specific properties into the properties of the active configuration using SOLIDWORKS API.",
+   "url": "https://www.codestack.net/solidworks-api/data-storage/custom-properties/copy-file-specific-to-configuration/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "copy-file-specific-to-configuration"
+  },
+  {
+   "id": "link-to-file",
+   "name": "Link Custom Properties To File",
+   "group": "Custom Properties",
+   "summary": "VBA macro to link and auto-update multiple SOLIDWORKS custom properties from the external CSV/Text file into configuration or file",
+   "notes": "This VBA macro allows to link external comma separated file into the configuration specific or file specific custom properties of SOLIDWORKS file.\n\nCSV file consists of 2 columns (property name and property value) without a header.\n\nIf value of the cell contains special symbol \" then the cell must have \"\" at the start and ant the end of the cell value.\n\n> You can use Excel to modify these values and export to CSV file with comma delimiter, special symbol will be formatted correctly automatically.\n\n> Commas and new line symbols in the property names or values are not supported\n\nSet the value of the CLEAR_PROPERTIES constant to True or False to configure if existing properties need to be deleted before updating.\n\nSet ALL_COMPONENTS to True to process all components of the assembly\n\nIn order to dynamically link external text file and update properties on every rebuild, use the following macro.\n\nSet the value of the UPDATE_ON_CSV_FILE_CHANGE_ONLY constant to True or False to configure if properties need to reload only if properties text file is changed or always when macro.\n\nMacro will ask for the following input parameters upon insertion of the macro feature:\n\n* Should the properties be configuration specific or file specific\n* Should the properties be cleared upon update\n* Should the reference components of the assembly be included into the scope of the properties\n\nProperties will be automatically updated upon rebuild of the macro feature.",
+   "url": "https://www.codestack.net/solidworks-api/data-storage/custom-properties/link-to-file/",
+   "files": [
+    "Macro.vba",
+    "MacroFeature.vba"
+   ],
+   "blocked": "It adds a feature that calls the macro back, so the macro has to be saved somewhere permanent.",
+   "folder": "link-to-file"
+  },
+  {
+   "id": "link-cut-list-properties",
+   "name": "Link Cut-List Custom Properties To File Custom Properties",
+   "group": "Custom Properties",
+   "summary": "Macro feature to link specified custom properties from weldment cut-lists to SOLIDWORKS file custom properties",
+   "notes": "This VBA macro inserts the macro feature using SOLIDWORKS API into the part file which allows to dynamically link specified cut-list custom properties to the file generic custom properties.\n\nMacro feature rebuilds automatically when the parent weldment feature (e.g. structural member feature) is changed. Regeneration method is handling the post update notification which allows to read the up-to-date values of cut-list custom properties.\n\n> Reading the custom properties directly from the swmRebuild function will not return the up-to-date values as at the moment of the regeneration all the properties are not evaluated yet.\n\nMacro feature is inserted into the feature tree and can be suppressed or removed.\n\nThere are several benefits of this approach comparing to linking the properties directly with the expression (e.g. \"LENGTH@@@Al I BEAM STD 4x3.28@Part1.SLDPRT\")\n\n* Link is not name dependent, i.e. properties will remain linked even if cut-list renamed (for example when structural member profile is changed)\n* Macro will work for older sheet metal part architecutre. The linking with an expression will not work for sheet metal parts build in older versions of SOLIDWORKS\n\nInstructions\n\n* Create new macro and copy the code below\n\n* Add new class module to the macro and name it PostRegenerateListener. Place the code below into the class module\n\n* Configure the properties which needs to be linked in the Class_Initialize function in PostRegenerateListener",
+   "url": "https://www.codestack.net/solidworks-api/document/macro-feature/link-cut-list-properties/",
+   "files": [
+    "Macro.vba",
+    "PostRegenerateListener.vba"
+   ],
+   "blocked": "It adds a feature that calls the macro back, so the macro has to be saved somewhere permanent.",
+   "folder": "link-cut-list-properties"
+  },
+  {
+   "id": "excel-functions",
+   "name": "Manage Properties In Excel",
+   "group": "Custom Properties",
+   "summary": "Excel macro which allows very fast way to manage (read and write) SOLIDWORKS custom properties in a batch directly from Excel spreadsheet",
+   "notes": "This Excel VBA macro adds additional functions to Excel palette allowing to read and write custom properties from SOLIDWORKS files.\n\nThis macro utilizes Document Manager which makes the process of reading and writing properties much faster (x10-x100+ times) than regular SOLIDWORKS API.\n\nFurthermore SOLIDWORKS installation is not required to use this macro.\n\nPreparation\n\n* If you do not have Document Manager License key, follow Activating Document Manager article for the steps required to retrieve the Document Manager license. This key is free for SOLIDWORKS customers under subscription.\n* Create new excel document and create new macro. Paste the macro code below\n\n* Modify the macro and enter the license key instead of the * placeholder, retrieved in the first step. Note, depending on the size of the key you may see *Compile error: Invalid outside procedure error error. Follow this article for a solution.\n\n* Add the SwDocumentMgr YEAR Type Library reference to the macro.\n\nUsage\n\nMacro will add 2 functions into the Excel functions scope which can be used as any other function in Excel\n\nAs standard functions user can pass the parameter as reference to other cells.\n\nOr can use free text\n\nWhen multiple properties need to be written or read, use Excel ranges to maximize the performance of the operation\n\nGETSWPRP\n\nThis function allows to extract the values of specified property from file or a given configuration. Error is thrown attempting to read the property which not exists.\n\nParameters",
+   "url": "https://www.codestack.net/solidworks-document-manager-api/document/data-storage/custom-properties/excel-functions/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": "It uses SOLIDWORKS Document Manager, which needs its own library reference and licence key.",
+   "folder": "excel-functions"
+  },
+  {
+   "id": "rename-configurations-based-custom-property",
+   "name": "Rename Configurations Based On Custom Property",
+   "group": "Custom Properties",
+   "summary": "Macro renames all configurations of assembly or part into the value of the specified configuration specific custom property",
+   "notes": "This macro renames all configurations of assembly or part into the value of the specified configuration specific custom property using SOLIDWORKS API.\n\n* Run the macro and enter the name of the custom property to read the value from\n* Macro will traverse all configurations and rename them based on the corresponding value of the configuration specific custom property\n* If property doesn't exist in configuration or value is empty - configuration is not renamed",
+   "url": "https://www.codestack.net/solidworks-api/data-storage/custom-properties/rename-configurations-based-custom-property/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rename-configurations-based-custom-property"
+  },
+  {
+   "id": "sort",
+   "name": "Sort Custom Properties",
+   "group": "Custom Properties",
+   "summary": "VBA macro to sort file and configuration specific custom properties (in ascending and descending order) using logical order via SOLIDWORKS API",
+   "notes": "This VBA macro sorts the custom properties in a file and all configurations using the logical order with SOLIDWORKS API. Both ascending and descending order can be specified.\n\nLogical order sorts the element as follows. This is an order of files being ordered in Windows File Explorer\n\n* Property1\n* Property2\n* Property3\n* Property12\n* Property20\n* Property21\n* Property30\n\nWhile alphabetical sort for the above sequence would produce the following result:\n\n* Property1\n* Property12\n* Property2\n* Property20\n* Property21\n* Property3\n* Property30\n\nConfiguration\n\nMacro can be configured by changing the constant values in the macro as follows:\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/data-storage/custom-properties/sort/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "sort"
+  },
+  {
+   "id": "colorize-cut-lists",
+   "name": "Colorize Cut Lists",
+   "group": "Cut-List",
+   "summary": "SOLIDWORKS VBA macro to colorize all the cut-list item bodies (sheet metal and weldments) based on the value of the custom property",
+   "notes": "This VBA macro allows to assign a unique color for each group of cut-list items (sheet metal or weldment) based on the value of the custom property.\n\nThe most common use of this macro will be to differentiate different type of weldment items based on the profile size.\n\nMacro will automatically assign random color to the specific group. It is possible to specify the constant colors to use for the specific group instead of random colors.\n\nConfiguration\n\nIn order to specify the name of the custom property to read the value from and group cut-list items, change the value of the PRP_NAME constant\n\nIn order to specify colors it is required to modify the values within the InitColors method.\n\nTo add new color to the map add the following line\n\nFor example to add the blue (RGB = 0, 0, 255) color to the weldment profile \"50 X 50\", it is required to add the following line",
+   "url": "https://www.codestack.net/solidworks-api/document/cut-lists/colorize-cut-lists/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "colorize-cut-lists"
+  },
+  {
+   "id": "exclude-selected-bodies",
+   "name": "Exclude Selected Bodies From Cut-Lists",
+   "group": "Cut-List",
+   "summary": "Macro excludes the solid bodies selected from the graphics area or from the feature tree from weldment or sheet metal cut-list using SOLIDWORKS API",
+   "notes": "This macro allows to exclude the selected bodies from the weldment or sheet metal cut list using SOLIDWORKS API.\n\nBodies can be selected in the graphics view or feature tree which makes the process easier as it is not required to find the corresponding cut-list feature to exclude the body.\n\nIt is possible to use selection filters for bodies to simplify the picking of required ones from the graphics area.\n\nIt is also possible to select face, edge or vertex of the body to be excluded.\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/document/cut-lists/exclude-selected-bodies/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "exclude-selected-bodies"
+  },
+  {
+   "id": "rename-cut-list-items",
+   "name": "Rename Cut List Features",
+   "group": "Cut-List",
+   "summary": "VBA macro to rename cut list features (sheet metal and weldment) based on custom properties using SOLIDWORKS API",
+   "notes": "This VBA macro allows to rename all cut list features for weldment and sheet metal part based on the name template which can include values of file and cut-list custom properties, file name, configuration name and free text.\n\nTo configure the macro modify the values of NAME_TEMPLATE, INDEX_FORMAT and ALWAYS_ADD_INDEX constants\n\nNAME_TEMPLATE can contain free text and placeholders which will be dynamically replaced by corresponding custom properties values\n\nThe following placeholders are supported\n\n*  - name of the part file (without extension) where the cut-list resides in\n*  - name of the active configuration of the part file\n*  - any name of the cut-list property to read value from, e.g.  is replaced with the value of cut-list custom property Thickness\n*  - any name of the custom property of part to read value from, e.g.  is replaced with the value of cut-list custom property PartNo\n\nPlaceholders will be resolved for each cut-list at runtime.\n\nINDEX_FORMAT constant allows to specify the padding of the index for feature name if name is used. By default feature names resolved to the same value will have an index for second feature and so on, unless ALWAYS_ADD_INDEX constant is set to true. In this case first feature will have index as well.\n\nFor example the following setup (in case part PartNo equals to ABC) will resolve cut-list feature to ABC_001, ABC_002, ABC_003 etc.\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/document/cut-lists/rename-cut-list-items/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rename-cut-list-items"
+  },
+  {
+   "id": "rename-cut-list-bodies",
+   "name": "Rename Cut-List Bodies",
+   "group": "Cut-List",
+   "summary": "VBA macro to rename bodies within the SOLIDWORKS cut-list body folder (sheet metal or weldment) based on the predefined template (e.g. custom property value)",
+   "notes": "This VBA macro allows to rename all bodies which belong to cut-list folder (e.g. Sheet Metal or Weldment) based on the predefined naming template. It is possible to use free text in combination with custom property placeholder which will allow to use custom property in the name.\n\nCustom property must be enclosed within\n\nFor example to rename all sheet metal bodies using SM_ prefix followed by value of the thickness, NAME_TEMPLATE variable should be defined as:\n\nNotes\n\n* Macro may require model rebuild after the run to refresh the names of the features\n* If several bodies reside within one cut-list folder, index will be used to differentiate the names, e.g. -1, -2, -3\n* Macro will perform the cut-list update before renaming",
+   "url": "https://www.codestack.net/solidworks-api/document/cut-lists/rename-cut-list-bodies/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rename-cut-list-bodies"
+  },
+  {
+   "id": "split-to-configurations",
+   "name": "Split To Configurations",
+   "group": "Cut-List",
+   "summary": "VBA macro which creates individual configurations for all cut-list bodies (or unique bodies) in the active SOLIDWORKS part document for the drawing generation purpose",
+   "notes": "This VBA macro creates individual configuration for all cut-list bodies of the active part document.\n\n> To create configurations for specific cut-lists, select the cut-lists in the feature manager tree\n\nThis macro can be useful when preparing drawings for multi-body cut-list parts where drawing is required for each unique body.\n\nMacro will create as many configurations as cut-lists feature in the document and will add the corresponding Delete Body feature and setup the suppression of this feature so each configuration will only display the body of the single cut-list.\n\nMacro will name the configuration after the cut-list name.\n\nMacro will display the progress bar in the SOLIDWORKS icon:\n\nThis macro can be used in conjunction with Propagate Configurations To Sheets\n\nConfiguration\n\nKEEP_ALL_CUT_LIST_BODIES constant allows to control should the macro isolate all cut-list bodies or only keep a single unique body.\n\nIf KEEP_ALL_CUT_LIST_BODIES is set to False only first body of each cut-list will be kept. This simplifies the drawing creation process as it is only required to select the corresponding referenced configuration to display body on drawing. However this will result in incorrect quantity of the cut-list item if BOM table is inserted (will always be equal to 1).",
+   "url": "https://www.codestack.net/solidworks-api/document/cut-lists/split-to-configurations/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "split-to-configurations"
+  },
+  {
+   "id": "capture-commands",
+   "name": "Capture SOLIDWORKS Commands",
+   "group": "Developers",
+   "summary": "Macro allows capturing SOLIDWORKS and user commands into the list box",
+   "notes": "This macro allows capturing of SOLIDWORKS command ids (e.g. toolbar, page button or context menu clicks). Commands are defined in the swCommands_e enumeration and can be called using the ISldWorks::RunCommand SOLIDWORKS API method.\n\nThis could be in particularly useful when certain SOLIDWORKS APIs are not available in the SDK.\n\nAll commands have user friendly names however they could not always match the names in the user interface. This fact could make it hard to find the correct command (as there are currently more than 3000 commands available). For example Hide Sketch command in User Interface corresponds to swCommands_Blank_Refgeom command id.\n\nCapturing standard commands\n\nThis macro helps to capture the id of command directly from SOLIDWORKS by clicking the required command.\n\n* Run the macro. Form with list is displayed\n* Perform the required action (i.e. click button or menu item)\n* Command id is recorded and displayed in the list\n\nThe command id can be looked up in the the commands list)\n\n> It is not required to explicitly use swCommands_e enumeration as it is defined in another interop (solidworks.interop.swcommands.dll). Instead command id can be defined as an integer or custom enumeration.\n\nCapturing commands from the custom add-ins\n\nFor the standard SOLIDWORKS commands, User Command argument will be equal to 0. However commands cannot be defined for any custom add-in or Macro Buttons\n\nIf this command is clicked, the command id would be equal to one of the following:",
+   "url": "https://www.codestack.net/solidworks-api/application/frame/capture-commands/",
+   "files": [
+    "CommandsMonitorForm.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It has its own window, which has to be drawn in the SOLIDWORKS macro editor.",
+   "folder": "capture-commands"
+  },
+  {
+   "id": "identify-feature",
+   "name": "Identify Feature Definition And Specific Type",
+   "group": "Developers",
+   "summary": "Helper methods allowing to identify the definition and specific type of the selected feature via SOLIDWORKS API and reflection",
+   "notes": "IFeature::GetSpecificFeature2 and IFeature::GetDefinition SOLIDWORKS API methods return dispatch pointers which in some cases are not easy to identify and cast to specific types.\n\nThe following code example allows to output all assignable interfaces for the selected feature's definition and specific feature. The result is output to the Output window of VSTA editor.",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/identify-feature/",
+   "files": [],
+   "blocked": "It is not a VBA macro (C#)."
+  },
+  {
+   "id": "change-layer-selected-drawing-objects",
+   "name": "Change Layer For Selected Objects In Drawing",
+   "group": "Drawing",
+   "summary": "Macro will move all selected objects in the drawing sheet to specified layer using SOLIDWORKS API",
+   "notes": "This macro will move all selected objects in the drawing sheet to specified layer using SOLIDWORKS API.\n\nThere is no common ::Layer SOLIDWORKS API property to change the layer for any entity, rather this property is added to each interface which supports it (e.g. ISketchSegment::Layer property). This macro checks the type of the entity and calls corresponding SOLIDWORKS API property to change the layer.",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/change-layer-selected-drawing-objects/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "change-layer-selected-drawing-objects"
+  },
+  {
+   "id": "copy-view-properties",
+   "name": "Copy Drawing View Properties",
+   "group": "Drawing",
+   "summary": "VBA macro to copy specified custom properties from the selected or default drawing view into the drawing properties",
+   "notes": "This macro copies the specified custom properties from the SOLIDWORKS part or assembly referenced in the drawing view to the drawing view itself.\n\nCustom properties can be specified in the PRP_NAMES constant in the macro. Use comma to specify multiple properties to copy.\n\nIn order to select the properties to copy at runtime, specify an empty string as the value of PRP_NAMES\n\nIn this case the following input box will be displayed.\n\nUser can specify either single property or multiple properties, separated by comma.\n\nIf drawing view is selected when running the macro, properties will be copied from this drawing view. Otherwise, the default properties view will be used as specified in the sheet properties (this is usually the first view in the drawing):\n\nAt first, custom property value will be extracted from the configuration of the model which corresponds to the referenced configuration of the drawing view. If the property doesn't exist or empty, file specific custom property will be extracted.",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/copy-view-properties/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "copy-view-properties"
+  },
+  {
+   "id": "copy-drawing-paths",
+   "name": "Copy File Path Of All Assembly Component Drawings",
+   "group": "Drawing",
+   "summary": "VBA macro which copies all the referencing drawings paths of the components of the active assembly using SOLIDWORKS API",
+   "notes": "This VBA macro finds all the drawings which were created for all components of the active assembly using SOLIDWORKS API and puts the paths to the clipboard.\n\nSOLIDWORKS provides the functionality to open the drawings of the component:\n\nThis feature allows to find drawings one-by-one, but sometimes it is required to quickly find all drawings used by components of this assembly. This can be a part of automation software. This macro will traverse all the references and find all drawings paths. Once completed the confirmation message below is displayed.\n\nThe content of the clipboard can be pasted into any text or table editor, like Notepad or Excel (use ctrl+V shortcut or Paste command).\n\nNotes\n\n* Suppressed components are excluded from the search\n* Drawings are searched in the same folder as the input assembly (including sub folders)\n* Drawings are searched by reference, rather than by name, so drawing can have any name\n* Drawing paths are separated with a new line symbol",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/copy-drawing-paths/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "copy-drawing-paths"
+  },
+  {
+   "id": "export-dimensions",
+   "name": "Export Dimensions Information",
+   "group": "Drawing",
+   "summary": "VBA macro to export dimensions information (name, position, location, zone, value, tolerance) from SOLIDWORKS drawing to the CSV file",
+   "notes": "This VBA macro allows to export information of all dimensions in the active drawing to the CSV file which can be opened by Excel.\n\nMacro includes the following information into the report:\n\n* Name - full name of the dimension\n* Owner - name of the drawing view or sheet this dimension belongs to\n* Type - type of the dimension (e.g. linear, angular, ordinate, etc.)\n* X - X position of the dimension in the current drawing units\n* Y - Y position of the dimension in the current drawing units\n* Value - value of the dimension in the current units\n* Grid Ref - reference of this dimension in the drawing grid (e.g. A5)\n* Tolerance - type of the tolerance assigned to this dimension (e.g. basic, symmetric, etc.)\n* Min - Minimum value of the tolerance in the current units\n* Max - Maximum value of the tolerance in the current units\n\nOutput file is saved into the same folder as original drawing and named [drawing name]-dimensions.csv",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/export-dimensions/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-dimensions"
+  },
+  {
+   "id": "export-sheet-metal-views",
+   "name": "Export Flat Patterns",
+   "group": "Drawing",
+   "summary": "VBA macro to export flat pattern views in the drawing active sheet to DXF or DWG or other format preserving the bend notes, annotations etc. using SOLIDWORKS API",
+   "notes": "This VBA macro exports all flat pattern views from the active sheet in the drawing to the specified format (e.g. DXF or DWG) using SOLIDWORKS API. Macro exports the file to the same folder as original drawing and names files after the drawing view name.\n\nSet ALL_SHEETS constant to True to export all sheets.\n\nThis macro can be used in conjunction with Rename flat pattern views with cut-list names macro  if it is required to name exported files after the cut list name.\n\nSpecify the output file extension at the beginning of the macro:\n\nOutput name can be specified to source view name, referenced configuration name of file name via OUT_NAME constant.\n\nAlgorithm\n\n* Traverse all drawing view of the current sheet of the active drawing\n* Find all drawing views of flat pattern\n* Create new temp drawing and copies the view\n* Remove all dimensions\n* Remove all tables\n* Set view and sheet scale to 1:1\n* Fit sheet size to view\n* Export to the specified file",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/export-sheet-metal-views/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-sheet-metal-views"
+  },
+  {
+   "id": "find-delete",
+   "name": "Find And Delete Notes",
+   "group": "Drawing",
+   "summary": "VBA macro to find and delete notes in all SOLIDWORKS drawing sheets based on the text, regular expressions or empty values",
+   "notes": "This VBA macro allows to find and delete all notes in the SOLIDWORKS drawing based on the various criteria, such as by text, expression (property linked text), regular expression or empty values.\n\nConfiguration\n\nMacro can be configured by modifying the constants\n\nFinding All Notes\n\nSet the value of SEARCH_TYPE constant to All and all notes will be found and deleted\n\nSearching By Text\n\nSet the value of the display text of the note to the FILTER constant and SEARCH_TYPE to ByText and all notes which match this value will be found and deleted.\n\nSearching By Expression\n\nSet the value of the expression (property linked text) of the note to the FILTER constant and SEARCH_TYPE to ByExpression and all notes which match this value will be found and deleted.\n\nThis can be used to find the notes linked to custom properties, for example the below example will find all notes which are linked to the Part Number custom property of the drawing.\n\nSearching By Empty Text Or Expression\n\nSet the value of SEARCH_TYPE constant to EmptyText or EmptyExpression and all empty notes will be found and deleted\n\nRegular Expressions\n\nFor more advanced searching options it is possible to use the regular expressions. To enable this option set the USE_REGULAR_EXPRESSION to True. See Regular Expressions for more information\n\nExample below will find and delete all notes which contain numeric value.",
+   "url": "https://www.codestack.net/solidworks-api/document/notes/find-delete/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "find-delete"
+  },
+  {
+   "id": "import-export-layers-export",
+   "name": "Import/Export Layers (Export)",
+   "group": "Drawing",
+   "summary": "VBA macro imports and exports information about layers (description, color, style, thickness, visibility and will print) in the SOLIDWORKS drawings",
+   "notes": "These macros allow to import and export the information from the SOLIDWORKS drawing layers into the text file.\n\nThe following information is imported and exported:\n\n* Name\n* Description\n* Visibility\n* Will Print\n* Color\n* Style\n* Thickness\n\nFormat\n\nThis macro exports all the information into the output text file in the following format\n\nBy default file is saved or loaded in th same folder as the original file with the prefix _Layers.txt",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/import-export-layers/",
+   "files": [
+    "Export.vba"
+   ],
+   "blocked": null,
+   "folder": "import-export-layers"
+  },
+  {
+   "id": "import-export-layers-import",
+   "name": "Import/Export Layers (Import)",
+   "group": "Drawing",
+   "summary": "VBA macro imports and exports information about layers (description, color, style, thickness, visibility and will print) in the SOLIDWORKS drawings",
+   "notes": "These macros allow to import and export the information from the SOLIDWORKS drawing layers into the text file.\n\nThe following information is imported and exported:\n\n* Name\n* Description\n* Visibility\n* Will Print\n* Color\n* Style\n* Thickness\n\nFormat\n\nThis macro exports all the information into the output text file in the following format\n\nBy default file is saved or loaded in th same folder as the original file with the prefix _Layers.txt",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/import-export-layers/",
+   "files": [
+    "Import.vba"
+   ],
+   "blocked": null,
+   "folder": "import-export-layers"
+  },
+  {
+   "id": "increment-revision",
+   "name": "Increment The Numeric Value In The Note",
+   "group": "Drawing",
+   "summary": "This macro increments the numeric value of the notes by matching regular expression (e.g. incrementing the revision) using SOLIDWORKS API",
+   "notes": "This macro increments the numeric value of the notes using SOLIDWORKS API. This can be useful if it required to increment the revision for note or notes without the need of manually selecting and changing the note. This macro can be also used in the batch processing software.\n\n* Numeric value is matched by specified regular expression. It is possible to modify the regular expression to match specific numeric values. Note can contain free text (in this case only numeric part will be updated as per specified regular expression)\n* It is required to add the text tag to the note in order to increment its value. Follow Add Tag To Selected Note example of instructions for adding the tag to the note.\n* By default the numeric value is incremented by 1, but this can be changed by modifying the value of increment parameter of the IncrementNoteValue function.",
+   "url": "https://www.codestack.net/solidworks-api/document/notes/increment-revision/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "increment-revision"
+  },
+  {
+   "id": "lock-sheet-format",
+   "name": "Lock Sheet Format",
+   "group": "Drawing",
+   "summary": "VBA macro which locks (or password protects) the sheet format editing using SOLIDWORKS API",
+   "notes": "This VBA macro allows to disable (or password protect) the editing of the sheet format in SOLIDWORKS drawing using SOLIDWORKS API.\n\nThis macro can be useful where it is required to disallow users to modify the standard sheet format.\n\nMacro provides 2 options which could be configured by changing the constants below:\n\nLocking the editing\n\nSet the value of LOCK_WITH_PASSWORD to False.\n\nThe following message is displayed every time the Edit Sheet Format command is called and command is cancelled:\n\nPassword protecting the editing\n\nSet the value of LOCK_WITH_PASSWORD to True. Set the value of PASSWORD to the target password.\n\nIt is recommended to password protect the VBA macro, so the password cannot be seen from the macro itself.\n\nThe following prompt is displayed every time the Edit Sheet Format command is called\n\nIf password matches, the sheet format can be edited, otherwise the command is cancelled and error message is displayed.\n\nCreating the macro\n\n* Create new macro and paste the code of Macro Module\n* Add new class module and name it SheetFormatEditorHandler. Paste the code below into class module.\n* Add new user form and name it PasswordBox. Paste the code below into the user form code\n* Add the controls to the form as shown below and specify the name of each control as marked on the image\n\n* Set the value of PasswordChar property of Text Box control to \\* to hide the password from user interface while typing\n\nThe files tree should look similar to below image.",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/lock-sheet-format/",
+   "files": [
+    "Macro.vba",
+    "PasswordBox.vba",
+    "SheetFormatEditorHandler.vba"
+   ],
+   "blocked": "It has its own window, which has to be drawn in the SOLIDWORKS macro editor.",
+   "folder": "lock-sheet-format"
+  },
+  {
+   "id": "open-associated-drawing",
+   "name": "Open Associated Drawings",
+   "group": "Drawing",
+   "summary": "VBA macro to open the drawings associated to the component in its own window regardless of naming (with an option to open the drawing in detailing mode)",
+   "notes": "This VBA macro allows to open the associated drawings of the selected components in the assembly or active document if nothing is selected.\n\nUnlike out-of-the-box functionality this macro does not have a limitation related to the drawing to be named after the component and located in the same folder. This macro will find all drawings in all sub-folders of the current folder (folder of the active document) regardless if those are named after the component or not.\n\nThis macro has an option to open the drawing resolved or in the detailing mode. Modify the value oif OPEN_DRAWING_DETAILING to change the behavior.",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/open-associated-drawing/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "open-associated-drawing"
+  },
+  {
+   "id": "open-referenced-model",
+   "name": "Open Drawing View Referenced Document",
+   "group": "Drawing",
+   "summary": "VBA macro opens the document referenced by the selected drawing view in the referenced configuration and display state",
+   "notes": "This VBA macro performs similar operation to Open assembly command on the selected SOLIDWORKS drawing view, but also activates the referenced display state associated with the drawing view.",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/open-referenced-model/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "open-referenced-model"
+  },
+  {
+   "id": "print-to-file",
+   "name": "Print Notes Text To File",
+   "group": "Drawing",
+   "summary": "VBA macro to output all notes text to the text file from the SOLIDWORKS drawing file",
+   "notes": "This VBA macro outputs text from all drawing views in the SOLIDWORKS drawing to the text file.\n\nEach note will be printed in the new line. It is possible to additionally include the name of the view and the file into the output.\n\nConfiguration\n\nMacro can be configured by modifying the constants\n\nNotes\n\n* For the notes which are empty the value will be output as \\[X\\]\n* See Regular Expressions for more information about regular expressions which can be used to configure the FILTER\n* Notes will be appended to an existing text file (new file will be created if not exists). This allows to batch run this macro via Batch+ to output notes from multiple files.",
+   "url": "https://www.codestack.net/solidworks-api/document/notes/print-to-file/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "print-to-file"
+  },
+  {
+   "id": "rename-sheets-custom-properties-values",
+   "name": "Rename Drawing Sheets With Custom Properties Values",
+   "group": "Drawing",
+   "summary": "Macro will rename all drawings sheets using the value of the specified custom property using SOLIDWORKS API",
+   "notes": "This macro will rename all drawings sheets using the value of the specified custom property using SOLIDWORKS API.\n\n* Open the drawing and run the macro\n* Specify the property to read the value from\n\n* All sheets are renamed based on the value of this property. Macro will get the value from the model view specified in the Sheet Properties.\nThe 'Same as sheet specified in Document Properties'  option is not supported.\nIf this option is selected then the property from the first view will be used.\nMacro will try to read the configuration specific property and if the property is not specified then model level property is read.",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/rename-sheets-custom-properties-values/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rename-sheets-custom-properties-values"
+  },
+  {
+   "id": "rename-sheet-metal-views",
+   "name": "Rename Flat Pattern Views With Cut-List Names",
+   "group": "Drawing",
+   "summary": "VBA macro to rename all flat pattern views in the the active sheet after the respective cut-list names using SOLIDWORKS API",
+   "notes": "Cut list names for sheet metal bodies can be used to store important information, such as part number. This VBA macro allows to rename all flat pattern views of sheet metal in the active drawing sheet with the name of the respective cut-list item using SOLIDWORKS API.",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/rename-sheet-metal-views/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rename-sheet-metal-views"
+  },
+  {
+   "id": "replace-sheet-format",
+   "name": "Replace Sheet Format",
+   "group": "Drawing",
+   "summary": "VBA macro to replace sheet formats in the drawing sheets based on the specified map",
+   "notes": "This VBA macro replaces sheet formats (*.slddrt files) in all sheets of an active drawing document according to specified mapping rules.\n\nConfiguration\n\nConfigure the map by changing the REPLACE_MAP array. This array contains instructions on replacing the sheets based on the size or sheet format file of the input sheet.\n\nThis map contains an array of matching filters and resulting sheet format file in the following format:\n\nSource paper size is the constant as defined in swDwgPaperSizes_e enumeration. See the table below. Use one of these values or use \\* to match any paper size\n\n| Size        | Constant |\n|-------------|----------|\n| A           | 0        |\n| A Vertical  | 1        |\n| B           | 2        |\n| C           | 3        |\n| D           | 4        |\n| E           | 5        |\n| A4          | 6        |\n| A4 Vertical | 7        |\n| A3          | 8        |\n| A2          | 9        |\n| A1          | 10       |\n| A0          | 11       |\n\nSource sheet format file size is a full file path to the sheet format file or \\* to match all sheet formats.\n\nFor example the below map will\n\n* Replace all sheets with A0 size (11) regardless of the sheet format file used (\\) with the *D:\\Formats\\format1.slddrt sheet format.\n* Replace all sheets regardless of the size (\\) with sheet format linked to *D:\\OldFormats\\oldformat1.slddrt with the D:\\Formats\\format2.slddrt file\n\nYou can specify as many rules as required.\n\nRules are executed in the specified order.",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/replace-sheet-format/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "replace-sheet-format"
+  },
+  {
+   "id": "views-size-based-scale",
+   "name": "Scale Views Based On Geometry Size",
+   "group": "Drawing",
+   "summary": "VBA macro to scale drawing views in the current sheet based on the geometry size and specified map",
+   "notes": "This VBA macro automatically scales drawing views in the current sheet based on the geometry size and specified matching map.\n\nMap is a collection of instructions which defines the\n\n* Minimum and maximum width of the geometry. Specify * to match any value\n* Minimum and maximum height of the geometry. Specify * to match any value\n* Scale nominator and denominator if matched\n\nGeometry size is calculated based on the bounding box of visible entities in the drawing view (this includes all the reference geometry, sketch entities, dimensions and other annotations):\n\nAll drawing views have an offset boundary. This boundary is deducted from the view size in order to get the actual value of the geometry. The value of the boundary is calculated dynamically (2% of the width or height of the sheet, whichever is smaller). This is not a documented value and might change in future by SOLIDWORKS which may affect the calculations in this macro.\n\nConfiguration\n\nScope\n\nBASE_VIEWS_ONLY variable controls if all views should be rescaled or only base views (i.e. views which do not have parent views). If this option set to True all views are processed and derived views will disconnect from the original source views.\n\nScaling Map\n\nConfigure the scale map at the beginning of the macro. Specify as many map entries as needed.\n\nEach entry must follow the predefined format:\n\n* All values for width and height are in meters\n* Specify * to allow any width or height\n\nIn the example below",
+   "url": "https://www.codestack.net/solidworks-api/document/drawing/views-size-based-scale/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "views-size-based-scale"
+  },
+  {
+   "id": "close-all-documents-except-active",
+   "name": "Close All Documents Except Active",
+   "group": "Frame",
+   "summary": "Closes all opened documents except of an active one using SOLIDWORKS API",
+   "notes": "This macro utilizes SOLIDWORKS API and closes all opened documents except of an active one.\n\nIf document is dirty (i.e. has any unsaved changes) the macro will prompt user to specify the action (save, do not save or cancel) for the closing documents. Otherwise the document will be closed silently.\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/application/frame/close-all-documents-except-active/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "close-all-documents-except-active"
+  },
+  {
+   "id": "load-unload",
+   "name": "Load/Unload Add-In",
+   "group": "Frame",
+   "summary": "Macro to trigger (load/unload) the specified add-in using SOLIDWORKS API",
+   "notes": "This macro allows to trigger the load state of the specified add-in using the ISldWorks::LoadAddIn and ISldWorks::UnloadAddIn SOLIDWORKS API.\n\nThis can be useful to provide a short-cut for loading and unloading the add-in with one button click. It is recommended to use Macro Buttons to create a button for add-in in the toolbar.\n\nMacro requires the add-in Global Unique Identifier (GUID) to be specified at the beginning of the macro.\n\nLocate the guid of the required SOLIDWORKS add-in in the registry at HKLM\\SOFTWARE\\SolidWorks\\AddIns. Each sub-key of this registry key represents the add-in. Select each key to see the title and description of the add-in. Copy the name of the key which represents the add-in guid.\n\nIt is optionally required to specify the path to the add-in in the ADD_IN_PATH variable. In some cases macro cannot retrieve the path to the add-in from its guid and can fail. You can find the path to the add-in in the SOLIDWORKS add-ins dialog:\n\nIf this option is not used set the value to an empty string",
+   "url": "https://www.codestack.net/solidworks-api/application/add-ins/load-unload/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "load-unload"
+  },
+  {
+   "id": "run-macros-group",
+   "name": "Run Group Of Macros",
+   "group": "Frame",
+   "summary": "Macro demonstrates how to run the group of macros within one macro using SOLIDWORKS API",
+   "notes": "Macro can be run from another macro using the ISldWorks::RunMacro2 SOLIDWORKS API function.\n\nThis enables the possibility to run multiple macros from within one macro. This can be useful when adding the custom macro buttons on the macro toolbar so multiple commands can be executed by one button click.\n\nThe following example allows to run several SOLIDWORKS macros within one macro.\n\nChange the arguments of RunMacro call to call your own group of macros.\n\nWhere\n\n* Full Path To Macro - full path to .swp or .dll for VBA or VSTA macro\n* Module Name - name of the module where the main entry function is defined. This is usually the macro name followed by 1.\n* Entry Function Name - name of the entry function. This function cannot have parameters. Usually named main\n\n> Modify the macro as per your needs. You can add remove the calls to RunMacro and change path, module and function names to match the path to the macro in the library\n\nThe following macro provides more advanced functionality of running the macro. It allows to specify the multiple comma separated macros as well as folders using the full path or relative path.\n\nThis enables better experience when maintaining the macro.\n\nThis macro also handles the errors:\n\n* When the specified macro path is not found:\n\n* When macro cannot be run (e.g. macro is corrupted)\n\nIn order to configure the macro it is required to modify the value of the MACROS_PATH variable:",
+   "url": "https://www.codestack.net/solidworks-api/application/frame/run-macros-group/",
+   "files": [
+    "Macro-simple.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It has to be edited to name your own macro files before it can do anything.",
+   "folder": "run-macros-group"
+  },
+  {
+   "id": "save-all-silently",
+   "name": "Save All Documents Silently",
+   "group": "Frame",
+   "summary": "VBA macro to save all currently opened modified documents silently (without the popup messages) using SOLIDWORKS API",
+   "notes": "This VBA macro allows to save all documents currently opened and modified in SOLIDWORKS silently using SOLIDWORKS API. Unlike default save as command where the various warning messages can be displayed while saving the files this macro will save documents without showing any popup messages.\n\nMacro can be configured to either display the error (in case some of the files were not saved properly) or to keep it silent.\n\nThe result of the operation is displayed in the status bar.\n\nThis macro can be used as a part of background integration where modal dialogs should not be displayed.",
+   "url": "https://www.codestack.net/solidworks-api/application/documents/save-all-silently/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "save-all-silently"
+  },
+  {
+   "id": "surface-offset-equal",
+   "name": "Copy Surfaces",
+   "group": "Geometry",
+   "summary": "SOLIDWORKS VBA macro to copy selected faces by calling the \"Surface Offset\" feature with distance 0",
+   "notes": "Author: Eddy Alleman (EDAL Solutions)\n\nThis VBA macro creates a new surface feature from selected faces in a part file. Thus duplicating the selected surfaces and giving it a predefined color.\nThis can be usefull if you want to reuse existing surfaces and don't want to consolidate existing ones.\n\nSteps to take\n\n* A part file must be the active document.\n* You have to select at least one face.\n* If you select other types of entities, they will be filtered out.\n* Run the macro. As the result a Surface Offset is created of the selected faces with distance 0\n* This feature will get a yellow color by default, but you can change the RGB color to set another one.\n\nAuthor: Eddy Alleman (EDAL Solutions)",
+   "url": "https://www.codestack.net/solidworks-api/geometry/surface-offset-equal/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "surface-offset-equal"
+  },
+  {
+   "id": "create-selectable-bounding-box",
+   "name": "Create Selectable Bounding Box",
+   "group": "Geometry",
+   "summary": "VBA macro which creates 3D bounding box sketch based on the SOLIDWORKS bounding box with an ability to select sketch segments",
+   "notes": "SOLIDWORKS enables the functionality to insert 3D bounding box into the part document. However the edges (segments) of this bonding box cannot be selected and used for the modelling purposes.\n\nThis VBA macro creates a bounding box sketch based on SOLIDWORKS 3D bounding box. All segments from the sketch can be selected and used for reference or geometry creation.\n\nNotes\n\n* Macro will use existing 3D bonding box or create new one if not exists\n* Generated bounding box is automatically updated when original bounding box changes (after the rebuild)\n    * It is required for the original bounding box to be visible to update the derived bounding box",
+   "url": "https://www.codestack.net/solidworks-api/geometry/create-selectable-bounding-box/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "create-selectable-bounding-box"
+  },
+  {
+   "id": "split-body-by-faces",
+   "name": "Split Body By Faces",
+   "group": "Geometry",
+   "summary": "Macro splits the selected surface or solid body by faces creating individual sheet body for each face using SOLIDWORKS API",
+   "notes": "This macro creates individual surface (sheet) body for each face of the selected solid or surface body using the IModeler::CreateSheetFromFaces SOLIDWORKS API method.\n\nFor more advanced functionality (supporting parametric approach) refer the Geomtery++ Split Body By Faces feature",
+   "url": "https://www.codestack.net/solidworks-api/geometry/split-body-by-faces/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "split-body-by-faces"
+  },
+  {
+   "id": "export",
+   "name": "Batch Export To Foreign Formats",
+   "group": "Import/Export",
+   "summary": "Console application which exports all files from the specified folder to specified foreign format (e.g. eDrawings, html, stl, jpeg, etc.) using eDrawings API, without the need to have SOLIDWORKS installed or SOLIDWORKS license",
+   "notes": "This console application developed in C# allows to export SOLIDWORKS, DXF, DWG, eDrawings files to foreign format (.jpg, .tif, .bmp, .stl, .exe, .htm, .zip, .edrw, .eprt, and .easm) using free version of SOLIDWORKS eDrawings via its API. It is not required to have SOLIDWORKS installed or use its license to use this tool.\n\nThis functionality has been integrated into the xPort utility.\n\nRunning the tool\n\nThis application can be run from the command line and with the following parameters:\n\n* -input list of input directories or file paths to process. These are files which can be opened by eDrawings (e.g. SOLIDWORKS files, CATIA, STEP, DXF/DWG, etc.). Please see the complete list below:\n\n* -filter filter to extract input files, if -input parameter contains directories\n* -outdir - path to the directory to export results to. Tool will automatically create directory if it doesn't exist. If this parameter is not specified, files will be exported to the same folder as the input file.\n* -format - list of formats to export the files to. Supported formats: .jpg, .tif, .bmp, .png, .stl, .exe, .htm, .zip, .edrw, .eprt, and .easm. Specify .e to export to the corresponding format of eDrawings (e.g. .sldprt is exported to .eprt, .sldasm to .easm, .slddrw to .edrw). If this parameter is not specified than file will be exported to eDrawings.\n\nTool should be called with the following format:\n\nPlease see below example of parameters\n\nExample commands",
+   "url": "https://www.codestack.net/edrawings-api/output/export/",
+   "files": [],
+   "blocked": "It is not a VBA macro (C#)."
+  },
+  {
+   "id": "print-to-pdf",
+   "name": "Batch Export To Pdf",
+   "group": "Import/Export",
+   "summary": "Console application which exports all files from the specified folder to PDF format using eDrawings API, without the need to have SOLIDWORKS installed or SOLIDWORKS license",
+   "notes": "This console application developed in VB.NET allows to export SOLIDWORKS, DXF, DWG files to PDF using free version of SOLIDWORKS eDrawings via its API. It is not required to have SOLIDWORKS installed or use its license to use this tool. This tool is supported on Windows 8.1 onwards.\n\nThis functionality has been integrated into the eXport+ utility.\n\nRunning the tool\n\nThis application can be run from the command line and expects 2 mandatory and one optional argument as described below:\n\n1. Full path to input file or folder (in this case all files which match the filter will be exported)\n1. Filter. Specify * for all files. Or *.slddrw for all SOLIDWORKS drawing files\n1. (optional) Output folder to save PDF files. If not specified PDF files will be created in the same folder as input SOLIDWORKS files. Folder is automatically created if doesn't exist.\n\nExample commands\n\n* Export all slddrw files in the C:\\SOLIDWORKS Drawings folder (including sub folders) to the same location as source file\n\n* Export all SOLIDWORKS drawings from C:\\SOLIDWORKS Drawings folder (including sub folders) whose file name starts with print_ to the C:\\PDFs directory\n\nResults\n\nOperation progress is displayed in the console window\n\nPDF files are created as per settings. PDF files are named after the source files they were generated from.\n\nEDrawingsHost.vb\n\nModule1.vb\n\nSource code is available on GitHub",
+   "url": "https://www.codestack.net/edrawings-api/output/print-to-pdf/",
+   "files": [],
+   "blocked": "It is not a VBA macro (VB.NET)."
+  },
+  {
+   "id": "export-file",
+   "name": "Export Files",
+   "group": "Import/Export",
+   "summary": "Script allows exporting of the SOLIDWORKS file into the foreign format using command line",
+   "notes": "This PowerShell script allows exporting the SOLIDWORKS file into the specified foreign format from the command line using SOLIDWORKS API\n\nConfiguration and usage instructions\n\n* Create two files and paste the code from the below snippets\n\nexport-file.ps1\n\nexport-file.cmd\n\n* Copy the SolidWorks.Interop.sldworks.dll into the folder where the above scripts are created. PowerShell script is based on .NET Framework 2.0 so the SOLIDWORKS interop must target this framework. The dll can be found at: SOLIDWORKS Installation Folder\\api\\redist\\CLR2\\SolidWorks.Interop.sldworks.dll\n\nAlternatively full path to SOLIDWORKS interop can be specified as shown below. In this case it is not required to copy this dll into the folder with script files.\n\n* Start the command line and execute the following command\n\nAs the result the file is exported and the process log is displayed directly in the console:",
+   "url": "https://www.codestack.net/solidworks-api/getting-started/scripts/power-shell/export-file/",
+   "files": [],
+   "blocked": "It is not a VBA macro (PowerShell)."
+  },
+  {
+   "id": "export-all-flat-patterns",
+   "name": "Export Flat Patterns From Part Or Assembly Components",
+   "group": "Import/Export",
+   "summary": "VBA macro to export flat patterns from all components of the active assembly or active part",
+   "notes": "This VBA macro allows to export all flat patterns to DXF/DWG from all sheet metal components in the active SOLIDWORKS assembly or an active part document.\n\nMacro enables flexibility in specifying the name of the output file allowing to use placeholders (original file name, feature name, custom property, cut-list custom property, etc.) combined with the free text and supports specifying sub-folders.\n\nThe following message box will be displayed once the exporting is completed.\n\nConfiguration\n\nMacro can be configured by modifying the OUT_NAME_TEMPLATE and FLAT_PATTERN_OPTIONS constants\n\nOutput name template\n\nThis constant allows to specify template for the output path of the flat pattern.\n\nThis can be either absolute or relative path. If later, result will be saved relative to the assembly directory.\n\nExtension (either .dxf or .dwg) must be specified as the part of naming template\n\nThe following placeholders are supported",
+   "url": "https://www.codestack.net/solidworks-api/document/sheet-metal/export-all-flat-patterns/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-all-flat-patterns"
+  },
+  {
+   "id": "export-parasolid",
+   "name": "Export Part File To Parasolid",
+   "group": "Import/Export",
+   "summary": "Power Shell script to export part file to parasolid format (.xmp_bin) from command line via Document Manager API (without SOLIDWORKS)",
+   "notes": "This PowerShell script allows exporting the SOLIDWORKS part file into the parasolid format (.xmp_bin) from the command line using SOLIDWORKS Document Manager API\n\nThis file can be opened in any compatible CAD application (SOLIDWORKS, Solid Edge, etc.)\n\nThis script doesn't require SOLIDWORKS to be installed and doesn't consume SOLIDWORKS license.\n\nConfiguration and usage instructions\n\n* Create two files and paste the code from the below snippets\n\nexport-parasolid.ps1\n\nexport-parasolid.cmd\n\n* Copy the SolidWorks.Interop.swdocumentmgr.dll into the folder where the above scripts are created. PowerShell script is based on .NET Framework 2.0 so the SOLIDWORKS Document Manager interop must target this framework. The dll can be found at: SOLIDWORKS Installation Folder\\api\\redist\\CLR2\\SolidWorks.Interop.swdocumentmgr.dll\n\nAlternatively full path to interop can be specified as shown below. In this case it is not required to copy this dll into the folder with script files.\n\n* Start the command line and execute the following command\n\nAs the result all bodies from all configurations of the file are exported to the specified directory (directory is automatically created if not exist). Output files are named as following: [original file name]_[configuration name].xmp_bin The process log is displayed directly in the console:",
+   "url": "https://www.codestack.net/solidworks-document-manager-api/document/export-parasolid/",
+   "files": [],
+   "blocked": "It is not a VBA macro (PowerShell)."
+  },
+  {
+   "id": "export-stl",
+   "name": "Export Part Or Component To STL",
+   "group": "Import/Export",
+   "summary": "Macro exports selected assembly component or part to stl format without the need of activating the document. Macro can optionally apply transformation to the exported STL to reorient the output",
+   "notes": "This C# VSTA macro exports active part or selected component in assembly to STL format using SOLIDWORKS API. Macro will also work with the components loaded lightweight.\n\nThis macro is not using the default exporter and overcomes the limitation when the model needs to be loaded in its own window, i.e. IModelDocExtension::SaveAs SOLIDWORKS API function is not used. Macro will create stl from the tessellation triangles of the model.\n\nMacro can optionally apply the transform to rotate or move the STL file. It is not required to create a coordinate system for this to happen.\n\nFor more information about the STL specification follow this link).\n\nConfiguring the orientation\n\nIn order to configure the orientation of the output file it is required to change the values of 4x4 orientation matrix defined in the m_Transform at the beginning of the macro.\n\nUse the Get Coordinate System Transform macro to retrieve the transformation from any selected coordinate system.\n\nFor example to set the 90 degrees rotation around X axis in clockwise direction it is required to change the values of the m_Transform array to the ones below:\n\nRunning instructions\n\n* Open part\n\nor\n\n* Open assembly (can be opened lightweight)\n* Select part component\n* Browse the location of the output STL file\n* File is exported",
+   "url": "https://www.codestack.net/solidworks-api/import-export/export-stl/",
+   "files": [],
+   "blocked": "It is not a VBA macro (C#)."
+  },
+  {
+   "id": "export-bodies",
+   "name": "Export Selected Bodies",
+   "group": "Import/Export",
+   "summary": "VBA macro to export only selected bodies to foreign format (e.g. 3D xml, xaml, amf, 3mf)",
+   "notes": "When exporting part file to most of the foreign format supported by SOLIDWORKS it is possible to select the scope bodies of export, allowing to only process selected bodies.\n\nHowever this feature is not supported by all formats. For example the formats such as 3D xml, xaml, amf, 3mf will always export all bodies, regardless of the selection.\n\nThis VBA macro allows to export only selected bodies to any format supported by SOLIDWORKS.\n\nSelect the bodies, faces, edges or vertices and run the macro and specify the name of export to produce a result.",
+   "url": "https://www.codestack.net/solidworks-api/import-export/export-bodies/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-bodies"
+  },
+  {
+   "id": "export-sheets-pdf",
+   "name": "Export Sheets To PDF",
+   "group": "Import/Export",
+   "summary": "VBA macro to export all sheets (or selected sheets) from multi-sheets drawing to individual PDF files",
+   "notes": "This VBA macro allows to export all sheets (or selected sheets) from the active SOLIDWORKS drawing into the separate PDF files. If no sheets selected - all sheets will be exported.\n\nPDF files are saved to the same folder as original drawing and named after the sheet.\n\nINCLUDE_DRAWING_NAME option allows to also include the name of the drawing to the output PDF if set to True, otherwise only sheet name is used.",
+   "url": "https://www.codestack.net/solidworks-api/import-export/export-sheets-pdf/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-sheets-pdf"
+  },
+  {
+   "id": "export-dxf-dwg",
+   "name": "Export Sketch To DXF/DWG",
+   "group": "Import/Export",
+   "summary": "VBA macro to export the selected 2D sketch in SOLIDWORKS part or assembly file to the DXF or DWG file",
+   "notes": "This VBA macro exports the selected 2D sketch in part or assembly to DXF or DWG file.\n\nOptions\n\nConfigure the name of the output file by modifying the EXPORT_NAME_TEMPLATE constant as shown below using free text and placeholders.\n\n* \\[title\\] placeholder will be replaced with the title of the original part or assembly file (without extension)\n* \\[sketch\\] placeholder will be replaced with the name of the sketch DXF\\DWG file created from\n\nSpecify the extension (.dxf or .dwg) in the file template\n\nFile wil be saved in the same directory as original part or assembly document.",
+   "url": "https://www.codestack.net/solidworks-api/document/sketch/export-dxf-dwg/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-dxf-dwg"
+  },
+  {
+   "id": "export-multi-formats",
+   "name": "Export To Multiple Formats",
+   "group": "Import/Export",
+   "summary": "VBA macro to export file (or optionally all configuration or drawing sheets) to multiple formats",
+   "notes": "This VBA macro allows exporting active SOLIDWORKS document to multiple formats supported by SOLIDWORKS. Macro supports flexible options for specifying file path and allows to export to multiple formats at the same time.\n\nMacro will automatically create directories if not exist.\n\nConfiguration\n\nMacro can be configured by modifying the OUT_NAME_TEMPLATES, OUT_FOLDER and ALL_CONFIGS constants\n\nOutput Name Template\n\nThis constant allows to specify template for the output path of the export files. It should contain extension which defines the export format.\n\nThis can be either absolute or relative path. If later, result will be saved relative to the file directory or to the directory specified in OUT_FOLDER constant if not empty.\n\n> OUT_FOLDER can be passed as the parameter to the macro\n\nThe following placeholders are supported\n\n*  - name of the document file (without extension)\n*  - name of the active configuration of this file. This changes if ALL_CONFIGS option is set to True\n*  - any name of the custom property to read value from, e.g. \\ is replaced with the value of custom property PartNo. Property will attempt to be read from configuration and if not available, generic property is used.\n\nPlaceholders will be resolved for at runtime.\n\nConfigure the values in the beginning of the macro, by filling the constant with Array function. Specify as many array elements as required.",
+   "url": "https://www.codestack.net/solidworks-api/import-export/export-multi-formats/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-multi-formats"
+  },
+  {
+   "id": "import-step",
+   "name": "Import STEP files",
+   "group": "Import/Export",
+   "summary": "VBA macro to import STEP files and save as SOLIDWORKS files using a sub-folder with the same name.",
+   "notes": "Author: Eddy Alleman (EDAL Solutions)\n\nContext situation:\n\nSuppose we have hundreds of STEP files, all in the same folder from our supplier. \nWe want to build a library out of them to reuse again and again in our designs.\nTo keep the files well separated one from another, we want each STEP file exported in a separate folder per type.\n\nSOLIDWORKS has a tool for this: Task scheduler\n\nBut all step files will end up in the same folder, unless we put the STEP files in separate folders first and then the exported Solidworks files to those subfolders.\nThis is a lot of manual work.\n\nAlso we don't know for sure if there are duplicate files and if those files have different level of detail.\nWe want to be able to choose the best ones after importing and not just overwrite already processed ones.\n\nSo how can we automate this and avoid making all those subfolders manually?",
+   "url": "https://www.codestack.net/solidworks-api/import-export/import-step/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "import-step"
+  },
+  {
+   "id": "insert-bodies-to-part",
+   "name": "Save Bodies To Parts",
+   "group": "Import/Export",
+   "summary": "VBA macro to save all bodies (or selected bodies) in the SOLIDWORKS part document to individual files",
+   "notes": "This macro saves all selected bodies bodies (or all bodies if none selected) from the active part document into individual part documents.\n\nConfiguration\n\nSpecify the option to handle the transfer of custom properties by modifying the CUT_LIST_PRPS_TRANSFER constant\n\nSpecify the output directory in the OUT_DIR. If this variable is empty then bodies will be saved in the same directory as source part document.\n\nNotes\n\n* Bodies remain linked to the original part\n* Output files will be named after the bodies\n* Special symbols which cannot be used in the file name (e.g. ?, \\*, : etc) will be replaced with _\n* Macro will not create an output folder if it does not exist and will fail",
+   "url": "https://www.codestack.net/solidworks-api/geometry/insert-bodies-to-part/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "insert-bodies-to-part"
+  },
+  {
+   "id": "copy-custom-property",
+   "name": "Copy Custom Property From Material To Model",
+   "group": "Materials",
+   "summary": "Macro demonstrates how to copy the specified custom property from the material database to the model custom property using SOLIDWORKS API and XML parsers",
+   "notes": "This macro demonstrates how to copy the specified custom property from the material database to the model custom property using SOLIDWORKS API and XML parsers.\n\nMSXML2.DOMDocument object is used to read XML of the material database and select the required material node.\n\n* Specify the custom property name to copy via PRP_NAME variable\n\n* Run the macro. Macro will find the material of active part and read the property value from the material database file\n* Macro will create/update the generic custom property of the file to the corresponding value of the custom property from material",
+   "url": "https://www.codestack.net/solidworks-api/document/materials/copy-custom-property/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "copy-custom-property"
+  },
+  {
+   "id": "set-new-file-name",
+   "name": "Assign New File Name",
+   "group": "Model",
+   "summary": "VBA macro to automatically assign new file name for the document based on the referenced drawing view or custom property using SOLIDWORKS API",
+   "notes": "This VBA macro allows to automatically set the name for the new file based on the custom property value or drawing view referenced model using SOLIDWORKS API.\n\nThis macro will only run for the files which were never saved before.\n\nConfiguration\n\nMacro can be configured by changing the values of constants at the beginning of the macro\n\nSetting the name source\n\nSource for the name can be set by changing the NAME_SOURCE constant which can take one of the following values\n\n* DefaultDrawingViewFileName - extracts the name from the title of the referenced document of the view in the drawing\n* DefaultDrawingViewCustomProperty - extracts the value from the custom property of the default view in the drawing\n* CustomProperty - extracts the value from the custom property\n\nIf DefaultDrawingViewCustomProperty or CustomProperty option is used it is required to specify the name of the custom property to read value from in the PRP_NAME constant\n\nSetting the title mode\n\nThere are 2 modes for the macro which can be set via AUTO_SAVE constant\n\n* True - file will be automatically saved to the same folder as original model\n* False - title will be assigned and pre-filled in the Save As dialog when manually saved",
+   "url": "https://www.codestack.net/solidworks-api/document/set-new-file-name/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "set-new-file-name"
+  },
+  {
+   "id": "model-load-watcher",
+   "name": "Automatically Run Macro On Model Load",
+   "group": "Model",
+   "summary": "Macro feature to run VBA code on model loading using SOLIDWORKS API",
+   "notes": "This VBA macro inserts the macro feature into the model using SOLIDWORKS API and allows to run custom code every time the model with this feature is loaded.\n\nThis can be useful when certain code needs to be run on every model load (e.g. update custom properties, log information, etc.)\n\nFeature is visible in the tree and can be embedded into the document template if required.\n\nConfiguration\n\n* Create new macro\n* Copy the code into corresponding modules of the macro\n* To configure the macro modify the options defined in the constants:\n\n* EMBED_MACRO_FEATURE - true to embed this macro directly into the document. With this option model can be shared and will work on each computer (macro doesn't meed to be shared). Refer the Macro Based Macro Feature section for benefits and limitation of this approach.\n    * BASE_NAME - default naming convention for the feature\n\n* Place your code into the main sub of the HandlerModule module. The pointer to IModelDoc2 document is passed as the parameter. Use this pointer instead of ISldWorks::ActiveDoc SOLIDWORKS API property as this method is called for invisible documents (i.e. loaded as assembly or drawing components).\n\nMacro Module\n\nMain macro routine to insert feature and define event handles\n\nHandlerModule Module\n\nModule to insert required code to be run every time model loads. Must be named HandlerModule",
+   "url": "https://www.codestack.net/solidworks-api/document/macro-feature/model-load-watcher/",
+   "files": [
+    "HandlerModule.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It adds a feature that calls the macro back, so the macro has to be saved somewhere permanent.",
+   "folder": "model-load-watcher"
+  },
+  {
+   "id": "run-macro-on-rebuild",
+   "name": "Automatically Run Macro On Rebuild",
+   "group": "Model",
+   "summary": "Macro allows to automatically run macros on every rebuild using the macro feature and designed binder attachment with SOLIDWORKS API",
+   "notes": "This macro allows to automatically run specified macro with every rebuild operation using SOLIDWORKS API.\n\nTo setup the macro:\n\n* Run the macro\n* Specify the full path to the macro to run\n\nThis macro will be added to the model as a design binder attachment\n\n* Macro feature is inserted to the macro as the last feature in the tree.\n\nWhen model is rebuilt (either on demand or automatically) macro will be automatically run.\n\nBy default macro feature and a macro are embedded into the model. That means that the model can be opened and will be updated on any other workstation which doesn't have this macro available.\n\nThis can be also embedded directly to the document template.\n\nOptions\nMacro feature name can be changed via constant\n\nBy default the macro is embedded into the model. In order to edit the macro code use the Edit command in the design binder attachment\n\nIn order to avoid embedding of the macro change the following constant to False",
+   "url": "https://www.codestack.net/solidworks-api/document/macro-feature/run-macro-on-rebuild/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": "It adds a feature that calls the macro back, so the macro has to be saved somewhere permanent.",
+   "folder": "run-macro-on-rebuild"
+  },
+  {
+   "id": "clear-layer",
+   "name": "Clear Layer",
+   "group": "Model",
+   "summary": "VBA macro to remove all items (annotations, sketch segments, blocks etc) from the specified layer in SOLIDWORKS document",
+   "notes": "This VBA macro collects and removes all items on the specified layer (annotations, sketch segments, blocks, sketch points and hatch). Layer itself is not removed.\n\nSet the name of the layer in LAYER_NAME constant.",
+   "url": "https://www.codestack.net/solidworks-api/document/clear-layer/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "clear-layer"
+  },
+  {
+   "id": "create-average-dimension-values-configuration",
+   "name": "Create Configuration With Average Dimension Values",
+   "group": "Model",
+   "summary": "Macro will create child configuration where all the dimension will be set to average value based on the minimum and maximum values of the tolerance",
+   "notes": "This macro will create child configuration where all the dimension will be set to average value based on the minimum and maximum values of the tolerance using SOLIDWORKS API.",
+   "url": "https://www.codestack.net/solidworks-api/document/dimensions/create-average-dimension-values-configuration/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "create-average-dimension-values-configuration"
+  },
+  {
+   "id": "delete-model-equations",
+   "name": "Delete All Equations",
+   "group": "Model",
+   "summary": "Macro removes all of the equations (or optionally only broken equations) in the active model (part or assembly)",
+   "notes": "This macro removes all of the equations (or optionally only broken equations) in the active model (part or assembly) using SOLIDWORKS API.\n\nIf active model is assembly, macro optionally allows to remove all equations from each component of the assembly. The following message will be displayed. Click Yes to remove equations from all components on all levels and No to only process equations of the top level assembly.\n\nSet the DELETE_BROKEN_ONLY option to True in order to only remove the broken (dangling) equations.\n\nIMPORTANT: Use this macro on your own risk. This macro modifies your data (deletes all equations) please backup your file before running this macro",
+   "url": "https://www.codestack.net/solidworks-api/document/delete-model-equations/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "delete-model-equations"
+  },
+  {
+   "id": "delete-empty-folders",
+   "name": "Delete Empty Folders",
+   "group": "Model",
+   "summary": "VBA macro deletes all empty feature folders in the SOLIDWORKS files (part or assembly)",
+   "notes": "This VBA macro will delete all empty feature folders from the active part or assembly.\n\n> Feature folders which only contain empty folders will also be deleted.",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/delete-empty-folders/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "delete-empty-folders"
+  },
+  {
+   "id": "delete-feature-folder-all-children",
+   "name": "Delete Feature Folder With All Children Features",
+   "group": "Model",
+   "summary": "Macro allows to delete all of the features in the selected folder in one click using SOLIDWORKS API",
+   "notes": "When deleting the top folder in SOLIDWORKS features tree all sub features are not get deleted so it is required to select all of them one-by-one in order to delete folder content.\n\nThis is not always possible to do in one step due to the features relations:\n\nThe macro below allows to delete all of the features in the selected folder in one click using SOLIDWORKS API. Nested folders are also supported.\n\nMacro can optionally display the confirmation dialog with the list of features about to be deleted\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/delete-feature-folder-all-children/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "delete-feature-folder-all-children"
+  },
+  {
+   "id": "delete-rolledback-features",
+   "name": "Delete rolled back features",
+   "group": "Model",
+   "summary": "VBA macro finds and deletes all features below the rollback bar",
+   "notes": "This VBA macro deletes all features which are below the rollback bar.",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/delete-rolledback-features/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "delete-rolledback-features"
+  },
+  {
+   "id": "circular-edges-display-callouts",
+   "name": "Display Callouts With Diameters For All Selected Circular Edges",
+   "group": "Model",
+   "summary": "Macro will display the callouts with the diameter values of all selected circular edges in the 3D model",
+   "notes": "This macro will display the callouts with the diameter values of all selected circular edges in the 3D model using ISelectionMgr::CreateCallout2 SOLIDWORKS API method.\n\nThis can be useful while inspecting the model and it is required to see multiple diameters at the same time.\n\nThe callout is a visual element in SOLIDWORKS which displays data organized in key-value pairs (single or multiple rows). The callout elements are used in some standard SOLIDWORKS tools such as Measure tool. Usually callouts are attached to the selection and destroyed once the object is deselected.\n\nTo run the macro:\n\n1. Select circular edges and run the macro\n1. Callouts with the diameter value in the model's units are displayed for all circular edges\n1. Clear the selection to remove the callouts\n\nCreate new macro and copy the following code into the macro's module:\n\nCreate new class module and name it HoleDiamCalloutHandler.\n\nCopy the following code in there:",
+   "url": "https://www.codestack.net/solidworks-api/adornment/callouts/circular-edges-display-callouts/",
+   "files": [
+    "HoleDiamCalloutHandler.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It needs a class module, which only a macro saved by the SOLIDWORKS editor can hold.",
+   "folder": "circular-edges-display-callouts"
+  },
+  {
+   "id": "export-table-csv",
+   "name": "Export Table To CSV",
+   "group": "Model",
+   "summary": "Macro exports selected table or specified tables (BOM, General Table, Revision etc.) into CSV format allowing to export with or without header preserving the special symbols like comma (,) and new line symbol using VBA macro",
+   "notes": "This macro exports the selected tables (or tables by specified type) to the CSV (Comma Separated Values) file using SOLIDWORKS API. This functionality is similar to built-in 'Save As' option for table:\n\nHowever macro preserves the special symbols like commas, quotes or new line symbols and properly escapes them according to the CSV specification:\n\nSo the file can be later properly read using the CSV readers like MS Excel;\n\nFor the above example BOM table the macro will generate the following output:\n\nConfiguration\n\nMacro can be configured by modifying the value of the constants\n\nOUT_FILE_PATH_TEMPLATE can be either relative path or an absolute path. If relative path is specified the file will be saved in the same directory as the source file\n\nThe following placeholders are supported:\n\n*  - name of the source file\n*  - name of the table\n*  - name of the sheet of the table (only applicable in the drawings)\n\nIf MERGE option is used all table data will be output into a single CSV file and each table will be separated by an empty row. If file name template is using table specific placeholder, first table will be used as the template.",
+   "url": "https://www.codestack.net/solidworks-api/document/tables/export-table-csv/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-table-csv"
+  },
+  {
+   "id": "names-find-replace-text",
+   "name": "Find-Replace Text In Dimension Names",
+   "group": "Model",
+   "summary": "Macro replaces the text in the dimension names of the selected feature or features",
+   "notes": "This macro finds and replaces the text in the dimension names of the selected feature or features (similar to Find-Replace feature in text editors) using SOLIDWORKS API:\n\n1. Open SOLIDWORKS assembly or part\n1. Select features to lookup dimensions in\n1. Run the macro\n1. Specify the text to find and the text to replace. Only include short dimension name.\nFor example the dimension D1 in Sketch1 will have a short name D1 and full name D1@Sketch1. Specifying D in find field and B in replace field will result in dimension to be renamed to B1@Sketch1.",
+   "url": "https://www.codestack.net/solidworks-api/document/dimensions/names-find-replace-text/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "names-find-replace-text"
+  },
+  {
+   "id": "configurator",
+   "name": "Model Configurator",
+   "group": "Model",
+   "summary": "VBA macro feature which allows to configure the dimensions of the model via custom user Form",
+   "notes": "This VBA macro leverages functionality of macro feature to create custom model configurator for the specified dimensions.\n\nMacro will build dynamic User Interface for the specified dimension and insert the Configurator feature directly in the Feature Manager tree.\n\nDesign can be modified at any time by clicking Edit Feature command\n\nFeature can also be edited in the context of the assembly.\n\nTo insert the feature, pre-select dimensions you want to be configured and run the macro.\n\nFor each selected dimension specify the user friendly title (this will be displayed on the form):\n\nOnce inserted. Edit the definition of the feature to update the model.\n\nConfigurator feature can be inserted into the part or assembly (including inserting to the component edited in the context of the assembly).\n\nDimensions will be modified in the active configuration or in the referenced configuration of the component (if edited in context)\n\nWhen adding configurator feature to the assembly it is possible to modify the dimensions of any sub-component.\n\nMacro has an option to create a configuration for specified parameters. Once Create Configuration option is checked, specify the name of the configuration in the text box below.\n\n> When configuration is created for the component edited in the context of the assembly, referenced configuration of the component is automatically changed to a new configuration\n\nConfiguration\n\nUser can modify the constants below to change some of the parameters.",
+   "url": "https://www.codestack.net/solidworks-api/document/macro-feature/configurator/",
+   "files": [
+    "ConfiguratorForm.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It adds a feature that calls the macro back, so the macro has to be saved somewhere permanent.",
+   "folder": "configurator"
+  },
+  {
+   "id": "print",
+   "name": "Print",
+   "group": "Model",
+   "summary": "VBA macro to print SOLIDWORKS documents using the specified settings (printer name, printer range, orientation, paper size and scale)",
+   "notes": "This VBA macro allows to print active SOLIDWORKS document. It is possible to specify the settings for printing: printer name, printer range, orientation, paper size and scale\n\nSettings\n\nTo configure settings change the values of constants at the top of the macro as described below",
+   "url": "https://www.codestack.net/solidworks-api/document/print/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "print"
+  },
+  {
+   "id": "rename-features-sequentially",
+   "name": "Rename All Features Sequentially",
+   "group": "Model",
+   "summary": "Macro renames all the features in the order preserving the base names using SOLIDWORKS API",
+   "notes": "This macro renames all the features in active model in the sequential order using SOLIDWORKS API, preserving the base names .\n\nOnly indices are renamed and the base name is preserved. For example Sketch21 will be renamed to Sketch1 for the first appearance of the sketch feature.\n\nFilter\n\nMacro can be configured to only process features that match the specific type pattern. Use Get Feature Type Name macro to identify feature type.\n\nFill the FEATS_FILTER with the type names. Wildcard is supported\n\nNotes\n\n* Only features with number at the end will be renamed (e.g. Front Plane will not be renamed to Front Plane1 and My1Feature will not be renamed)\n* Case is ignored (case insensitive search)\n* Only modelling features are renamed (the ones created after the Origin feature)\n* In the assembly documents, only assembly feature are renamed (components are ignored)\n* If components are selected in the assembly, features of those components will be renamed\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/rename-features-sequentially/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rename-features-sequentially"
+  },
+  {
+   "id": "handle-document-load",
+   "name": "Run Macro On Document Load",
+   "group": "Model",
+   "summary": "Macro runs VBA code (or another macro) automatically on file load using SOLIDWORKS API",
+   "notes": "This VBA macro handles document load events using SOLIDWORKS API and runs a custom code for each of the documents.\n\nMacro operates in the background and needs to be run once a session to start monitoring.\n\nBoth visible (opened in its own window) and invisible (opened as assembly or drawing component) documents are handled.\n\nConfiguration\n\n* Create new macro\n* Copy the code into corresponding modules of the macro. The VBA macro tree should look similar to the image below:\n\n* Place your code into the main sub of the HandlerModule module. The pointer to IModelDoc2 document is passed as the parameter. Use this pointer instead of ISldWorks::ActiveDoc to properly handle invisible documents.\n\n* It might be useful to automatically run this macro with each session of SOLIDWORKS. Follow the Run SOLIDWORKS macro automatically on application start link for more information.\n\nMacro Module\n\nEntry point which starts events monitoring\n\nFileLoadWatcher Class Module\n\nClass which handles SOLIDWORKS API notifications\n\nHandlerModule Module\n\nCustom VBA code which needs to be run for each opened document",
+   "url": "https://www.codestack.net/solidworks-api/application/documents/handle-document-load/",
+   "files": [
+    "FileLoadWatcher.vba",
+    "HandlerModule.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It needs a class module, which only a macro saved by the SOLIDWORKS editor can hold.",
+   "folder": "handle-document-load"
+  },
+  {
+   "id": "handle-document-save",
+   "name": "Run Macro On Document Save",
+   "group": "Model",
+   "summary": "Macro runs VBA code (or another macro) automatically on file save using SOLIDWORKS API",
+   "notes": "This VBA macro handles active document (part, assembly or drawing) save events (including save all and save as) using SOLIDWORKS API and runs a custom code.\n\nMacro operates in the background and needs to be run once a session to start monitoring.\n\nConfiguration\n\n* Create new macro\n* Place the code from the Macro Module to the default module\n* Add the code which needs to be executed on each save into the OnSaveDocument function\n\n* To simplify this function you can call another macro without explicitly copying the code. Explore the Run Group Of Macros example.\n\n* Add new Class Module and name it SaveEventsHandler. Paste the code from the SaveEventsHandler Class Module\n\n* It might be useful to automatically run this macro with each session of SOLIDWORKS. Follow the Run SOLIDWORKS macro automatically on application start link for more information.\n\nMacro Module\n\nEntry point which starts events monitoring and handles the code which needs to be run once the save event arrives.\n\nSaveEventsHandler Class Module\n\nClass which handles SOLIDWORKS API save notifications",
+   "url": "https://www.codestack.net/solidworks-api/application/documents/handle-document-save/",
+   "files": [
+    "Macro.vba",
+    "SaveEventsHandler.vba"
+   ],
+   "blocked": "It needs a class module, which only a macro saved by the SOLIDWORKS editor can hold.",
+   "folder": "handle-document-save"
+  },
+  {
+   "id": "handle-new-document",
+   "name": "Run Macro On New Document Creation",
+   "group": "Model",
+   "summary": "VBA macro to run other macros or code on every new document creation using SOLIDWORKS API",
+   "notes": "This VBA macro handles the creation of new document in SOLIDWORKS (part, assembly or drawing) using SOLIDWORKS API and allows to automatically run custom code or another macro when this event happens. This macro will also handle creation of new virtual document in SOLIDWORKS assembly.\n\nConfiguration\n\n* Create new macro (e.g. RunOnNewDocCreated.swp)\n* Copy the code into corresponding modules of the macro. The VBA macro tree should look similar to the image below:\n\n* Place your code into the main sub of the HandlerModule module. The pointer to IModelDoc2 document is passed as the parameter. Use this pointer instead of ISldWorks::ActiveDoc as new document might not be set to active when this event arrives.\n\n* It might be useful to automatically run this macro with each session of SOLIDWORKS. Follow the Run SOLIDWORKS macro automatically on application start link for more information.\n* To learn how to run another macro or group of macros refer Run Group Of Macros article\n\nMacro Module\n\nEntry point which starts new document creation events monitoring\n\nFileNewWatcher Class module\n\nClass which handles SOLIDWORKS new document API notifications\n\nHandlerModule module\n\nCustom VBA code which needs to be run for each newly created document",
+   "url": "https://www.codestack.net/solidworks-api/application/documents/handle-new-document/",
+   "files": [
+    "FileNewWatcher.vba",
+    "HandlerModule.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It needs a class module, which only a macro saved by the SOLIDWORKS editor can hold.",
+   "folder": "handle-new-document"
+  },
+  {
+   "id": "select-features-by-type",
+   "name": "Select Features By Type",
+   "group": "Model",
+   "summary": "VBA Macro to select all features in the active SOLIDWORKS model (part, assembly or drawing) by specifying its type",
+   "notes": "This VBA macro selects all features in the active model (part, assembly or drawing) using SOLIDWORKS API. For drawings and assemblies features in the children components are also selected.\n\nUse this macro in conjunction with Get Features Type Name to get the required feature type name for filtering.\n\nConfiguration\n\nModify the constants in the beginning of the macro\n\nThis macro can be useful with other macros which require features to be preselected. It can be also used with SOLIDWORKS batch operations (such as delete or suppress).",
+   "url": "https://www.codestack.net/solidworks-api/document/selection/select-features-by-type/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "select-features-by-type"
+  },
+  {
+   "id": "select-standard-ref-geometry",
+   "name": "Select Standard Plane Or Origin By Type",
+   "group": "Model",
+   "summary": "Example demonstrates how to select standard plane (Top, Front or Right) and origin by specifying its type",
+   "notes": "This example demonstrates how to select standard plane (Top, Front or Right) or origin using SOLIDWORKS API by specifying its type so the selection will be consistent regardless of the plane name as it is not recommended to select the standard planes by their names as names are not consistent and may be changed in the template (e.g. different localization or standard).\n\nThis macro selects the primary planes or origin of root document. To select primary planes or origin of the specific component in the assembly, hover the mouse over any component's entity (you do not need to select it) and run the macro.\n\nThis macro works based on the fact that the default SOLIDWORKS planes are always ordered the same way, i.e. Front, Top and Right planes are the first planes in the model, positioned before the origin feature and cannot be reordered or removed.\n\nConfiguration\n\nTarget plane or origin\n\nTo configure the macro set the type of the plane to select in the REF_GEOM variable. Supported values: Right, Top, Front, Origin\n\nScrolling to selection\n\nThis macro allows to specify if the plane should be scrolled into view by setting SCROLL constant\n\n> Note, this macro will ignore the Feature Manager -> Scroll selected item into view option and scroll based on the option above preserving the setting in SOLIDWORKS.\n\nAppending selection",
+   "url": "https://www.codestack.net/solidworks-api/document/selection/select-standard-ref-geometry/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "select-standard-ref-geometry"
+  },
+  {
+   "id": "auto-part-number-title",
+   "name": "Set Title To Next Part Number",
+   "group": "Model",
+   "summary": "VBA Macro to set title with automatically incremented number from the shared file using SOLIDWORKS API for new files",
+   "notes": "This VBA macro automatically increments the part number and sets this as a title for newly created file using SOLIDWORKS API.\n\nPart number is incremented and stored in the external text file which can be shared across different users if needed.\n\nMacro provides several options to format the title which can be modified by changes in the values of the constants in the macro.\n\nFollow the video tutorial in the Run Macro On Document Load article for the guide of running this macro automatically for each newly created model.",
+   "url": "https://www.codestack.net/solidworks-api/document/auto-part-number-title/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "auto-part-number-title"
+  },
+  {
+   "id": "show-all-comments",
+   "name": "Show All Comments Text",
+   "group": "Model",
+   "summary": "VBA macro to show text from comments in the active document using SOLIDWORKS API",
+   "notes": "This VBA macro extracts the text from all comments of the active document and displays it in a single message box.",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/show-all-comments/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "show-all-comments"
+  },
+  {
+   "id": "update-curve",
+   "name": "Update XYZ Curve From File",
+   "group": "Model",
+   "summary": "VBA macro which updates coordinates of the free form (through XYZ points) curve from the linked external text file",
+   "notes": "SOLIDWORKS allows to insert the free form curve through XYZ coordinates from the external text file. This file however is not linked to the feature itself and the curve is not updated when external file changes.\n\nThis VBA macro allow to automatically link the external file with coordinates and update the selected curve with single click.\n\nExample of curve file:\n\nCurve text file must be saved in the same folder where the SOLIDWORKS file is saved and must be named as [Model Title]_[Feature Name].sldcrv. For example if curve feature is named Curve1 and resides in the SOLIDWORKS file named Part1.sldprt, the curve text file must be named Part1_Curve1.sldcrv.",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/update-curve/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "update-curve"
+  },
+  {
+   "id": "write-excel-table-into-general-table",
+   "name": "Write Data From Excel Table Into General Table",
+   "group": "Model",
+   "summary": "Macro will read all the data from the Excel table and import it into the new general table of the active document or update existing table using SOLIDWORKS API",
+   "notes": "This macro will write the data into the newly created general table of the active document from the specified Excel spreadsheet using SOLIDWORKS API.\n\nSpecify the full path to excel file and the name of the spreadsheet in the constants defined in the header of the macro.\n\nIn order order to update existing general table instead of creating new one, select the general table in the graphics view or from the feature manager tree and run the macro.\n\nThis macro can be embedded into the Macro Feature which will allow automatic update of the table. Follow the Link And Auto Update General Table To Excel for more information about this option.",
+   "url": "https://www.codestack.net/solidworks-api/document/tables/write-excel-table-into-general-table/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "write-excel-table-into-general-table"
+  },
+  {
+   "id": "animate-configurations",
+   "name": "Animate Configurations",
+   "group": "Motion Study",
+   "summary": "Macro demonstrates how to create an animation from configurations to represents model history or sheet metal folding",
+   "notes": "Macro demonstrates how to create an animation from configurations using SOLIDWORKS API.\n\nThis could be useful when it is required to create an animation to represents model history or sheet metal folding.\n\n* Open part or assembly\n* Select configurations in the order they should be animated\n\n* Run the macro. New assembly created with configurations set as animation steps.\n\nMacro parameters (time of the bend transition and pause between folding operations) can be changed by modifying the constants at the top of the macro\n\nRefer the Suppress Features In New Configurations for a macro to create configurations from features.",
+   "url": "https://www.codestack.net/solidworks-api/motion-study/animate-configurations/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "animate-configurations"
+  },
+  {
+   "id": "extract-all-options",
+   "name": "Export All Document Options To Excel",
+   "group": "Options",
+   "summary": "Macro allows to export all document properties into excel format using SOLIDWORKS API and reflection",
+   "notes": "This macro exports all document properties (available under the Tools->Options->Document) menu\n\nMacro is utilizing Reflection to dynamically read all available user preferences enumerations and calling the corresponding SOLIDWORKS API to extract each property value.\n\nMacro outputs the properties into the CSV file which can be opened in Excel. The following information is included:\n\n* Preference Group - numeric, toggle or text\n* ID of preference - the exact option being exported\n* Preference option - additional information about preference\n* Value - current value of the preference\n\nRefer System Options and Document Properties article for a list of options to match the specific preference ID and value.\n\nThis macro can be useful if it is required to compare the preferences between different files. Any diff tool can be used to simplify the comparison and identify the differences, such as WinMerge\n\nFile output location be customized by modifying the OUT_FILE_PATH constant at the beginning of the macro.\n\nRefer Create And Run VSTA Macro for information about creating and adding code to VSTA macro.\n\nC# VSTA Macro",
+   "url": "https://www.codestack.net/solidworks-api/options/document/extract-all-options/",
+   "files": [],
+   "blocked": "It is not a VBA macro (C#)."
+  },
+  {
+   "id": "image-quality-coarse",
+   "name": "Set Shaded Image quality to coarse",
+   "group": "Options",
+   "summary": "SolidWorks VBA Macro to set the Shaded Image quality to coarse in Part and Assembly files. Also the checkmark \"Apply to all referenced part documents\" is set to ON if the active document is an assembly.",
+   "notes": "Author: Eddy Alleman (EDAL Solutions)\n\nWhen working in large assemblies, there are document options you can set when you want your files to be saved as light as possible:\n\nShaded and draft quality HLR/HLV resolution \nControls the tessellation of curved surfaces for shaded rendering output. A higher resolution setting results in slower model rebuilding but more accurate curves.\nLow (faster) - High (slower)\n\nThis means that if you are working in an assembly, you can set all the referenced files to Low ImageQuality manually.\n\nBut in case you have a lot of files and need to work in large assemblies a macro can help and make the files lighter before opening the root assembly.\n\nThis macro sets both options (1) and (2) as shown in the above image. Option (2) is not available for parts.\n\nThe real power begins if you use this macro with Batch+. You can let it run when you're not working on your assembly.",
+   "url": "https://www.codestack.net/solidworks-api/options/document/image-quality-coarse/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "image-quality-coarse"
+  },
+  {
+   "id": "toggle-drawing-background-white",
+   "name": "Toggle white drawing background",
+   "group": "Options",
+   "summary": "VBA macro to toggle a white background with another color of your choice in drawings using system settings",
+   "notes": "Author: Eddy Alleman (EDAL Solutions)\n\nIntroduction\nOn the SolidWorks forum someone asked how to make a macro that toggles between the default drawing background color and a white color.\nThe goal was to make it easier to capture images where a white background was required.\n\nHere is a simple macro that does exactly that. I will also explain the basic buttons/shortcuts/menus you need.\n\nIf you want to toggle between other colors, you can change that in the Color1 and Color2 constants below.\n\nBut how do we get that number that corresponds to the color we want?\nJust change it to your favorite color manually in SolidWorks options (in the image above I choose for a more distinct yellow color)\nThen open the macro with the macro editor (Menu Tools > Macro > Edit or use the Macros toolbar). \nOpen the immediate window if it is not already visible (CTRL + G)\nRun the macro (F5 or green arrow button) and in the immediate window you should see the color you choose represented by a number:\n\nAdapt the number in the code (Color2) and when you run the macro the background color will switch between white and your favorite color.",
+   "url": "https://www.codestack.net/solidworks-api/options/application/toggle-drawing-background-white/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "toggle-drawing-background-white"
+  },
+  {
+   "id": "remove-color",
+   "name": "Remove All Colors From Part",
+   "group": "Part",
+   "summary": "Macro demonstrates how to remove all colors from the part or assembly documents on all levels (face, feature, body, model) using SOLIDWORKS API",
+   "notes": "This macro removes all colors from the part document on all levels (face, feature, body, model) using SOLIDWORKS API.\n\nMacro can be configured to remove the colors from all configurations or active configuration only. This option can be set by changing the value of the following constant at the beginning of the macro:",
+   "url": "https://www.codestack.net/solidworks-api/document/appearance/remove-color/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "remove-color"
+  },
+  {
+   "id": "rename-features-by-type-name",
+   "name": "Rename Features Based On Type Names",
+   "group": "Part",
+   "summary": "VBA macro renames (translates) the features in the part feature tree using SOLIDWORKS API",
+   "notes": "This VBA macro allows to rename the feature manager tree in the part document using SOLIDWORKS API based on specified rules and feature type names.\n\nThis macro can be used as a translator macro to rename feature tree form one language to another.\n\nFor example this feature tree is in Russian language:\n\nIt can be renamed to English language equivalent:\n\nConfiguration\n\nMacro is using the data specified in 2 files which must be stored in the same folder as the macro:\n\nThese files can be edited in Excel or any text editor (like Notepad).\n\nNo Increment CSV File\n\nThis file contains the feature type names whose names should not be increment (i.e. they present once in a tree), for example Origin feature or Documents Folder.\n\nThis is a single column CSV file. Download\n\nCustom Map CSV File\n\nThis file contains the special names for the feature types. By default the feature will be named after its type, but this behavior can be overridden in this file. For example type name for the Sketch feature is OriginProfileFeature, so by default all sketches will be renamed to OriginProfileFeature1, OriginProfileFeature2, OriginProfileFeature3 etc., unless the following line is added to custommap.csv file\n\nIn this case the sketches will be renamed to Sketch1, Sketch2, Sketch3\n\nThis is a 2 column CSV file\n\nDownload\n\nFeature Types\n\nFeature types are language independent identifiers of feature kind. Use Get Features Type Name VBA macro to extract type names. Use Type Name 2 unless it is equal to ICE (in this case use Type Name 1)",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/rename-features-by-type-name/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rename-features-by-type-name"
+  },
+  {
+   "id": "rename-flat-patterns",
+   "name": "Rename Flat Pattern After Cut-Lists",
+   "group": "Part",
+   "summary": "VBA macro to rename sheet metal flat patterns after the corresponding cut-list feature names",
+   "notes": "This VBA macro renames all sheet metal flat pattern features with the name of the corresponding cut-list item.\n\nThis macro can be used in conjunction with Rename Cut List Features macro.\n\nIn order to avoid the name conflict, suffix is added to flat pattern features as below.\n\nMacro will automatically add the index to the flat pattern name which shares the same cut list.\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/document/sheet-metal/rename-flat-patterns/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rename-flat-patterns"
+  },
+  {
+   "id": "long-command-completion-notifier",
+   "name": "Notify Long Running Command Completion",
+   "group": "Performance",
+   "summary": "VBA macro to handle the long running commands in SOLIDWORKS (open, rebuild, suppress etc.) and beep to notify its completion",
+   "notes": "This VBA macro will listen for SOLIDWORKS commands (e.g. opening, rebuilding, suppressing, resolving etc.) using SOLIDWORKS API and identify the long running ones by matching the execution time to the user assigned delay period. If the command is running longer then this period, the beep signal is played notifying the user that the command is completed. If command is executed faster than no sound is played.\n\nThis can be useful when working with large models as it is possible to switch the screens or perform another activity while command is being executed and be notified once the operation is completed without the need to constantly monitor the progress.\n\nRunning instructions\n\n* Create new macro and add the following code\n\n* Specify the command minimum delay in seconds by changing the value of MIN_DELAY constant\n* Create new class module and name it CommandsListener. Paste the following code into the class module:\n* Start the macro. To automatically start the macro with every SOLIDWORKS session follow the Run SOLIDWORKS macro automatically on application start article.",
+   "url": "https://www.codestack.net/solidworks-api/application/frame/long-command-completion-notifier/",
+   "files": [
+    "CommandsListener.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It needs a class module, which only a macro saved by the SOLIDWORKS editor can hold.",
+   "folder": "long-command-completion-notifier"
+  },
+  {
+   "id": "open-quick-view",
+   "name": "Open Document In Quick View Mode From File Explorer",
+   "group": "Performance",
+   "summary": "Tool to open SOLIDWORKS assembly or drawing in quick view (large design review) mode from the context menu in Windows file explorer",
+   "notes": "SOLIDWORKS enables an option to open large assemblies or drawing in Large Design Review mode (aka Quick View). This allows to only load visual information of assembly and drawing and significantly improves the performance (large assembly usually opens in just few seconds instead minutes or even hours). Individual components can be later loaded on demand.\n\nHowever this mode is not supported when opening documents from Windows File Explorer.\n\nThe following guide explains how to enable Quick View mode directly from the Windows File Explorer.\n\n* Create new folder which will contain the script to open the file in Quick View mode\n* Create a text file with an extension of .vbs and name it opener.vbs\n* Paste the following code into this file\n\n* Create another text file and name it install.cmd\n* Add the following line into the install.cmd which will enable a Quick Mode for assemblies\n\n* If you want to enable Quick View model for drawings, add the following line as well\n\n* Save both files. It is important to keep those files in the same folder\n\n* Run install.cmd. You might need to run this as an administrator\n\nAs the result the Quick View context menu command is added to the Windows File Explorer. Select any assembly and click right mouse button. Click Quick View and the file will be opened in the quick view mode in SOLIDWORKS:\n\nWatch video demonstration",
+   "url": "https://www.codestack.net/solidworks-api/getting-started/scripts/vbscript/open-quick-view/",
+   "files": [],
+   "blocked": "It is not a VBA macro (VBScript)."
+  },
+  {
+   "id": "rebuild",
+   "name": "Rebuild Model",
+   "group": "Performance",
+   "summary": "VBA macro to force rebuild, hide all types and show isometric view of SOLIDWORKS model",
+   "notes": "This VBA macro allows to perform operations usually required to upgrade the model to new version of SOLIDWORKS. It allows to:\n\n* Force rebuild the model (ctrl+Q)\n\n* Set model to isometric orientation\n\n* Hide all view types\n\nConfigure the macro actions by setting the values of corresponding constants\n\nThis macro also supports macro arguments: -zoomtofit, -rebuild, -hidealltypes",
+   "url": "https://www.codestack.net/solidworks-api/document/rebuild/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "rebuild"
+  },
+  {
+   "id": "reveal-hidden-features",
+   "name": "Reveal Hidden Features",
+   "group": "Performance",
+   "summary": "Macro finds all features which are hidden in the SOLIDWORKS model and either displays or removes them",
+   "notes": "This VBA macro helps to reveal all features in the active SOLIDWORKS model which are hidden in the feature manager tree.\n\nThere are may be various reasons for the features to be hidden in the SOLIDWORKS files. In some cases those feature are invalid or dangling. This could cause unpredicted behavior of SOLIDWORKS, including performance problems or instability such as crashes or hanging.\n\n* Create a new macro and paste the module code into the macro\n* Add new user form into the macro and name it FeaturesForm and paste the code. The macro structure should look similar to the image below\n\n* Add controls to the form and name according the to image below. Optionally specify more attributes to controls such as caption.\n\n* List Box named lstFeatures\n    * Button named btnShow\n    * Button named btnDelete\n\nAs the result of running the macro all hidden features will be populated in the list. Select (or multi select) features in the list and click Show or Delete button to either show or remove features from the model.\n\n> !IMPORTANT: use delete option on your own risk. In some cases the hidden feature is a valid feature created by SOLIDWORKS or 3rd party applications. For example attributes can be created as a hidden features and can contain important information. Removing this can have unexpected results.\n\nTo hide the feature use the following macro macro.\n\nMacro Module\n\nFeaturesForm User Form",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/reveal-hidden-features/",
+   "files": [
+    "FeaturesForm.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It has its own window, which has to be drawn in the SOLIDWORKS macro editor.",
+   "folder": "reveal-hidden-features"
+  },
+  {
+   "id": "set-image-quality",
+   "name": "Set Image Quality",
+   "group": "Performance",
+   "summary": "VBA macro to change the value of shaded and draft quality HLR/HLV resolution and wireframe and high quality HLT/HLV resolution",
+   "notes": "This VBA macro changes the tesselation settings of Shaded and draft quality HLR/HLV resolution and Wireframe and high quality HLT/HLV resolution settings in the SOLIDWORKS documents\n\nThis allows to change the quality of tesselation which affects the perfromance and size of the file. Lower quality improves the performance and decreases the file size, file higher quality reduces the performance and increases the file size.\n\nMacro can be configured by specifying the percentage of the position of the slider",
+   "url": "https://www.codestack.net/solidworks-api/options/document/set-image-quality/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "set-image-quality"
+  },
+  {
+   "id": "suspend-rebuild",
+   "name": "Suspend Rebuild Operation",
+   "group": "Performance",
+   "summary": "This macro allows to suspend rebuild operation for parts, assemblies and drawings to enhance the performance using SOLIDWORKS API",
+   "notes": "This macro us using SOLIDWORKS API to suspend rebuild operation for parts, assemblies and drawings to enhance the performance.\n\nWhen macro started form is displayed. While form is open all rebuild operations (regenerations) will be suspended.\nFor example dimension changes or mates will not resolve until Exit Suspend Rebuild Mode button is clicked.\n\nDownload Macro\n\nMain Module\n\nUser Form",
+   "url": "https://www.codestack.net/solidworks-api/document/suspend-rebuild/",
+   "files": [
+    "FreezeRebuildForm.vba",
+    "Macro.vba"
+   ],
+   "blocked": "It has its own window, which has to be drawn in the SOLIDWORKS macro editor.",
+   "folder": "suspend-rebuild"
+  },
+  {
+   "id": "toggle-scroll-into-view",
+   "name": "Toggle Scroll Item Into View",
+   "group": "Performance",
+   "summary": "VBA macro to toggle on and off the scroll selected item into view option in SOLIDWORKS FeatureManager settings",
+   "notes": "This VBA macro allows to toggle on and off the 'Scroll selected item into view' option in FeatureManager section of SOLIDWORKS settings. This provides performance benefits when working with models with large feature tree (e.g. Large Assembly Documents). Turning off this option will significantly improve the speed of selecting items in the graphics area as Feature Tree does not need to be scrolled into the view.\n\nUsing macro in Toolbar+\n\nThis macro can be used in Toolbar+ which will improve the user experience. It is possible to enable the toggle state for the macro button.\n\nPaste this code into the \"Toggle Button State Code\" text box:",
+   "url": "https://www.codestack.net/solidworks-api/document/features-manager/toggle-scroll-into-view/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "toggle-scroll-into-view"
+  },
+  {
+   "id": "upgrade-cosmetic-threads",
+   "name": "Upgrade Cosmetic Threads",
+   "group": "Performance",
+   "summary": "VBA macro upgrades cosmetic threads to a new (SOLIDWORKS 2020) version which allows to improve performance of the document",
+   "notes": "This macro invokes the Upgrade cosmetic thread features command in SOLIDWORKS part and assembly which may improve the performance of the document.\n\nThis macro will be beneficial to use along with task automation software such as SOLIDWORKS Task Scheduler or Batch+.",
+   "url": "https://www.codestack.net/solidworks-api/document/upgrade-cosmetic-threads/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "upgrade-cosmetic-threads"
+  },
+  {
+   "id": "add-watermark",
+   "name": "Add Watermark Feature",
+   "group": "Security",
+   "summary": "Adds the watermark feature (license) with custom message and name which cannot be deleted or edited",
+   "notes": "This article will explain how to embed a watermark feature in any model using SOLIDWORKS API to protect intellectual property or indicate that the model is to be used under the special conditions. This can be useful if license needs to be embedded into the model which cannot be edited by 3rd parties.\n\nThe inserted feature cannot be deleted, suppressed, removed or changed by user interface or API.\n\nThe feature can be inserted into any SOLIDWORKS model (part, document, drawing or template).\n\nFeature is fully embedded into the model.\n\nThe solution consists of 2 parts:\n\n* Authoring macro. This is used to insert the watermark. This macro is not embedded to the model\n* Watermark macro. This macro represents a watermark feature and will be directly embedded into the model\n\nSetting up authoring macro\n\n* Create new macro in SOLIDWORKS (Tools->Macro->New... command from the SOLIDWORKS menu)\n* Specify the name to save this file\n* Copy the following code into the macro\n\nIn order to add custom icons, download the Icons file and unzip into the Icons sub-folder next to the macro feature file\n\nSetting up watermark macro\n\n* Create another new macro\n* Specify the name of this macro as Watermark.swp and save it to the same folder as previous authoring macro\n\n> If different name is used it is required to modify this name in the following constant of the authoring macro\n\n* Change the security note in the constant to be displayed as read-only non-modifiable note.\n\n* Copy the following code into the macro",
+   "url": "https://www.codestack.net/solidworks-api/document/macro-feature/add-watermark/",
+   "files": [
+    "InsertWatermark.vba",
+    "Watermark.vba"
+   ],
+   "blocked": "It adds a feature that calls the macro back, so the macro has to be saved somewhere permanent.",
+   "folder": "add-watermark"
+  },
+  {
+   "id": "export-point-coordinates",
+   "name": "Export Sketch Coordinates",
+   "group": "Sketch",
+   "summary": "VBA macro to export coordinates of sketch points from the selected sketch with an ability to convert coordinate to user units and into the model space",
+   "notes": "This VBA macro allows to export the coordinates of all sketch points from the selected sketch into the CSV file.\n\nCSV file can be opened in Excel\n\nMacro has an option to export coordinates in the sketch space (XY for 2D sketch) or in the model space (XYZ). Macro has an option to convert the points coordinates to system units (meters) or user units, currently assigned to the model.\n\nConfigure the macro by changing the constants below.",
+   "url": "https://www.codestack.net/solidworks-api/document/sketch/export-point-coordinates/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "export-point-coordinates"
+  },
+  {
+   "id": "hide-all-sketches",
+   "name": "Hide All Sketches",
+   "group": "Sketch",
+   "summary": "Macro will hide (blank) or show (unblank) all sketches (2D and 3D) in the active document using SOLIDWORKS API",
+   "notes": "This macro will hide (blank) or show (unblank) all sketches (2D and 3D) in the active document using SOLIDWORKS API.\n\nIf the active document is an assembly, sketches from all components will be included as well.\n\nConfiguration\n\nChange HIDE_ALL_SKETCHES option to specify if sketches need to be hidden or shown.",
+   "url": "https://www.codestack.net/solidworks-api/document/sketch/hide-all-sketches/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "hide-all-sketches"
+  },
+  {
+   "id": "csv-import-points",
+   "name": "Import Points Cloud From CSV File Into Sketch",
+   "group": "Sketch",
+   "summary": "Macro imports the points cloud from the specified CSV file into the active 2D or 3D Sketch using SOLIDWORKS API",
+   "notes": "This macro imports the points read from the specified CSV (comma separated values) file into the active sketch using SOLIDWORKS API. Both 2D and 3D Sketches are supported.\n\nConfiguration\n\nMacro has several configuration options which can be modified by changing the values of the constants at the beginning of the macro\n\n* FIRST_ROW_HEADER specifies if the if the first row of the CSV file is considered as a header and should be ignored ignored. If CSV file doesn't contain the header set the value of the constant to False.\n* USE_SYSTEM_UNITS indicates if the coordinate values in the CSV file are in system units (meters). If this option is set to False, macro will use the current document units instead.\n* Macro can also import points relative to coordinate system. Pre-select the target coordinate system before running the macro otherwise the points will be inserted relative to global coordinate system\n\n> Input CSV file can contain 3 coordinates (X, Y, Z) or 2 coordinates (X, Y)\n\nSample Files\n\n* Sample 2D Points Cloud CSV File\n* Sample 3D Points Cloud CSV File\n\nHow To Run The Macro\n\n* Open the model and create 2D or 3D sketch (or edit existing sketch)\n* (Optional) Pre select coordinate system if points need to be imported relative to this system\n* Run the macro. Specify the full path to CSV file in the displayed file browse dialog\n* Click OK. Points are created in the active sketch",
+   "url": "https://www.codestack.net/solidworks-api/document/sketch/csv-import-points/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "csv-import-points"
+  },
+  {
+   "id": "merge-sketches",
+   "name": "Merge Sketches",
+   "group": "Sketch",
+   "summary": "VBA macro to merge selected sketches into a single 3D sketch using SOLIDWORKS API",
+   "notes": "This VBA macro merges the selected sketches (3D and 3D) into a single 3D sketch using SOLIDWORKS API. This macro is using convert entities API to copy the entities from the source sketches to a target sketch.\n\nOptions\n\nMacro can be configured by changing the values of the constant at the beginning of the macro\n\n* DELETE_SOURCE_SKETCHES - True to delete original source sketches, False to not delete\n* NEW_SKETCH_NAME - Name for the newly generated merged sketch, Empty string to use default auto generated name\n\nNotes\n\n* Sketches in the assembly or drawings components are also supported\n* Relations and dimensions from the source sketch are not copied to a target sketch\n* Sketches are merged to an active 3D sketch, or new 3D sketch is created automatically\n\nUse this macro in conjunction with Select Features By Type to select all sketches to be merged.",
+   "url": "https://www.codestack.net/solidworks-api/document/sketch/merge-sketches/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "merge-sketches"
+  },
+  {
+   "id": "select-equal-arcs",
+   "name": "Select Equal Arcs",
+   "group": "Sketch",
+   "summary": "VBA macro to find and select all arcs with diameter equal to the input arc using SOLIDWORKS API",
+   "notes": "This VBA macro selects equal size sketch arcs to the pre-selected input sketch arc. Only arcs in the sketch of the original input arc are selected. Macro works both for active and inactive sketch.\n\nOptions\n\nMacro can be configured by changing the values of the constant at the beginning of the macro",
+   "url": "https://www.codestack.net/solidworks-api/document/sketch/select-equal-arcs/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "select-equal-arcs"
+  },
+  {
+   "id": "toggle-snapping",
+   "name": "Toggle Sketch Snapping",
+   "group": "Sketch",
+   "summary": "VBA macro to toggle on and off the sketch enable snapping option in SOLIDWORKS sketch",
+   "notes": "This VBA macro allows to toggle on and off the 'Enable' option in SOLIDWORKS sketch.\n\nUsing macro in Toolbar+\n\nThis macro can be used in Toolbar+ which will improve the user experience. It is possible to enable the toggle state for the macro button.\n\nPaste this code into the \"Toggle Button State Code\" text box:\n\nDownload icon here",
+   "url": "https://www.codestack.net/solidworks-api/document/sketch/toggle-snapping/",
+   "files": [
+    "Macro.vba"
+   ],
+   "blocked": null,
+   "folder": "toggle-snapping"
+  }
+ ]
+}
