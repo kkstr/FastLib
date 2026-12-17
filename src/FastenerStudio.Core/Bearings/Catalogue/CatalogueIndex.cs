@@ -239,6 +239,9 @@ public sealed partial class CatalogueIndex
         }
     }
 
+    /// <summary>Every bearing, in catalogue order.</summary>
+    public IReadOnlyList<CatalogueItem> Items => _items;
+
     /// <summary>The bearing on its own that a sleeve unit or a matched pair is made of, from its own style's
     /// table: that is where its shoulders and raceway figures are. Null for other styles, or if not found.</summary>
     public CatalogueDetail? Basic(CatalogueDetail detail)

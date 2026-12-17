@@ -848,6 +848,33 @@ progress {
   margin-left: 0.75rem;
   text-decoration: underline;
 }
+.results .scan td {
+  vertical-align: top;
+}
+.results .scan tbody tr {
+  cursor: default;
+}
+.results .scan .candidate {
+  display: block;
+  white-space: nowrap;
+}
+.results .candidate[aria-current='true'] button {
+  font-weight: 700;
+}
+.results .candidate a {
+  margin-left: 0.5rem;
+  color: #8ecbff;
+}
+.results .scan small {
+  display: block;
+  opacity: 0.8;
+}
+.results .scan .unsure {
+  color: #ffd666;
+}
+.results .scan .more {
+  text-decoration: underline;
+}
 .property-manager .figures th {
   white-space: normal;
 }

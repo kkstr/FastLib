@@ -9,7 +9,7 @@ export type CadStatus = {
 }
 
 /** A CAD system the program has an adapter for. */
-export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean }
+export type CadSystem = { id: string; name: string; partExtension: string; profiles: boolean; modelledThreads: boolean; assemblyScan: boolean }
 
 export type CheckResult = { name: string; expected: string; actual: string; pass: boolean }
 
@@ -337,6 +337,17 @@ export type CatalogueDetail = {
   sameLine: CatalogueItem[]
 }
 
+export type FoundBearing = {
+  file: string
+  instances: string[]
+  foundBy: string
+  certain: boolean
+  size: { bore: number; outside: number; width: number } | null
+  candidates: CatalogueItem[]
+  totalCandidates: number
+  note: string | null
+}
+export type IdentifiedBearings = { assembly: string; bearings: FoundBearing[]; checked: number; warnings: string[] }
 export type CatalogueModel = { fileName: string; envelope: boolean; notes: string[]; sheet: DrawingSheet }
 
 export const api = {
@@ -382,6 +393,7 @@ export const api = {
     call<CatalogueState>('/api/skf/catalogue', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: pdf }),
   searchCatalogue: (query: CatalogueQuery) => call<CatalogueMatches>('/api/skf/search', post(query)),
   catalogueBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}`),
+  scanAssembly: () => call<IdentifiedBearings>('/api/skf/scan', post()),
   catalogueModel: (b: CatalogueItem) => call<CatalogueModel>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/model`),
   buildCatalogueBearing: (b: CatalogueItem) =>
     call<BearingBuildResult>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/build`, post()),

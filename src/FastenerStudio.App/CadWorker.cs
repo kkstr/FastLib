@@ -44,6 +44,8 @@ public sealed class CadWorker : IDisposable
 
     public bool SupportsModelledThreads => _adapter.SupportsModelledThreads;
 
+    public bool SupportsAssemblyScan => _adapter.SupportsAssemblyScan;
+
     public byte[]? Logo() => _adapter.Logo();
 
     /// <summary>A call is running or waiting.</summary>

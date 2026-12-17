@@ -332,7 +332,14 @@ reference/vba/                     original macros = the spec (read-only)
     (`CatalogueIndex.Basic`). Sleeves are plain, without nut or taper.
   - Still boundary rings (454): needle cage assemblies (that is their real outside), combined needle
     bearings (7.5-7.10), needle thrust, double row / flanged / tandem tapered, ICOS, ConCentra on sleeve
-    (2.7), 4.3, encoder units. Also open: the snap ring gap, and the reverse search (stage 3).
+    (2.7), 4.3, encoder units. Also open: the snap ring gap.
+  - **Stage 3, reverse search: built 2026-12-17, checked on a test assembly**, not yet on the owner's own.
+    SKF page > Scan reads the assembly in front (nothing changed, saved or resolved). Core:
+    `Cad/AssemblyScan` (what an adapter describes), `Bearings/Catalogue/BearingIdentifier`: by "Designation"
+    property, else a designation in the file name checked against measured size, else size alone (marked
+    unsure); an assembly is looked into first, then measured whole (multi-part supplier models).
+    Adapter: `SolidWorksAdapter.Scan.cs`, size = coaxial cylinders + extreme points, round parts with a bore
+    only, parts over 600 faces skipped. Inventor: not built (`SupportsAssemblyScan` false).
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
