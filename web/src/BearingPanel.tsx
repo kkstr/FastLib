@@ -124,7 +124,7 @@ export function BearingPanel(props: {
   const panel = (
     <>
       <PropertyHeader
-        icon="CW_BEARING_CONNECTION"
+        icon={`part:${type.id}`}
         title={`${page.name} Bearing`}
         okTitle={`Build in ${cad.name}`}
         okDisabled={!canBuild}
@@ -245,14 +245,14 @@ export function BearingPanel(props: {
       <Ribbon active={props.active}>
         <RibbonGroup label="Bearing">
           {page.types.map((t) => (
-            <RibbonButton key={t.id} icon="CW_BEARING_CONNECTION" label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => choose(t.id)} />
+            <RibbonButton key={t.id} icon={`part:${t.id}`} label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => choose(t.id)} />
           ))}
         </RibbonGroup>
         {type.closures.length > 1 && (
           <RibbonGroup label="Seals">
             <RibbonStack
               commands={type.closures.map((c) => ({
-                key: c.id, icon: 'ASSEMBLY_MATE_CONCENTRIC', label: c.label, pressed: c.id === request.closure, onClick: () => update({ closure: c.id }),
+                key: c.id, icon: `part:${c.id}`, label: c.label, pressed: c.id === request.closure, onClick: () => update({ closure: c.id }),
               }))}
             />
           </RibbonGroup>

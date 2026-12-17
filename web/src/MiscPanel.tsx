@@ -16,13 +16,6 @@ import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } f
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 // SOLIDWORKS commands that look most like each part
-const ICONS: Record<string, string> = {
-  din471: 'FEATURES_CIRCULAR_PATTERN',
-  din472: 'FEATURES_HOLE_WIZARD',
-  iso3601: 'FEATURES_REVOLVED_BOSS_BASE',
-  iso6194: 'CW_BEARING_CONNECTION',
-}
-
 const defaults: MiscRequest = { typeId: 'din471', size: '20' }
 
 // Where each type starts when first chosen
@@ -86,7 +79,7 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
   const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
   const reset = () => update({ typeId: request.typeId, size: START[request.typeId], dimensions: undefined, material: undefined })
-  const icon = ICONS[type.id] ?? 'FEAT_CYLINDRICAL_FACE'
+  const icon = `part:${type.id}`
 
   const panel = (
     <>
@@ -205,7 +198,7 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
           {page.types.map((t) => (
             <RibbonButton
               key={t.id}
-              icon={ICONS[t.id] ?? 'FEAT_CYLINDRICAL_FACE'}
+              icon={`part:${t.id}`}
               label={t.shortName}
               title={t.label}
               pressed={t.id === request.typeId}

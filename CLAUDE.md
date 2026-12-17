@@ -249,6 +249,10 @@ reference/vba/                     original macros = the spec (read-only)
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
   Dassault's artwork: never copy them into the repo or the program.
+- **Part-type pictures are our own** (2026-12-17, owner: too many buttons shared one icon): no CAD install or
+  free set tells the types apart. `web/src/PartIcon.tsx`, one small SVG per fastener and misc type, bearing
+  type and closure, and weldment region, asked for as `part:<id>`, the same in every look (accent colour per
+  look). CAD icons stay for commands and fields. A new type needs its picture there (else a plain square).
 - **Stage 6, Inventor: built and API-verified 2026-12-17** (owner asked for it, with an Inventor look), not
   yet checked by the owner. `FastenerStudio.Cad.Inventor`: fasteners, misc hardware and bearings as `.ipt`,
   geometry self-check passing for every family, iProperties, materials, iMates, save and batch. Cosmetic

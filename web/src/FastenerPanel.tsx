@@ -23,15 +23,6 @@ import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } f
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** The ribbon's picture for a type, by its group. */
-const GROUP_ICONS: Record<string, string> = {
-  'Hex head': 'TBSTC_BOLT_COMPONENT',
-  'Socket head': 'ASSEMBLY_MATE_SCREW',
-  'Set screws': 'ASSEMBLIES_FASTENER_STACK',
-  Nuts: 'TBSTC_NUT_COMPONENT',
-  Washers: 'TBSTC_WASHER_COMPONENT',
-  Pins: 'ANNOTATIONS_DOWEL_PIN',
-}
-
 /** The common types get a large button; the rest of their group sit beside them as small ones. */
 const LARGE = ['iso4017', 'iso4014', 'iso4162', 'iso4762', 'iso10642', 'iso4029', 'iso4032', 'iso4161', 'iso7040',
   'iso7089', 'iso7090', 'iso2338', 'iso8734']
@@ -165,7 +156,7 @@ export function FastenerPanel(props: {
   const panel = (
     <>
       <PropertyHeader
-        icon={GROUP_ICONS[type.group]}
+        icon={`part:${type.id}`}
         title={type.name}
         okTitle={`Build in ${cad.name}`}
         okDisabled={!canBuild}
@@ -325,11 +316,11 @@ export function FastenerPanel(props: {
           return (
             <RibbonGroup key={group} label={group}>
               {offered.filter((t) => LARGE.includes(t.id)).map((t) => (
-                <RibbonButton key={t.id} icon={GROUP_ICONS[group]} label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => changeType(t.id)} />
+                <RibbonButton key={t.id} icon={`part:${t.id}`} label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => changeType(t.id)} />
               ))}
               <RibbonStack
                 commands={offered.filter((t) => !LARGE.includes(t.id)).map((t) => ({
-                  key: t.id, icon: GROUP_ICONS[group], label: t.shortName, title: t.label, pressed: t.id === request.typeId, onClick: () => changeType(t.id),
+                  key: t.id, icon: `part:${t.id}`, label: t.shortName, title: t.label, pressed: t.id === request.typeId, onClick: () => changeType(t.id),
                 }))}
               />
             </RibbonGroup>

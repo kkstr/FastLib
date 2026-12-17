@@ -10,6 +10,7 @@
 
 .app[data-look='inventor'] {
   --chrome: #3b4453;
+  --part-accent: #5cc0ff;
   --ribbon: #3b4453;
   --strip: #2b3240;
   --line: #535d6e;

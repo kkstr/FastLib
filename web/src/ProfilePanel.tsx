@@ -17,6 +17,10 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 const DEFAULTS: ProfileRequest = { typeKey: 'AU_SHS', size: '50 x 50 x 3.0' }
 
+/** The picture for a region's button (see PartIcon), by how its name starts. */
+const regionIcon = (region: string) =>
+  `part:region-${region.startsWith('Australia') ? 'au' : region.startsWith('Europe') ? 'eu' : region.startsWith('USA') ? 'us' : 'al'}`
+
 /** Weldment profiles. Every list, value and name comes from the server (core). */
 export function ProfilePanel(props: { active: boolean; connected: boolean; busy: Busy; setBusy: (b: Busy) => void; batch: Batch }) {
   const [types, setTypes] = useState<ProfileType[]>([])
@@ -91,7 +95,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   const panel = (
     <>
       <PropertyHeader
-        icon="WELDMENT_STRUCT_MEMBER"
+        icon={regionIcon(type.region)}
         title="Weldment Profile"
         okTitle="Build in SOLIDWORKS"
         okDisabled={!canBuild}
@@ -234,7 +238,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
       <Ribbon active={props.active}>
         <RibbonGroup label="Profiles">
           {regions.map((r) => (
-            <RibbonButton key={r} icon="WELDMENT_STRUCT_MEMBER" label={r.split(' (')[0]} title={`${r} profiles`} pressed={r === type.region} onClick={() => changeType(types.find((t) => t.region === r)!.key)} />
+            <RibbonButton key={r} icon={regionIcon(r)} label={r.split(' (')[0]} title={`${r} profiles`} pressed={r === type.region} onClick={() => changeType(types.find((t) => t.region === r)!.key)} />
           ))}
         </RibbonGroup>
         <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} onBuild={() => void build()} onReset={reset} />
