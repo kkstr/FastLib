@@ -53,6 +53,10 @@ SOLIDWORKS or Inventor is still needed to build parts.
 Add `-Public` for a setup that will be handed out: it leaves out the SKF catalogue figures (below) and the debug
 data, and builds into `publish\public\`.
 
+To release on GitHub, raise `Version` in `Directory.Build.props`, merge it, then on `main` run
+`powershell -ExecutionPolicy Bypass -File installer\release.ps1` (add `-Draft` to look it over before it is public).
+It builds the public setup and attaches it to a new release; GitHub adds the source.
+
 ## Searching the SKF catalogue
 
 The **Bearings** tab has a tab on its ribbon for each supplier. SKF's **Catalogue** lists the bearings of SKF's
