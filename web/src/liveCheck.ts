@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { Checked } from './api'
+import { useCad } from './cad'
 
 /** Pause while a number or a name is being typed, so each keystroke doesn't ask. */
 const TYPING_PAUSE = 150
 
 /**
  * Checks the request whenever it changes. A menu or checkbox asks straight away; typing waits for a pause.
- * The answer for an older request is dropped when a newer one is on its way.
+ * The answer for an older request is dropped when a newer one is on its way. Another CAD system asks again:
+ * file names end differently.
  */
 export function useLiveCheck<R, E>(
   request: R,
@@ -16,6 +18,7 @@ export function useLiveCheck<R, E>(
   refresh: unknown = null,
 ) {
   const [checked, setChecked] = useState<Checked<E> | null>(null)
+  const cad = useCad().id
 
   useEffect(() => {
     let active = true
@@ -35,7 +38,7 @@ export function useLiveCheck<R, E>(
       active = false
       clearTimeout(timer)
     }
-  }, [request, check, onError, refresh])
+  }, [request, check, onError, refresh, cad])
 
   return checked
 }

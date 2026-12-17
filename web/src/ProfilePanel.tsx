@@ -3,8 +3,10 @@ import { api, type CheckResult, type ProfileBuildResult, type ProfileRequest, ty
 import type { Batch } from './batch'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
+import { useCad } from './cad'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { ProfileBatchPanel } from './ProfileBatchPanel'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
@@ -20,10 +22,11 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   const [types, setTypes] = useState<ProfileType[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<ProfileRequest>(DEFAULTS)
-  const [result, setResult] = useState<ProfileBuildResult | null>(null)
-  const [buildError, setBuildError] = useState<string | null>(null)
+  const cad = useCad()
+  const [result, setResult] = useForCad<ProfileBuildResult>()
+  const [buildError, setBuildError] = useForCad<string>()
   const [testSaved, setTestSaved] = useState(true)
-  const [member, setMember] = useState<CheckResult | null>(null)
+  const [member, setMember] = useForCad<CheckResult>()
   const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.key === request.typeKey)
@@ -80,7 +83,8 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   // The last check may still be for the previous choice
   const current = evaluation?.typeKey === request.typeKey && evaluation.size === request.size ? evaluation : null
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
-  const canBuild = props.connected && props.busy === null && (current?.isValid ?? false)
+  const connected = props.connected && cad.profiles
+  const canBuild = connected && props.busy === null && (current?.isValid ?? false)
 
   const reset = () => update({ ...DEFAULTS, grade: undefined, dimensions: undefined, fileName: undefined })
 
@@ -94,6 +98,10 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
         onOk={() => void build()}
         onReset={reset}
       />
+
+      {!cad.profiles && (
+        <p className="status bad" role="status">Weldment profiles can only be made in SOLIDWORKS: choose it at the top right.</p>
+      )}
 
       {current && (
         <DesignChecker
@@ -217,7 +225,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
         </Group>
       )}
 
-      <ProfileBatchPanel type={type} grade={request.grade} connected={props.connected} busy={props.busy} batch={props.batch} />
+      <ProfileBatchPanel type={type} grade={request.grade} connected={connected} busy={props.busy} batch={props.batch} />
     </>
   )
 

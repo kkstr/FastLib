@@ -5,6 +5,7 @@ import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
 import { MiscBatchPanel } from './MiscBatchPanel'
@@ -34,8 +35,8 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
   const [request, setRequest] = useState<MiscRequest>(defaults)
   const panelRef = useRef<HTMLElement>(null)
   const cad = useCad()
-  const [result, setResult] = useState<BearingBuildResult | null>(null)
-  const [buildError, setBuildError] = useState<string | null>(null)
+  const [result, setResult] = useForCad<BearingBuildResult>()
+  const [buildError, setBuildError] = useForCad<string>()
 
   useEffect(() => {
     api.miscPage().then(setPage, (e: unknown) => setLoadError(message(e)))

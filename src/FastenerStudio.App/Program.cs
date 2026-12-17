@@ -114,14 +114,18 @@ api.MapGet("/cad/systems", (CadRouter cads) => cads.Systems.Select(c => new
     ModelledThreads = c.SupportsModelledThreads,
 }));
 
-// The chosen CAD system's own icons, read from its install on this computer (never shipped with the program).
-// All are asked for by their SOLIDWORKS names. "?look=nx" is the page dressed as NX, which has no adapter.
-api.MapGet("/icons/{name}", (string name, string? look, CadWorker cad, SolidWorksIcons solidWorks, InventorIcons inventor,
-    NxIcons nx, HttpContext context) =>
+// The CAD systems' own icons, read from their installs on this computer (never shipped with the program).
+// Which icons follows the look of the page ("?look="), not the CAD system that builds. All are asked for by
+// their SOLIDWORKS names.
+api.MapGet("/icons/{name}", (string name, string? look, SolidWorksIcons solidWorks, InventorIcons inventor, NxIcons nx,
+    HttpContext context) =>
 {
-    var (bytes, type) = look == "nx" ? (nx.Png(name), "image/png")
-        : cad.Id == "inventor" ? (inventor.Icon(name), "image/x-icon")
-        : (solidWorks.Png(name), "image/png");
+    var (bytes, type) = look switch
+    {
+        "nx" => (nx.Png(name), "image/png"),
+        "inventor" => (inventor.Icon(name), "image/x-icon"),
+        _ => (solidWorks.Png(name), "image/png"),
+    };
     if (bytes is null)
     {
         return Results.NotFound();

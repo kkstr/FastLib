@@ -1,11 +1,14 @@
-import { Fragment, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { api, setApiCad, type BuildResult, type CadStatus, type CadSystem } from './api'
+import { useEffect, useLayoutEffect, useMemo, useState, type FormEvent } from 'react'
+import { api, setApiCad, type BuildResult, type CadSystem } from './api'
+import { useBackend } from './backend'
 import { BearingPanel } from './BearingPanel'
 import { useBatch } from './batch'
 import { CadContext, SOLIDWORKS, useCad, type Look } from './cad'
+import { CadMenu } from './CadMenu'
 import type { Busy } from './busy'
 import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
+import { useForCad } from './forCad'
 import { Icon } from './Icon'
 import { MiscPanel } from './MiscPanel'
 import { ProfilePanel } from './ProfilePanel'
@@ -36,8 +39,6 @@ const FASTENER_TABS = [
 ] as const
 
 export default function App() {
-  const [status, setStatus] = useState<CadStatus | null>(null)
-  const [statusError, setStatusError] = useState<string | null>(null)
   const [busy, setBusy] = useState<Busy>(null)
   const batch = useBatch(busy, setBusy)
   const [tab, setTab] = useState<Tab>(() => TABS.find((t) => location.hash === `#${t.id}`)?.id ?? 'bolts')
@@ -45,11 +46,14 @@ export default function App() {
   const [opened, setOpened] = useState<Tab[]>([tab])
   const [diagnostics, setDiagnostics] = useState(false)
   const [splash, setSplash] = useState(true)
-  const [cad, setCad] = useState<CadSystem>(SOLIDWORKS)
   const [systems, setSystems] = useState<CadSystem[]>([SOLIDWORKS])
-  // What the page is dressed as; NX's look works with SOLIDWORKS, so it is chosen apart from the CAD system.
+  // What the page is dressed as. It says nothing about which CAD system builds: that is the backend's.
   const [look, setLook] = useState<Look>('solidworks')
+  const backend = useBackend(systems, look, busy !== null)
+  const cad = systems.find((s) => s.id === backend.id) ?? SOLIDWORKS
   const chosen = useMemo(() => ({ ...cad, look }), [cad, look])
+  // Requests name the CAD system: set before any panel's effects ask the program something.
+  useLayoutEffect(() => setApiCad(cad.id), [cad.id])
   const [slot, setSlot] = useState<HTMLElement | null>(null)
 
   const show = (next: Tab) => {
@@ -62,70 +66,33 @@ export default function App() {
     api.systems().then(setSystems, () => {}) // the status bar says when the program isn't running
   }, [])
 
-  // Each CAD system builds its own documents, so choosing another one starts the pages afresh.
-  const choose = (system: CadSystem, next: Look) => {
+  const choose = (next: Look) => {
     setSplash(false)
     setLook(next)
-    if (system.id === cad.id) return
-    setApiCad(system.id)
-    setCad(system)
-    setStatus(null)
-    const stays = tab === 'profiles' && !system.profiles ? 'bolts' : tab
-    setTab(stays)
-    setOpened([stays])
+    backend.lookPicked()
   }
-  const tabs = TABS.filter((t) => t.id !== 'profiles' || cad.profiles)
-
-  // Poll the CAD status (SOLIDWORKS can be started or closed outside this app): one question at a time,
-  // and none while the page is hidden.
-  useEffect(() => {
-    let active = true
-    let asking = false
-    const poll = () => {
-      if (asking || document.hidden) return
-      asking = true
-      api.status().then(
-        (s) => {
-          if (!active) return
-          setStatus(s)
-          setStatusError(null)
-        },
-        (e: unknown) => {
-          if (active) setStatusError(message(e))
-        },
-      ).finally(() => {
-        asking = false
-      })
-    }
-    poll()
-    const timer = setInterval(poll, 5000)
-    document.addEventListener('visibilitychange', poll)
-    return () => {
-      active = false
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', poll)
-    }
-  }, [cad.id])
 
   const connect = async () => {
     setBusy('connect')
     try {
-      setStatus(await api.connect())
-      setStatusError(null)
+      backend.setStatus(cad.id, await api.connect())
     } catch (e) {
-      setStatusError(message(e))
+      backend.setStatus(cad.id, message(e))
     } finally {
       setBusy(null)
     }
   }
 
+  const answer = backend.statuses[cad.id]
+  const status = typeof answer === 'object' ? answer : null
+  const statusError = typeof answer === 'string' ? answer : null
   const connected = status?.isConnected ?? false
   const panel = { connected, busy, setBusy, batch }
 
   // The splash screen lies over the app, so going back to it loses nothing that was set up.
   return (
     <CadContext value={chosen}>
-      {splash && <Splash systems={systems} current={look} onChoose={choose} />}
+      {splash && <Splash statuses={backend.statuses} current={look} onChoose={choose} />}
       <div className="app" data-look={look} inert={splash}>
         <header className="title-bar">
           {look === 'solidworks'
@@ -139,9 +106,8 @@ export default function App() {
             </span>
           )}
           <h1>FastenerStudio</h1>
-          {look === 'inventor' && <span>for Autodesk Inventor {status?.version}</span>}
-          <span>{TABS.find((t) => t.id === tab)!.label}</span>
-          {look === 'nx' && <span className="nx-backend">Builds in SOLIDWORKS {status?.version}</span>}
+          <span className="tab-name">{TABS.find((t) => t.id === tab)!.label}</span>
+          <CadMenu systems={systems} backend={backend} busy={busy !== null} />
         </header>
 
         <div className="command-manager">
@@ -158,7 +124,7 @@ export default function App() {
           <nav className="tabs" aria-label="Part families">
             {/* Inventor's File tab leads back to the start screen */}
             {look === 'inventor' && <button type="button" className="file-tab" onClick={() => setSplash(true)}>File</button>}
-            {tabs.map((t) => (
+            {TABS.map((t) => (
               <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
                 {t.label}
               </button>
@@ -168,7 +134,6 @@ export default function App() {
 
         <main>
           <RibbonSlot value={slot}>
-            <Fragment key={cad.id}>
             {FASTENER_TABS.map(
               (f) =>
                 opened.includes(f.id) && (
@@ -195,7 +160,6 @@ export default function App() {
                   </div>
                 ),
             )}
-            </Fragment>
           </RibbonSlot>
           {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}
         </main>
@@ -223,7 +187,7 @@ function TestCylinder(props: {
   const cad = useCad()
   const [diameter, setDiameter] = useState('20')
   const [length, setLength] = useState('50')
-  const [result, setResult] = useState<BuildResult | null>(null)
+  const [result, setResult] = useForCad<BuildResult>()
   const [error, setError] = useState<string | null>(null)
 
   const build = async (e: FormEvent) => {

@@ -6,7 +6,7 @@ import { useCad } from './cad'
  * in when there isn't one. */
 export function Icon({ name, size = 32 }: { name: string; size?: number }) {
   const cad = useCad()
-  const src = `/api/icons/${name}?${cad.look === 'nx' ? 'look=nx' : `cad=${cad.id}`}`
+  const src = `/api/icons/${name}?look=${cad.look}`
   const [missing, setMissing] = useState('')
   return missing === src ? (
     <svg className="icon missing" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">

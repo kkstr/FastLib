@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type BatchPlan, type BatchRequest, type FastenerRequest, type FastenerType } from './api'
 import type { Batch } from './batch'
+import { useCad } from './cad'
 import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
 import { Field } from './Workspace'
@@ -18,6 +19,7 @@ export function BatchPanel(props: {
 }) {
   const { type, request, busy } = props
   const { progress, setProgress, running } = props.batch
+  const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
   const [folder, setFolder] = useState('')
   const [range, setRange] = useState({ typeId: '', from: '', to: '' })
@@ -58,7 +60,7 @@ export function BatchPanel(props: {
       active = false
       clearTimeout(timer)
     }
-  }, [open, running, request, fine, from, to, folder, progress?.done])
+  }, [open, running, request, fine, from, to, folder, progress?.done, cad])
 
   const existing = plan?.folder ? plan.folder.replaceable + plan.folder.readOnly : 0
   const count = plan?.folder ? plan.folder.new + (replace ? plan.folder.replaceable : 0) : 0
