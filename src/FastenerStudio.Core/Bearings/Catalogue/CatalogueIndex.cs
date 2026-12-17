@@ -157,6 +157,17 @@ public sealed partial class CatalogueIndex
         return new CatalogueMatches(found.Count, [.. sorted.Skip(Math.Max(0, query.Skip)).Take(Math.Clamp(query.Take, 1, 500))]);
     }
 
+    /// <summary>The bearing of exactly this designation and size; null if the catalogue has none. A near match
+    /// is another variant, with its own ratings, so it doesn't count.</summary>
+    public CatalogueDetail? Named(string designation, double bore, double outside, double width)
+    {
+        var item = _items.Find(i => i.Designation == designation
+            && Within(i.Bore, bore - 0.01, bore + 0.01)
+            && Within(i.Outside, outside - 0.01, outside + 0.01)
+            && Within(i.Width, width - 0.01, width + 0.01));
+        return item is null ? null : Detail(item.Table, item.Row, item.Index);
+    }
+
     public CatalogueDetail? Detail(int table, int row, int index)
     {
         var item = _items.Find(i => i.Table == table && i.Row == row && i.Index == index);

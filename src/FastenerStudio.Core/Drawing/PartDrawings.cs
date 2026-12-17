@@ -1,23 +1,29 @@
 using System.Globalization;
 using FastenerStudio.Core.Bearings;
+using FastenerStudio.Core.Bearings.Catalogue;
 using FastenerStudio.Core.Profiles;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.Core.Drawing;
 
-/// <summary>A bearing's simplified envelope: the view along its axis and a section through it.</summary>
+/// <summary>A standard bearing picked by size: the view along its axis, a section through it and its tables.</summary>
 public static class BearingDrawingSheet
 {
-    public static DrawingSheet Build(BearingEvaluation evaluation)
+    /// <param name="catalogue">The same bearing in its supplier's catalogue, where the program holds it: its
+    /// figures go in the tables. Without it they give the standard sizes and say the rest is not held.</param>
+    public static DrawingSheet Build(BearingEvaluation evaluation, CatalogueDetail? catalogue = null)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
+        var supplier = BearingSupplier.Find(evaluation.Supplier)?.Name ?? "";
+        var figures = catalogue ?? Standard(evaluation);
         if (evaluation.Detailed)
         {
             var (detail, model) = BearingDetail.Build(evaluation);
-            // No notes, as on every drawing but a catalogue bearing's: the title says it is representative
-            return CatalogueDrawingSheet.Views(detail, model, new TitleBlock(evaluation.Description, evaluation.FileStem,
-                evaluation.Material, TitleData.NotApplicable, TitleData.NotApplicable,
-                TitleData.Weight(null, model.Recipe.Expected!.VolumeMm3 ?? 0, evaluation.Material)), null);
+            var block = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Material,
+                TitleData.NotApplicable, TitleData.NotApplicable,
+                TitleData.Weight(catalogue?.Bearing.Mass, model.Recipe.Expected!.VolumeMm3 ?? 0, evaluation.Material));
+            return CatalogueDrawingSheet.Views(detail, model, block,
+                CatalogueDrawingSheet.Tables(figures, supplier, CatalogueDrawingSheet.Representative(model), Unrated(evaluation)));
         }
 
         var recipe = BearingRecipe.Build(evaluation);
@@ -62,8 +68,24 @@ public static class BearingDrawingSheet
         });
 
         var title = new TitleBlock(evaluation.Description, evaluation.FileStem, evaluation.Material,
-            TitleData.NotApplicable, TitleData.NotApplicable, TitleData.Weight(evaluation, envelope));
-        return SheetLayout.Compose(title, [end, section]);
+            TitleData.NotApplicable, TitleData.NotApplicable,
+            catalogue?.Bearing.Mass is { } mass ? TitleData.Weight(mass, 0, evaluation.Material) : TitleData.Weight(evaluation, envelope));
+        return SheetLayout.WithTables(SheetLayout.Compose(title, [end, section], SheetLayout.AreaBesideTables),
+            CatalogueDrawingSheet.Tables(figures, supplier, [("Shape", "Simplified ring")], Unrated(evaluation)));
+    }
+
+    // SKF's catalogue often has the bearing only with more letters after it, each with its own ratings
+    private static string Unrated(BearingEvaluation e) =>
+        e.Supplier == "skf" ? "No catalogue line of exactly this name" : "Load ratings, speeds, mass: not held";
+
+    // What the ISO size and the designation alone say
+    private static CatalogueDetail Standard(BearingEvaluation e)
+    {
+        var item = new CatalogueItem(0, 0, 0, e.Designation, false, e.Type!.Kind == BearingKind.Thrust ? "5.1" : "1.1",
+            e.Bore, e.Outside, e.Width, null, null, null, null,
+            e.Closure == "noncontact" ? "seals" : e.Closure, false);
+        return new CatalogueDetail(item, e.Type.Label, 0,
+            [new("Corner radius", "r1,2 min", "mm", e.CornerRadius.ToString("0.###", CultureInfo.InvariantCulture))], []);
     }
 }
 

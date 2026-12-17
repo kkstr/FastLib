@@ -65,6 +65,8 @@ The catalogue prints neither, so both are estimates that fit its outside figures
 The drawing carries **tables** from the bearing's catalogue line down its right side: load ratings, fatigue
 limit, speeds, mass, corner and mounting dimensions, calculation factors and the PDF page, and which dimensions are
 not SKF's.
+The Simplified and NSK drawings have the same tables. An SKF one uses the catalogue bearing of exactly the same name
+where there is one; otherwise, and for NSK, they give the standard sizes and say there are no ratings.
 
 NSK's **Catalogue** works the same way over the standard sizes under NSK's designations, without load ratings,
 speeds or masses, which the program doesn't hold.

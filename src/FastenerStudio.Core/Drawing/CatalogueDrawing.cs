@@ -21,7 +21,7 @@ public static partial class CatalogueDrawingSheet
             model.Recipe.Properties["Description"] + (model.Envelope ? " (SIMPLIFIED)" : ""),
             model.Recipe.FileStem!, model.Recipe.Material!, TitleData.NotApplicable, TitleData.NotApplicable,
             TitleData.Weight(bearing.Mass, model.Recipe.Expected!.VolumeMm3 ?? 0, model.Recipe.Material!));
-        return Views(detail, model, title, Tables(detail, model));
+        return Views(detail, model, title, Tables(detail, "SKF", Representative(model)));
     }
 
     /// <summary>The two views of a modelled bearing under the title given, beside any tables.</summary>
@@ -199,8 +199,33 @@ public static partial class CatalogueDrawingSheet
                 .Select(q => (q.Z, q.R)).ToArray())];
     }
 
-    /// <summary>What the catalogue's table line says about the bearing, and what of the model is not from it.</summary>
-    private static List<SheetTable> Tables(CatalogueDetail detail, CatalogueModel model)
+    /// <summary>What of a modelled bearing is not from its figures.</summary>
+    internal static List<(string Label, string Value)> Representative(CatalogueModel model)
+    {
+        var made = new List<(string, string)>();
+        if (model.Envelope)
+        {
+            made.Add(("Shape", "Boundary ring only"));
+        }
+        else if (model.Recipe.Operations.OfType<PatternedRevolve>().Any())
+        {
+            made.Add(("Balls / rollers, cage", "Representative"));
+            made.Add(("Raceways", "Representative"));
+        }
+
+        if (model.Notes.Any(n => n.Contains("seals or shields", StringComparison.Ordinal)
+            || n.Contains("plain discs", StringComparison.Ordinal)))
+        {
+            made.Add(("Seal and shield shapes", "Representative"));
+        }
+
+        return made;
+    }
+
+    /// <summary>The tables beside a bearing's views: what the figures say about it, and what of the model is not
+    /// from them. A page number of 0 means the figures are not a catalogue's.</summary>
+    internal static List<SheetTable> Tables(CatalogueDetail detail, string supplier, List<(string Label, string Value)> made,
+        string unrated = "Load ratings, speeds, mass: not held")
     {
         var bearing = detail.Bearing;
         var given = detail.Figures
@@ -222,24 +247,25 @@ public static partial class CatalogueDrawingSheet
             }
         }
 
-        List<(string, string)> about =
-        [
-            (detail.Title, ""),
-            ("Catalogue PDF page", detail.Page.ToString(CultureInfo.InvariantCulture)),
-            ("Seals / shields", bearing.Closure switch
+        List<(string, string)> about = [(detail.Title, "")];
+        if (detail.Page > 0)
+        {
+            about.Add(("Catalogue PDF page", detail.Page.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        about.Add(("Seals / shields", bearing.Closure switch
             {
                 "seals" => "Seals both sides",
                 "shields" => "Shields both sides",
                 "one-side" => "One side",
                 _ => "None",
-            }),
-        ];
+            }));
         if (bearing.Groove)
         {
             about.Add(("Snap ring groove", bearing.Designation.EndsWith("NR", StringComparison.Ordinal) ? "With snap ring" : "Yes"));
         }
 
-        Add("SKF " + bearing.Designation, "", about);
+        Add(supplier + " " + bearing.Designation, "", about);
 
         var width = CatalogueReader.Chapter(bearing.Section) switch { 5 or 11 or 13 => "Height H", 8 => "Overall width T", _ => "Width B" };
         List<(string, string)> sizes = [("Bore d", F(bearing.Bore!.Value)), ("Outside diameter D", F(bearing.Outside!.Value)), (width, F(bearing.Width!.Value))];
@@ -268,30 +294,18 @@ public static partial class CatalogueDrawingSheet
         }
 
         Rating("Catalogue mass, {unit}", given.FirstOrDefault(f => f.Unit is "kg" or "g"));
+        if (detail.Page == 0)
+        {
+            ratings.Add((unrated, ""));
+        }
+
         Add("RATINGS", "", ratings);
 
         Add("FACTORS", "", given.Where(f => f.Symbol is "kr" or "f0" or "e" or "Y" or "Y0" or "Y1" or "Y2" or "k1" or "k2" or "A")
             .Select(f => (f.Symbol is "kr" or "f0" ? $"{f.Label} {f.Symbol}" : $"Factor {f.Symbol}", f.Value)));
 
-        // What the model shows that the catalogue doesn't give
-        var made = new List<(string, string)>();
-        if (model.Envelope)
-        {
-            made.Add(("Shape", "Boundary ring only"));
-        }
-        else if (model.Recipe.Operations.OfType<PatternedRevolve>().Any())
-        {
-            made.Add(("Balls / rollers, cage", "Representative"));
-            made.Add(("Raceways", "Representative"));
-        }
-
-        if (model.Notes.Any(n => n.Contains("seals or shields", StringComparison.Ordinal)
-            || n.Contains("plain discs", StringComparison.Ordinal)))
-        {
-            made.Add(("Seal and shield shapes", "Representative"));
-        }
-
-        Add("NOT SKF DIMENSIONS", "", made);
+        // What the model shows that the figures don't give
+        Add($"NOT {supplier} DIMENSIONS", "", made);
         return tables;
     }
 

@@ -9,6 +9,10 @@ namespace FastenerStudio.App;
 /// <summary>The SKF and NSK bearing pages. Every value the UI shows comes from the core.</summary>
 internal static class BearingApi
 {
+    // An SKF bearing's tables are filled from its line in the SKF catalogue, where it has one of that very name
+    private static DrawingSheet Drawing(BearingEvaluation e, CatalogueStore catalogue) =>
+        BearingDrawingSheet.Build(e, e.Supplier == "skf" ? catalogue.Index()?.Named(e.Designation, e.Bore, e.Outside, e.Width) : null);
+
     public static void MapBearings(this RouteGroupBuilder api)
     {
         api.MapGet("/bearings/{supplierId}", (string supplierId) =>
@@ -19,16 +23,16 @@ internal static class BearingApi
         api.MapPost("/bearings/evaluate", (BearingRequest request, CadWorker cad) =>
             Results.Ok(Summary(BearingEvaluator.Evaluate(request), cad.PartExtension)));
 
-        api.MapPost("/bearings/check", (BearingRequest request, CadWorker cad) =>
+        api.MapPost("/bearings/check", (BearingRequest request, CadWorker cad, CatalogueStore catalogue) =>
         {
             var evaluation = BearingEvaluator.Evaluate(request);
-            return new { evaluation = Summary(evaluation, cad.PartExtension), sheet = evaluation.IsValid ? BearingDrawingSheet.Build(evaluation) : null };
+            return new { evaluation = Summary(evaluation, cad.PartExtension), sheet = evaluation.IsValid ? Drawing(evaluation, catalogue) : null };
         });
 
-        api.MapPost("/bearings/drawing", (BearingRequest request) =>
+        api.MapPost("/bearings/drawing", (BearingRequest request, CatalogueStore catalogue) =>
         {
             var evaluation = BearingEvaluator.Evaluate(request);
-            return evaluation.IsValid ? Results.Ok(BearingDrawingSheet.Build(evaluation)) : Invalid(evaluation);
+            return evaluation.IsValid ? Results.Ok(Drawing(evaluation, catalogue)) : Invalid(evaluation);
         });
 
         api.MapPost("/bearings/build", async (BearingRequest request, CadWorker cad) =>
