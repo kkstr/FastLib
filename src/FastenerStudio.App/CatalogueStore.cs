@@ -120,7 +120,7 @@ internal sealed class CatalogueStore(UserSettingsStore settings) : IDisposable
             return "A catalogue is already being read.";
         }
 
-        var upload = Path.Combine(Path.GetTempPath(), $"FastenerStudio-{Guid.NewGuid():N}.pdf");
+        var upload = Path.Combine(Path.GetTempPath(), $"FastLib-{Guid.NewGuid():N}.pdf");
         try
         {
             await using (var file = File.Create(upload))

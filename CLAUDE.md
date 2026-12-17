@@ -1,4 +1,7 @@
-# FastenerStudio
+# FastLib
+
+Called FastenerStudio until 2026-12-17 (owner renamed it). Everything seen says FastLib; project names, folders,
+namespaces and `FASTENERSTUDIO_SETTINGS_DIR` keep the first name. Don't write the old name into anything a user sees.
 
 Standard-part generator for CAD: you start a desktop program, it opens a page in the browser with a
 robust menu and a 2D technical drawing of the part, and it builds native parts in the CAD system (SOLIDWORKS first).
@@ -18,7 +21,7 @@ rolling bearings and weldment profiles.
 
 ## Architecture (decided)
 ```
-Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastenerStudio.exe (C# .NET 10)
+Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib.exe (C# .NET 10)
                                                                               |
                                                      Core (CAD-neutral)  --> recipe --> CAD adapter --> SOLIDWORKS (COM)
 ```
@@ -90,7 +93,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
 
 ## Commands
-- Build everything (needs SOLIDWORKS and Inventor installed): `dotnet build FastenerStudio.sln`
+- Build everything (needs SOLIDWORKS and Inventor installed): `dotnet build FastLib.sln`
 - Core tests: `dotnet test tests/FastenerStudio.Core.Tests`
 - Run the server for UI development: `dotnet run --project src/FastenerStudio.App` (Development profile,
   fixed port 5136, no browser), then `cd web && npm run dev` (Vite proxies `/api`).
@@ -98,7 +101,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
   (free port, opens the browser). Pass `--no-browser` to suppress that.
 - One-file exe: `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
   (needs the .NET 10 ASP.NET Core + Desktop runtimes on the target PC).
-- Installer: `installer\build.ps1` -> `publish\FastenerStudio-Setup-<version>.msi` (WiX 5 from NuGet, per user, no
+- Installer: `installer\build.ps1` -> `publish\FastLib-Setup-<version>.msi` (WiX 5 from NuGet, per user, no
   administrator, runtimes included; 2026-12-17, owner's request). Raise `Version` in `Directory.Build.props` for a
   new release, and never change the `UpgradeCode`. Built where `data/skf-catalogue.csv` exists, it holds SKF's
   figures: in-house only. **For a public release use `-Public`** (-> `publish\public\`; figures and debug
@@ -118,7 +121,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
 
 ## Repository layout
 ```
-FastenerStudio.sln
+FastLib.sln
 src/FastenerStudio.App/            launcher + ASP.NET Core minimal API, embeds web/dist as wwwroot
 src/FastenerStudio.Core/           CAD-neutral: standards data, validation, recipes, drawings
 src/FastenerStudio.Cad.SolidWorks/ ICadAdapter for SOLIDWORKS (COM interop)
@@ -130,6 +133,11 @@ docs/                              porting notes, decisions (docs/adr/)
 reference/vba/                     original macros = the spec (read-only)
 ```
 
+- 2026-12-17: **No console window** (owner): Release builds are `WinExe` with a tray icon (Open, Exit), one instance
+  (a second start opens the running page) and a message box if it can't start (`App/Desktop.cs`). `--no-browser`
+  and Development have none of that. The exe icon is the ribbon's Hex Bolt picture (`App/app.ico`).
+  The setup closes a running copy itself (`util:CloseApplication`, handled in `Desktop.cs`): this PC's policy stops
+  Windows Installer doing it, and a silent upgrade left the old copy running.
 - 2026-12-17: **SOLIDWORKS mate references are named "Default" and hold only the circular seating edge**
   (not the macro's "Fastener" / "Shaft" / "Housing": a named one only mates to the same name, so nothing
   happened on a plate). One per part. Inventor keeps its named Insert iMates. A screw with a modelled thread
@@ -148,7 +156,7 @@ reference/vba/                     original macros = the spec (read-only)
     Core: `HexNuts`, `NutRecipe`, `FastenerCatalog` (the one entry point for all families).
   - **Save**: explicit "Save as <FileStem>.SLDPRT"; refuses read-only (PDM) and files open in SOLIDWORKS,
     asks before overwriting, then writes the "Material" link property like the macro. Output folder
-    remembered in `%APPDATA%\FastenerStudio\settings.json` (`FASTENERSTUDIO_SETTINGS_DIR` overrides it;
+    remembered in `%APPDATA%\FastLib\settings.json` (`FASTENERSTUDIO_SETTINGS_DIR` overrides it;
     tests must set it).
   - **Plain washers ISO 7089/7090/7092/7093-1/7094**: built and API-verified 2026-12-16 (exact volume
     for all five, M2 included; 7090 chamfer checked on the part mesh). Core: `Washers`, `WasherRecipe`.

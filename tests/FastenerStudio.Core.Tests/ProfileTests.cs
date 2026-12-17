@@ -20,7 +20,7 @@ public class ProfileTests
     public void CatalogueIsTheMacrosCatalogueUnchanged()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "FastenerStudio.sln")))
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "FastLib.sln")))
         {
             folder = folder.Parent;
         }

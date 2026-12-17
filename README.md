@@ -1,4 +1,4 @@
-# FastenerStudio
+# FastLib
 
 Standard-part generator for CAD. A small Windows desktop program opens a page in your browser with a
 menu and a 2D technical drawing of the part, and builds native parts in your CAD system: SOLIDWORKS or Autodesk
@@ -42,11 +42,12 @@ dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile
 ```
 
 or build a single exe with `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
-and run `publish\FastenerStudio.exe`. It opens the page in your default browser. That exe needs the .NET 10
+and run `publish\FastLib.exe`. It opens the page in your default browser and shows no window of its own:
+its icon by the clock opens the page again or exits, and starting it twice just opens the page. That exe needs the .NET 10
 ASP.NET Core and Desktop runtimes on the PC.
 
 For a PC with nothing installed, build a setup instead: `powershell -ExecutionPolicy Bypass -File installer\build.ps1`
-makes `publish\FastenerStudio-Setup-<version>.msi`, with the runtimes inside. It installs for the person running it
+makes `publish\FastLib-Setup-<version>.msi`, with the runtimes inside. It installs for the person running it
 (no administrator), adds Start menu and desktop shortcuts, and is removed from Windows' list of installed apps.
 SOLIDWORKS or Inventor is still needed to build parts.
 
@@ -102,7 +103,7 @@ diameter and width is listed as possible, for you to check.
 The catalogue data is built in from `data/skf-catalogue.csv`, where that file exists when you build. Git ignores
 it: neither the catalogue nor its figures are part of this repository's source. The setup on the Releases page from
 v0.2.0 carries them, with the CAD systems' logos and icons; those belong to their owners and are not covered by the
-MIT licence. (A catalogue read by an earlier version, in `%APPDATA%\FastenerStudio\bearings`, is used instead.)
+MIT licence. (A catalogue read by an earlier version, in `%APPDATA%\FastLib\bearings`, is used instead.)
 
 Each supplier's **Simplified** page builds standard sizes from ISO dimensions. Two build options, both
 ticked to start with, add **internal geometry** (balls or rollers and cage, SOLIDWORKS only) and **shaped seals
@@ -111,7 +112,7 @@ and shields**; the inside is representative. With both unticked the part is a pl
 ## Architecture
 
 ```
-Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  FastenerStudio.exe (C# .NET 10)
+Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  FastLib.exe (C# .NET 10)
                                                                               |
                                  Core (CAD-neutral) --> recipe --> CAD adapter --> SOLIDWORKS / Inventor (COM)
 ```
@@ -144,7 +145,7 @@ Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  Fastene
 - Node.js LTS (`winget install OpenJS.NodeJS.LTS`)
 
 ```
-dotnet build FastenerStudio.sln
+dotnet build FastLib.sln
 dotnet test tests/FastenerStudio.Core.Tests
 cd web && npm ci && npm run build
 ```

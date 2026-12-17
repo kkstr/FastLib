@@ -2,12 +2,15 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <AssemblyName>FastenerStudio</AssemblyName>
+    <AssemblyName>FastLib</AssemblyName>
     <RootNamespace>FastenerStudio.App</RootNamespace>
     <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     <!-- One exe: dotnet publish src/FastenerStudio.App -c Release -r win-x64 -->
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
+    <!-- Released: no console window (Desktop.cs). Debug keeps it, to read the log while developing. -->
+    <OutputType Condition="'$(Configuration)' == 'Release'">WinExe</OutputType>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
     <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
     <WebDir>$(MSBuildThisFileDirectory)..\..\web\</WebDir>
@@ -37,6 +40,10 @@
   <ItemGroup>
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv" LogicalName="skf-catalogue.csv"
                       Condition="'$(PublicBuild)' != 'true' And Exists('$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv')" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 
   <!-- The CAD systems' logos, icons and colours, where installer\save-art.ps1 has saved them here: their makers'

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type UserSettings } from './api'
 
-const CHANGED = 'fastenerstudio-folders'
+const CHANGED = 'fastlib-folders'
 
 /** Tells the folder boxes already on screen that the folders were changed under Manage. */
 export const foldersChanged = (settings: UserSettings) => window.dispatchEvent(new CustomEvent(CHANGED, { detail: settings }))

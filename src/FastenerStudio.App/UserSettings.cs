@@ -7,7 +7,7 @@ public sealed record UserSettings(string? OutputFolder = null, string? BatchFold
     string? BearingFolder = null, string? Look = null);
 
 /// <summary>
-/// Stores <see cref="UserSettings"/> in %APPDATA%\FastenerStudio\settings.json. Kept on the server because
+/// Stores <see cref="UserSettings"/> in %APPDATA%\FastLib\settings.json. Kept on the server because
 /// the page's origin (random free port) changes every run, so browser storage would be lost.
 /// Set FASTENERSTUDIO_SETTINGS_DIR to use another folder (tests must, so they never touch real settings).
 /// </summary>
@@ -21,9 +21,29 @@ public sealed class UserSettingsStore
         : this(Path.Combine(
             Environment.GetEnvironmentVariable("FASTENERSTUDIO_SETTINGS_DIR") is { Length: > 0 } dir
                 ? dir
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FastenerStudio"),
+                : DefaultFolder(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)),
             "settings.json"))
     {
+    }
+
+    /// <summary>%APPDATA%\FastLib. The folder kept under the program's first name is moved there once.</summary>
+    private static string DefaultFolder(string appData)
+    {
+        var folder = Path.Combine(appData, "FastLib");
+        var earlier = Path.Combine(appData, "FastenerStudio");
+        if (!Directory.Exists(folder) && Directory.Exists(earlier))
+        {
+            try
+            {
+                Directory.Move(earlier, folder);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return earlier;
+            }
+        }
+
+        return folder;
     }
 
     public UserSettingsStore(string path) => _path = path;

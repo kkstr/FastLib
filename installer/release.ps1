@@ -40,11 +40,11 @@ try {
     & (Join-Path $PSScriptRoot 'build.ps1') -Public:(-not $Everything)
     $folder = if ($Everything) { 'publish' } else { 'publish\public' }
 
-    $options = @('--target', $commit, '--title', "FastenerStudio $version", '--notes', $Notes)
+    $options = @('--target', $commit, '--title', "FastLib $version", '--notes', $Notes)
     # After the first release, GitHub lists what changed since the last one
     if ($released.Count -gt 0) { $options += '--generate-notes' }
     if ($Draft) { $options += '--draft' }
-    & $gh release create $tag (Join-Path $root "$folder\FastenerStudio-Setup-$version.msi") @options
+    & $gh release create $tag (Join-Path $root "$folder\FastLib-Setup-$version.msi") @options
     if ($LASTEXITCODE -ne 0) { throw 'Creating the release failed.' }
 }
 finally {
