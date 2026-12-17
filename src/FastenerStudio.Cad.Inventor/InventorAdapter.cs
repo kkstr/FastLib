@@ -698,7 +698,10 @@ public sealed class InventorAdapter : ICadAdapter
             part.Warnings.Add($"The {name} colour could not be applied: {ex.Message}");
         }
 
-        part.Warnings.Add($"An Inventor part has one material, so the {name} isn't \"{style.Material}\" (mass reads slightly high).");
+        if (style.Material is { } material)
+        {
+            part.Warnings.Add($"An Inventor part has one material, so the {name} isn't \"{material}\" (mass reads slightly high).");
+        }
     }
 
     private static MeasuredGeometry? Measure(PartComponentDefinition definition)

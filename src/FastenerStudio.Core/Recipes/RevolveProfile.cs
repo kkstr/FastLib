@@ -4,9 +4,9 @@ namespace FastenerStudio.Core.Recipes;
 /// through <see cref="Mid"/> instead of a straight line.</summary>
 public sealed record ProfileArc(int Index, ProfilePoint Mid);
 
-/// <summary>Keeps a boss as its own solid body, with its own material (CAD library name) and colour
-/// (0 to 1 each), e.g. the nylon insert of a lock nut.</summary>
-public sealed record SeparateBody(string Material, double Red, double Green, double Blue);
+/// <summary>Keeps a boss as its own solid body, with its own material (CAD library name; null = the part's)
+/// and colour (0 to 1 each), e.g. the nylon insert of a lock nut.</summary>
+public sealed record SeparateBody(string? Material, double Red, double Green, double Blue);
 
 /// <summary>
 /// Closed profile in the half-plane (Z = along the part axis, R = radius) revolved 360° about the part

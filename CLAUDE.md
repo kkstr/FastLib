@@ -307,9 +307,17 @@ reference/vba/                     original macros = the spec (read-only)
   - The SKF tab now opens on the catalogue; the macro's envelope builder is its "Simplified" button.
   - SKF links are `skf.com/group/productinfo/productid-<designation>`: the form SKF's own indexed pages use,
     but not loadable without a browser, so **the owner has to confirm it**.
-  - Stage 2 data is already read per bearing: shoulders d1/d2/D1/D2, snap ring groove D3, b, C (face to
-    groove), r0, ring D4 x f, corner radii. Recess depths behind seals are not printed: draw them as
-    plain steps and say so.
+  - **Stage 2, first part: built and API-verified 2026-12-17** (volume, extents and body count on deep groove
+    open / sealed / shielded / snap ring, angular contact, cylindrical, spherical), not yet checked by the owner.
+    Pick a bearing: Drawing, Build Part, Save. Core: `CatalogueShape`, `Drawing/CatalogueDrawing`.
+    - Two-ring styles (chapters 1, 3, 4, 6, 9, 10, 18, 20, 21): rings from the table's shoulder diameters,
+      seals / shields as plain discs, snap ring groove and ring; each a solid body. 4 751 of 8 276.
+    - The rest (insert, needle, thrust, tapered, cam rollers, units) build as the boundary ring and say so.
+    - Not in the catalogue, so drawn by proportion and said in the notes: disc depth and thickness; a shoulder
+      a table leaves out (about 46 bearings). The snap ring is closed (no gap).
+    - `SeparateBody.Material` null = the part's material.
+  - Still to do: thrust ball (5.x) and tapered (8.x, roller angle from e) shapes, then needle, insert and
+    cam rollers; the snap ring gap.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

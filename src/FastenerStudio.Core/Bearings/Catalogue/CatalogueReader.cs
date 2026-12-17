@@ -153,7 +153,8 @@ public static partial class CatalogueReader
     private static List<string> Symbols(Table table) => [.. table.Columns.Select(c => Column(c).Symbol)];
 
     private static CatalogueColumn Column(TableColumn column) =>
-        new(Footnote().Replace(column.Symbol, ""), column.Unit, column.Title);
+        // Some headings carry invisible separators after the letters
+        new(Footnote().Replace(string.Concat(column.Symbol.Where(c => !char.IsControl(c))), ""), column.Unit, column.Title);
 
     /// <summary>
     /// The first column is printed only where it changes. In the inch shaft tables it is printed as a pair of

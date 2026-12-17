@@ -90,6 +90,12 @@ internal static class TitleData
         : Densities.TryGetValue(evaluation.Material, out var density) ? "\u2264" + Grams(envelope.Volume() * 1e-9 * density) + " EST."
         : NotApplicable;
 
+    /// <summary>A catalogue bearing: the catalogue's own mass, else the modelled solid's.</summary>
+    public static string Weight(double? catalogueKg, double volumeMm3, string material) =>
+        catalogueKg is { } mass ? Grams(mass)
+        : Densities.TryGetValue(material, out var density) ? Grams(volumeMm3 * 1e-9 * density) + " EST."
+        : NotApplicable;
+
     // ---------------------------------------------------------------- misc
 
     /// <summary>A standard circlip in spring steel: the standard's own mass. Otherwise the model's volume times the

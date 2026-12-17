@@ -337,6 +337,8 @@ export type CatalogueDetail = {
   sameLine: CatalogueItem[]
 }
 
+export type CatalogueModel = { fileName: string; envelope: boolean; notes: string[]; sheet: DrawingSheet }
+
 export const api = {
   systems: () => call<CadSystem[]>('/api/cad/systems'),
   status: () => call<CadStatus>('/api/cad/status'),
@@ -380,6 +382,9 @@ export const api = {
     call<CatalogueState>('/api/skf/catalogue', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: pdf }),
   searchCatalogue: (query: CatalogueQuery) => call<CatalogueMatches>('/api/skf/search', post(query)),
   catalogueBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}`),
+  catalogueModel: (b: CatalogueItem) => call<CatalogueModel>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/model`),
+  buildCatalogueBearing: (b: CatalogueItem) =>
+    call<BearingBuildResult>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/build`, post()),
   checkBearing: (request: BearingRequest) => call<Checked<BearingEvaluation>>('/api/bearings/check', post(request)),
   buildBearing: (request: BearingRequest) => call<BearingBuildResult>('/api/bearings/build', post(request)),
   bearingBatchPlan: (batch: BearingBatchRequest, folder: string) =>
