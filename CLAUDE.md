@@ -26,7 +26,8 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
                                                      Core (CAD-neutral)  --> recipe --> CAD adapter --> SOLIDWORKS (COM)
 ```
 - **Launcher / server**: C# .NET 10 LTS (`net10.0-windows`; Core is plain `net10.0`), ASP.NET Core minimal API (Kestrel).
-  Binds to `127.0.0.1` only. Starts, picks a free port, opens the default browser.
+  Binds to `127.0.0.1` only. Starts on port 5137 (2026-12-18, owner: so the page can be bookmarked; any free
+  port if something else has it), opens the default browser.
   Ships as one .exe with the built web files embedded (wwwroot).
 - **Core** (`FastenerStudio.Core`, no CAD references at all):
   - standards data (ISO / EN / AS / AISC tables), validation, naming, grades, materials, properties;
@@ -98,7 +99,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
 - Run the server for UI development: `dotnet run --project src/FastenerStudio.App` (Development profile,
   fixed port 5136, no browser), then `cd web && npm run dev` (Vite proxies `/api`).
 - Run like a user: `dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile`
-  (free port, opens the browser). Pass `--no-browser` to suppress that.
+  (port 5137, opens the browser). Pass `--no-browser` to suppress that.
 - One-file exe: `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
   (needs the .NET 10 ASP.NET Core + Desktop runtimes on the target PC).
 - Installer: `installer\build.ps1` -> `publish\FastLib-Setup-<version>.msi` (WiX 5 from NuGet, per user, no
