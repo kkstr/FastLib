@@ -44,11 +44,7 @@ public sealed class NxIcons
         ["TBSTC_WASHER_COMPONENT"] = "concentric_arcs",
         ["TOOLS_CHECK"] = "checkblue",
         ["WELDMENT_STRUCT_MEMBER"] = "frame3d_square_tube",
-        // Only NX's look asks for these: the resource bar and Part Navigator
-        ["NX_PART_NAVIGATOR"] = "model",
-        ["NX_SETTINGS"] = "settings",
-        ["NX_HISTORY"] = "clock",
-        ["NX_CSYS"] = "csys",
+        ["NX_DOCUMENT"] = "model", // only NX's look asks: its document tab
     };
 
     // The dark theme's own picture when it has one, else the general one (both 48 px).

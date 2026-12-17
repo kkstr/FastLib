@@ -252,9 +252,10 @@ reference/vba/                     original macros = the spec (read-only)
   the owner.
   - `useCad()` has `look` ('solidworks' | 'inventor' | 'nx') apart from the CAD system (`id`): styling and
     pictures follow `look` (`data-look`, `web/src/nx.css`), requests and capabilities follow `id`.
-  - NX-only pieces: `web/src/Nx.tsx` (Menu bar, resource bar, Part Navigator, view triad), the panel floated as
-    a command dialog, document tab over a white graphics window. The feature tree goes into the Part
-    Navigator (`navigatorSlot.ts`). No button is there just for show.
+  - NX-only pieces: the panel floated as a command dialog, a document tab (the built part's name,
+    `docTitleSlot.ts`) over a white graphics window, the view triad (`web/src/Nx.tsx`). **No Part Navigator,
+    feature tree, File tab, Menu bar or resource bar**: the owner had them removed (2026-12-17) as repeats. Each
+    command appears once outside the ribbon / dialog pair; don't add second buttons for it.
   - Icons are NX's own, read from `UGII\bitmaps\*.bma` in the install (`App/NxIcons`, `/api/icons/{name}?look=nx`,
     by SOLIDWORKS names; add new icons to its table). Siemens' artwork: never in the repo or the program.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
