@@ -19,6 +19,13 @@ if (args is ["--save-art", var artFolder])
     return;
 }
 
+// Nor is this: read NSK's catalogue into the CSV builds carry (installer\read-nsk.ps1)
+if (args is ["--read-nsk", var pdf, var csv])
+{
+    NskPdf.Read(pdf, csv);
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Run like a user there is one program: starting it again shows its page, instead of a second one out of sight
@@ -344,7 +351,6 @@ api.MapPost("/batch/cancel", (BatchService batch) =>
 api.MapProfiles();
 api.MapBearings();
 api.MapCatalogue();
-api.MapStandardList();
 api.MapMisc();
 api.MapGears();
 api.MapManage();

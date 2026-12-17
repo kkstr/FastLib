@@ -243,17 +243,17 @@ export function CataloguePanel(props: {
               {list.sealing.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </Field>
-          {list.moreFilters && (
-            <>
-              <label className="check">
-                <input type="checkbox" checked={filters.snapRingGroove} onChange={(e) => update({ snapRingGroove: e.target.checked })} />
-                Snap ring groove
-              </label>
-              <label className="check">
-                <input type="checkbox" checked={filters.popularOnly} onChange={(e) => update({ popularOnly: e.target.checked })} />
-                Popular items only (SKF’s ▶)
-              </label>
-            </>
+          {catalogue.grooves && (
+            <label className="check">
+              <input type="checkbox" checked={filters.snapRingGroove} onChange={(e) => update({ snapRingGroove: e.target.checked })} />
+              Snap ring groove
+            </label>
+          )}
+          {catalogue.popular && (
+            <label className="check">
+              <input type="checkbox" checked={filters.popularOnly} onChange={(e) => update({ popularOnly: e.target.checked })} />
+              Popular items only (SKF’s ▶)
+            </label>
           )}
           <button
             type="button"
@@ -279,7 +279,7 @@ export function CataloguePanel(props: {
           </label>
           <p className="hint">
             {cad.bearingInternals
-              ? `Both are estimates that fit ${list.outside}.`
+              ? `Both are estimates that fit ${detail.request ? 'the standard outside sizes' : 'the catalogue’s outside figures'}.`
               : `Internal geometry can’t be built in ${cad.name} yet. Seals are an estimate.`}
           </p>
         </Group>
@@ -375,7 +375,7 @@ export function CataloguePanel(props: {
         {view === 'scan' && scan ? (
           <ScanResults scan={scan} chosen={detail?.bearing} select={select} listSize={listSize} />
         ) : !loaded ? (
-          <p className="sheet-empty">{catalogue === null ? 'Loading…' : 'This copy was built without the catalogue (data/skf-catalogue.csv).'}</p>
+          <p className="sheet-empty">{catalogue === null ? 'Loading…' : 'This copy was built without the catalogue (data/{list.supplier}-catalogue.csv).'}</p>
         ) : (
           <>
             {matches && (

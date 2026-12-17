@@ -103,8 +103,8 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
   (needs the .NET 10 ASP.NET Core + Desktop runtimes on the target PC).
 - Installer: `installer\build.ps1` -> `publish\FastLib-Setup-<version>.msi` (WiX 5 from NuGet, per user, no
   administrator, runtimes included; 2026-12-17, owner's request). Raise `Version` in `Directory.Build.props` for a
-  new release, and never change the `UpgradeCode`. Built where `data/skf-catalogue.csv` exists, it holds SKF's
-  figures: in-house only. **For a public release use `-Public`** (-> `publish\public\`; figures and debug
+  new release, and never change the `UpgradeCode`. Built where `data/skf-catalogue.csv` or `data/nsk-catalogue.csv`
+  exists, it holds SKF's / NSK's figures: in-house only. **For a public release use `-Public`** (-> `publish\public\`; figures and debug
   data with local paths left out, and checked). Unsigned.
 - Release: `installer\release.ps1` (owner's request, 2026-12-17): from a clean, pushed `main` it builds the public
   setup and creates the GitHub release `v<Version>`; it refuses a version already released. Run it only when the
@@ -113,6 +113,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
   `-Everything` releases the setup with SKF's figures and the CAD artwork. **The owner chose this for the public
   v0.2.0** (2026-12-17), knowing those companies could have it taken down. Don't use `-Everything` for another
   release without the owner saying so. `data/` itself is still never committed.
+  Since NSK's catalogue was added, `-Everything` would publish NSK's figures too, which that choice didn't cover.
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.
@@ -364,10 +365,21 @@ reference/vba/                     original macros = the spec (read-only)
   - The catalogue list is where SKF's bearings open; the macro's envelope builder is the "Simplified" button.
   - **One Bearings tab** (2026-12-17, owner's request; `BearingsPage`): SKF and NSK are tabs at the start of its
     ribbon, each with **Catalogue** and **Simplified**, laid out alike (`web/src/bearingLists.ts`). Which of the two is showing stays when the supplier changes (owner: SKF then looked to have no Seals group). NSK's list is
-    the standard ISO sizes under its designations (`Core/Bearings/StandardList`): no ratings, speeds or masses,
-    no Scan, and never fill them in from memory. A bearing picked from either list is built with rings.
+    its catalogue (below), or in a build without it the standard ISO sizes under its designations
+    (`Core/Bearings/StandardList`, no ratings, speeds or masses). No Scan for NSK; never fill figures from memory. A bearing picked from either list is built with rings.
   - "Clear filters" is in the Filter box, not on the ribbon (owner).
   - The list shows how many match above it, and its columns keep their widths as filters change (owner).
+  - **NSK catalogue** (2026-12-17; owner gave the PDF: "treat it the same as the skf one"): read with
+    `installer\read-nsk.ps1` into `data/nsk-catalogue.csv` (gitignored; built into in-house programs; NSK's PDF is
+    marked no-copy, so never publish it or its figures). 3 889 bearings. Without it the list above is used.
+    - `Core/.../NskReader`: a page is a spread, and each kind of page is told its columns in order; a page that
+      doesn't come to that count is reported and left out. `App/NskPdf` reads the letters: the text is drawn twice,
+      white letters pad figures, the two halves of a spread can sit 0.3 pt off. Check counts and pages after any
+      change here.
+    - Sections are SKF's numbers where the kind is the same; 1.7 / 1.8 are NSK's miniature / flanged ones.
+      Figures use SKF's symbols where they mean the same (NSK's B1 / B2 on spherical thrust don't).
+    - Flanges (`Df`, `Cf`) are modelled on the outer ring at -Y, the housing mate on the flange. Shoulder diameters
+      are mostly not in NSK's tables, so ring insides are estimates.
   - SKF links are `skf.com/group/productinfo/productid-<designation>`: the form SKF's own indexed pages use,
     but not loadable without a browser, so **the owner has to confirm it**.
   - **Stage 2, first part: built and API-verified 2026-12-17** (volume, extents and body count on deep groove

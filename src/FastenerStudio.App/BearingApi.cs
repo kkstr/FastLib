@@ -9,9 +9,9 @@ namespace FastenerStudio.App;
 /// <summary>The SKF and NSK bearing pages. Every value the UI shows comes from the core.</summary>
 internal static class BearingApi
 {
-    // An SKF bearing's tables are filled from its line in the SKF catalogue, where it has one of that very name
+    // A bearing's tables are filled from its line in its supplier's catalogue, where that has one of that very name
     private static DrawingSheet Drawing(BearingEvaluation e, CatalogueStore catalogue) =>
-        BearingDrawingSheet.Build(e, e.Supplier == "skf" ? catalogue.Index()?.Named(e.Designation, e.Bore, e.Outside, e.Width) : null);
+        BearingDrawingSheet.Build(e, catalogue.Index(e.Supplier)?.Named(e.Designation, e.Bore, e.Outside, e.Width));
 
     public static void MapBearings(this RouteGroupBuilder api)
     {

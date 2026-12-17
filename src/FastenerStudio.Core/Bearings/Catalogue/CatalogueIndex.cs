@@ -27,10 +27,12 @@ public sealed record CatalogueChapter(int Number, string Name, IReadOnlyList<Cat
 /// <summary>A figure from the bearing's table line, with the catalogue's symbol for it.</summary>
 public sealed record CatalogueFigure(string Label, string Symbol, string Unit, string Value);
 
+/// <param name="Supplier">Whose catalogue it is from: "SKF" or "NSK".</param>
 public sealed record CatalogueDetail(
-    CatalogueItem Bearing, string Title, int Page, IReadOnlyList<CatalogueFigure> Figures, IReadOnlyList<CatalogueItem> SameLine);
+    CatalogueItem Bearing, string Title, int Page, IReadOnlyList<CatalogueFigure> Figures, IReadOnlyList<CatalogueItem> SameLine,
+    string Supplier = "SKF");
 
-/// <summary>Search over the catalogue read from the owner's PDF.</summary>
+/// <summary>Search over a supplier's catalogue, read from the owner's PDF.</summary>
 public sealed partial class CatalogueIndex
 {
     private static readonly Dictionary<int, string> ChapterNames = new()
@@ -96,10 +98,15 @@ public sealed partial class CatalogueIndex
     private readonly BearingCatalogue _catalogue;
     private readonly List<CatalogueItem> _items = [];
 
-    public CatalogueIndex(BearingCatalogue catalogue)
+    private readonly bool _nsk;
+
+    public CatalogueIndex(BearingCatalogue catalogue, string supplier = "SKF")
     {
         ArgumentNullException.ThrowIfNull(catalogue);
+        ArgumentNullException.ThrowIfNull(supplier);
         _catalogue = catalogue;
+        Supplier = supplier;
+        _nsk = supplier == "NSK";
         for (var t = 0; t < catalogue.Tables.Count; t++)
         {
             Add(t, catalogue.Tables[t]);
@@ -107,6 +114,8 @@ public sealed partial class CatalogueIndex
     }
 
     public int Count => _items.Count;
+
+    public string Supplier { get; }
 
     public IReadOnlyList<CatalogueChapter> Chapters() =>
         [.. _items.GroupBy(i => CatalogueReader.Chapter(i.Section)).OrderBy(g => g.Key).Select(chapter => new CatalogueChapter(
@@ -190,11 +199,13 @@ public sealed partial class CatalogueIndex
                 continue;
             }
 
-            figures.Add(new CatalogueFigure(Label(sheet, column, reference), column.Symbol, Unit(column.Unit), value));
+            // NSK's columns say themselves which speed they are
+            var label = _nsk && column.Unit == "r/min" ? column.Title : Label(sheet, column, reference);
+            figures.Add(new CatalogueFigure(label, column.Symbol, Unit(column.Unit), value));
         }
 
         return new CatalogueDetail(item, sheet.Title, line.Page, figures,
-            [.. _items.Where(i => i.Table == table && i.Row == row && i.Index != index)]);
+            [.. _items.Where(i => i.Table == table && i.Row == row && i.Index != index)], Supplier);
     }
 
     private static string Unit(string unit) => unit is "–" or "-" ? "" : unit;
@@ -236,7 +247,13 @@ public sealed partial class CatalogueIndex
         var width = Length("T", "H", "B", "H1", "U", "B1", "C", "Dw");
         var dynamic = Find(c => c is { Symbol: "C", Unit: "kN" });
         var rating = Find(c => c is { Symbol: "C0", Unit: "kN" });
-        var speed = columns.Select((c, i) => (c.Unit, i)).Where(c => c.Unit == "r/min").Select(c => c.i).DefaultIfEmpty(-1).Last();
+        // The limiting speed: SKF's last column of speeds. NSK's is the one for grease, or for contact seals
+        // (DD, DDU; its non-contact VV run as fast as open) the one for those; its largest thrust bearings have
+        // only oil
+        var speeds = columns.Select((c, i) => (c.Unit, c.Title, i)).Where(c => c.Unit == "r/min").ToList();
+        var speed = speeds.Select(c => c.i).DefaultIfEmpty(-1).Last();
+        var grease = speeds.Where(c => c.Title.EndsWith("grease", StringComparison.Ordinal)).Select(c => c.i).DefaultIfEmpty(-1).First();
+        var sealedSpeed = speeds.Where(c => c.Title.Contains("seals", StringComparison.Ordinal)).Select(c => c.i).DefaultIfEmpty(-1).First();
         var mass = Find(c => c.Unit is "kg" or "g");
 
         for (var r = 0; r < table.Rows.Count; r++)
@@ -247,9 +264,13 @@ public sealed partial class CatalogueIndex
             for (var d = 0; d < row.Designations.Count; d++)
             {
                 var name = row.Designations[d].Name;
+                var closure = _nsk ? NskClosure(name, table.Section) : Closure(name);
+                var groove = _nsk ? table.Section == "1.1" && NskSnapRing().IsMatch(name) : SnapRing().IsMatch(name);
+                var limit = _nsk
+                    ? (NskContactSeals().IsMatch(name) ? At(sealedSpeed) : null) ?? At(grease) ?? At(speed)
+                    : At(speed);
                 _items.Add(new CatalogueItem(t, r, d, name, row.Designations[d].Popular, table.Section,
-                    At(bore), At(outside), At(width), At(dynamic), At(rating), At(speed), weight,
-                    Closure(name), SnapRing().IsMatch(name)));
+                    At(bore), At(outside), At(width), At(dynamic), At(rating), limit, weight, closure, groove));
             }
         }
     }
@@ -290,6 +311,13 @@ public sealed partial class CatalogueIndex
             : "open";
     }
 
+    // NSK's suffixes, on ball bearings: DD and DDU contact seals, VV non-contact ones, ZZ (ZZS, ZZ1) shields
+    private static string NskClosure(string designation, string section) =>
+        CatalogueReader.Chapter(section) is not (1 or 3) ? "open"
+        : NskSealed().IsMatch(designation) ? "seals"
+        : NskShielded().IsMatch(designation) ? "shields"
+        : "open";
+
     private static bool Within(double? value, double? min, double? max) =>
         (min is null && max is null) || (value is { } v && !(v < min) && !(v > max));
 
@@ -303,6 +331,18 @@ public sealed partial class CatalogueIndex
 
     [GeneratedRegex(@"-(RS1|RSH|RSL|RZ|RS|Z)(NR|N)?(?![A-Z0-9])")]
     private static partial Regex OneSide();
+
+    [GeneratedRegex(@"(VV|DDU?)$")]
+    private static partial Regex NskSealed();
+
+    [GeneratedRegex(@"DDU?$")]
+    private static partial Regex NskContactSeals();
+
+    [GeneratedRegex(@"ZZ[S1]?$")]
+    private static partial Regex NskShielded();
+
+    [GeneratedRegex(@"\dNR?$")]
+    private static partial Regex NskSnapRing();
 
     [GeneratedRegex(@"( N|NR|ZN)$")]
     private static partial Regex SnapRing();

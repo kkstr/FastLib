@@ -76,7 +76,7 @@ public sealed class StandardList
             Figure("Corner radius", "r1,2 min", evaluation.CornerRadius),
         ];
         var sameLine = _entries.Where(e => e.Item.Table == table && e.Item.Row == row && e.Item.Index != index).Select(e => e.Item);
-        return (new CatalogueDetail(item, evaluation.Type.Label, 0, figures, [.. sameLine]), request);
+        return (new CatalogueDetail(item, evaluation.Type.Label, 0, figures, [.. sameLine], "NSK"), request);
     }
 
     // The chapter of SKF's catalogue that holds the type, so both lists group alike

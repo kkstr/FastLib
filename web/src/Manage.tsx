@@ -150,6 +150,7 @@ export function DiagnosticsDialog(props: {
               <tr><th scope="row">Runtime</th><td>{info.runtime}</td></tr>
               <tr><th scope="row">Data folder</th><td>{info.settingsFolder}</td></tr>
               <tr><th scope="row">SKF catalogue</th><td>{info.catalogue.count.toLocaleString('en-AU')} bearings</td></tr>
+              <tr><th scope="row">NSK list</th><td>{info.catalogue.nsk.toLocaleString('en-AU')} bearings</td></tr>
               {info.installs.map((i) => (
                 <tr key={i.name}>
                   <th scope="row">{i.name} look</th>

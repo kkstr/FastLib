@@ -85,7 +85,8 @@ public static class BearingDrawingSheet
             e.Bore, e.Outside, e.Width, null, null, null, null,
             e.Closure == "noncontact" ? "seals" : e.Closure, false);
         return new CatalogueDetail(item, e.Type.Label, 0,
-            [new("Corner radius", "r1,2 min", "mm", e.CornerRadius.ToString("0.###", CultureInfo.InvariantCulture))], []);
+            [new("Corner radius", "r1,2 min", "mm", e.CornerRadius.ToString("0.###", CultureInfo.InvariantCulture))], [],
+            BearingSupplier.Find(e.Supplier)?.Name ?? "SKF");
     }
 }
 
