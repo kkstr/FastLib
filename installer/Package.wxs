@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!-- Installs for the person running it, so no administrator is needed. The UpgradeCode never changes: it is
+       how a newer setup replaces an older one. -->
+  <Package Name="FastenerStudio" Manufacturer="FastenerStudio" Version="$(var.ProductVersion)"
+           UpgradeCode="{C1330DA8-3AA7-429D-BF91-2382B25A1984}" Scope="perUser">
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="FastenerStudio" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- The published app with the .NET runtimes it needs -->
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.AppDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="Shortcuts" Directory="INSTALLFOLDER">
+      <RegistryValue Root="HKCU" Key="Software\FastenerStudio" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="FastenerStudio"
+                Description="Standard-part generator for CAD" Target="[INSTALLFOLDER]FastenerStudio.exe" WorkingDirectory="INSTALLFOLDER" />
+      <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="FastenerStudio"
+                Description="Standard-part generator for CAD" Target="[INSTALLFOLDER]FastenerStudio.exe" WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+    </Component>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="Shortcuts" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+  </Package>
+</Wix>

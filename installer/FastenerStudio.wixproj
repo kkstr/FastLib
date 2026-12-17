@@ -1,0 +1,19 @@
+<!-- Built by build.ps1, which publishes the app first. Not part of the solution: it needs that folder. -->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <PropertyGroup>
+    <OutputName>FastenerStudio-Setup-$(ProductVersion)</OutputName>
+    <Platform>x64</Platform>
+    <DefineConstants>ProductVersion=$(ProductVersion);AppDir=$(AppDir)</DefineConstants>
+    <!-- Expected of an install into the user's own folders (no administrator); ICE61: a rebuild may replace
+         the same version -->
+    <SuppressIces>ICE38;ICE61;ICE64;ICE91</SuppressIces>
+    <!-- Directory.Build.props asks for embedded symbols, which a setup has none of -->
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+
+</Project>
