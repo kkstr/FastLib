@@ -10,11 +10,10 @@ public sealed record CatalogueModel(PartRecipe Recipe, bool Envelope, IReadOnlyL
 
 /// <summary>
 /// Models a catalogue bearing from the figures on its table line: the two rings, the seals or shields, the
-/// snap ring groove and ring; a thrust ball bearing's washers; a tapered roller bearing's cone and cup.
-/// Each is its own solid body. Balls, rollers and cages are not modelled. Axis = model Y, centred on the
+/// snap ring groove and ring, or whatever its style is made of. Each part is its own solid body. Balls, rollers and cages are not modelled. Axis = model Y, centred on the
 /// origin, the snap ring groove towards +Y.
 /// </summary>
-public static class CatalogueShape
+public static partial class CatalogueShape
 {
     // Chapters whose bearings are two concentric rings of the same width
     private static readonly int[] TwoRings = [1, 3, 4, 6, 9, 10, 18, 20, 21];
@@ -27,8 +26,9 @@ public static class CatalogueShape
     private static readonly SeparateBody Seal = new(null, 0.16, 0.13, 0.12);
     private static readonly SeparateBody SnapRingSteel = new(null, 0.25, 0.26, 0.28);
 
-    /// <summary>Null when the table line doesn't give a bore, an outside diameter and a width to build from.</summary>
-    public static CatalogueModel? Build(CatalogueDetail detail)
+    /// <summary>Null when the table line doesn't give a bore, an outside diameter and a width to build from.
+    /// Basic is the bearing on its own, for a sleeve unit or a matched pair (<see cref="CatalogueIndex.Basic"/>).</summary>
+    public static CatalogueModel? Build(CatalogueDetail detail, CatalogueDetail? basic = null)
     {
         ArgumentNullException.ThrowIfNull(detail);
         var bearing = detail.Bearing;
@@ -43,19 +43,27 @@ public static class CatalogueShape
         var (ri, ro, h) = (bore / 2, outside / 2, width / 2);
         var corner = Figure(detail, "r1,2 min") ?? 0;
 
-        // Where along the axis the bearing seats against the shaft shoulder and in the housing
-        var seats = (Shaft: -h, Housing: -h);
-        var chapter = CatalogueReader.Chapter(bearing.Section);
-        var shaped = false;
-        if (chapter == 5 && ThrustBall(detail, ri, ro, h, operations, notes) is { } thrust)
+        // Where along the axis, and on what diameter, the bearing seats on the shaft and in the housing
+        var mates = new Mates(-h, ri, -h, ro);
+        Mates? own = bearing.Section switch
         {
-            (seats, shaped) = (thrust, true);
-        }
-        else if (bearing.Section is "8.1" or "8.2" && Tapered(detail, ri, ro, h, operations, notes))
-        {
-            (seats, shaped) = ((-h, h), true);
-        }
-        else if (TwoRings.Contains(chapter) && !NotTwoRings.Contains(bearing.Section))
+            "5.1" or "5.2" or "5.3" or "5.4" => ThrustBall(detail, ri, ro, h, operations, notes),
+            "8.1" or "8.2" => Tapered(detail, ri, ro, h, operations, notes) ? new Mates(-h, ri, h, ro) : null,
+            "8.4" or "8.5" => basic is null ? null : Pair(detail, basic, ri, ro, h, operations, notes),
+            "4.2" or "9.2" or "9.3" or "10.2" or "10.3" => basic is null ? null : OnSleeve(detail, basic, ri, operations, notes),
+            "2.1" or "2.2" or "2.3" or "2.4" or "2.5" or "2.6" or "2.9" or "18.2" => Insert(detail, ri, ro, operations, notes),
+            "7.2" => Needle(detail, ri, ro, h, true, operations, notes),
+            "7.3" or "7.4" => Needle(detail, ri, ro, h, false, operations, notes),
+            "7.11" => NeedleInnerRing(detail, ri, ro, h, operations),
+            "11.1" => RollerThrust(detail, ri, ro, h, operations, notes),
+            "13.1" => SphericalThrust(detail, ri, ro, h, operations, notes),
+            "14.1" or "14.2" or "15.1" or "15.2" => Roller(detail, ri, ro, operations, notes),
+            "16.1" => Follower(detail, ri, ro, operations, notes),
+            _ => null,
+        };
+        var shaped = own is not null;
+        mates = own ?? mates;
+        if (!shaped && TwoRings.Contains(CatalogueReader.Chapter(bearing.Section)) && !NotTwoRings.Contains(bearing.Section))
         {
             Rings(detail, ri, ro, h, corner, operations, notes);
             notes.Add("Balls or rollers and the cage are not modelled.");
@@ -74,8 +82,8 @@ public static class CatalogueShape
         var bounds = bodies.Select(b => b.Bounds(PartAxis.Y)).Aggregate((a, b) => new Box3(
             Math.Min(a.MinX, b.MinX), Math.Min(a.MinY, b.MinY), Math.Min(a.MinZ, b.MinZ),
             Math.Max(a.MaxX, b.MaxX), Math.Max(a.MaxY, b.MaxY), Math.Max(a.MaxZ, b.MaxZ)));
-        operations.Add(new MateReference("Shaft", seats.Shaft, ri, MateAlignment.AntiAligned) { CylinderFirst = true });
-        operations.Add(new MateReference("Housing", seats.Housing, ro, MateAlignment.AntiAligned) { CylinderFirst = true });
+        operations.Add(new MateReference("Shaft", mates.ShaftZ, mates.ShaftR, MateAlignment.AntiAligned) { CylinderFirst = true });
+        operations.Add(new MateReference("Housing", mates.HousingZ, mates.HousingR, MateAlignment.AntiAligned) { CylinderFirst = true });
 
         var stem = FileStem(bearing.Designation);
         var recipe = new PartRecipe(
@@ -162,6 +170,8 @@ public static class CatalogueShape
         }
     }
 
+    private sealed record Mates(double ShaftZ, double ShaftR, double HousingZ, double HousingR);
+
     /// <summary>The radii of the two ring faces that look at each other.</summary>
     private static (double Inner, double Outer) Shoulders(
         CatalogueDetail detail, double ri, double ro, bool closed, List<string> notes)
@@ -218,7 +228,7 @@ public static class CatalogueShape
     /// the shaft washer towards -Y and the housing washer towards +Y. Double direction: the shaft washer in
     /// the middle and a housing washer each side. A sphered housing washer comes from R and D2.
     /// </summary>
-    private static (double Shaft, double Housing)? ThrustBall(
+    private static Mates? ThrustBall(
         CatalogueDetail detail, double ri, double ro, double h,
         List<RecipeOperation> operations, List<string> notes)
     {
@@ -284,7 +294,7 @@ public static class CatalogueShape
 
         notes.Add("How thick the washers are is not in the catalogue: they are drawn in proportion.");
         notes.Add("Balls and the cage are not modelled.");
-        return (middle is null ? -h : -half, h);
+        return new Mates(middle is null ? -h : -half, ri, h, ro);
     }
 
     /// <summary>

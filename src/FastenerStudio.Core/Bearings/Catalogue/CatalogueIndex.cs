@@ -239,6 +239,29 @@ public sealed partial class CatalogueIndex
         }
     }
 
+    /// <summary>The bearing on its own that a sleeve unit or a matched pair is made of, from its own style's
+    /// table: that is where its shoulders and raceway figures are. Null for other styles, or if not found.</summary>
+    public CatalogueDetail? Basic(CatalogueDetail detail)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
+        var section = detail.Bearing.Section switch
+        {
+            "4.2" => "4.1",
+            "8.4" or "8.5" => "8.1",
+            "9.2" or "9.3" => "9.1",
+            "10.2" or "10.3" => "10.1",
+            _ => null,
+        };
+        if (section is null)
+        {
+            return null;
+        }
+
+        var name = CatalogueShape.BasicDesignation(detail.Bearing.Designation);
+        var found = _items.FirstOrDefault(i => i.Section == section && i.Designation == name);
+        return found is null ? null : Detail(found.Table, found.Row, found.Index);
+    }
+
     /// <summary>From SKF's suffixes: seals or shields on both sides, on one, or neither.</summary>
     public static string Closure(string designation)
     {
