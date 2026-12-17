@@ -171,9 +171,6 @@
 [data-look='inventor'] .graphics {
   background: linear-gradient(160deg, #262d39, #3b4251);
 }
-[data-look='inventor'] .feature-tree {
-  background: rgb(59 68 83 / 94%);
-}
 
 [data-look='inventor'] .status-bar {
   font-size: 11.5px;

@@ -1,5 +1,4 @@
 import type { ReactNode, Ref } from 'react'
-import { useCad } from './cad'
 import { Icon } from './Icon'
 
 /** The working area: a PropertyManager on the left, the graphics area on the right. NX's look floats the panel
@@ -68,20 +67,5 @@ export function DesignChecker(props: {
         {!impossible && <span className="hint">{props.details}</span>}
       </div>
     </Group>
-  )
-}
-
-/** The part's feature tree, shown over the graphics area like the flyout FeatureManager. NX's look has none. */
-export function FeatureTree({ name, features }: { name: string; features: string[] }) {
-  if (useCad().look === 'nx') return null
-  return (
-    <details className="feature-tree" open>
-      <summary>{name}</summary>
-      <ol>
-        {features
-          .filter((f) => !f.includes('___EndTag___'))
-          .map((f, i) => <li key={`${i} ${f}`}>{f}</li>)}
-      </ol>
-    </details>
   )
 }

@@ -724,29 +724,6 @@ progress {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* flyout FeatureManager tree */
-.feature-tree {
-  position: absolute;
-  top: 0.5rem;
-  left: 0.5rem;
-  max-height: calc(100% - 10rem);
-  max-width: 18rem;
-  overflow: auto;
-  padding: 0.25rem 0.5rem;
-  background: rgb(43 45 48 / 92%);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-}
-.feature-tree summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-.feature-tree ol {
-  margin: 0.25rem 0 0;
-  padding-left: 1rem;
-  list-style: none;
-}
-
 /* ---- floating dialog (diagnostics) and status bar */
 
 .dialog {
@@ -819,8 +796,16 @@ progress {
   position: absolute;
   inset: 0;
   overflow: auto;
-  padding: 0 0.75rem 0.75rem;
+  padding-bottom: 0.75rem;
   color: #fff;
+}
+/* the column bar reaches both edges; the text inside it keeps its margin */
+.results th:first-child,
+.results td:first-child {
+  padding-left: 0.75rem;
+}
+.results-count {
+  padding: 0 0.75rem;
 }
 .results .sheet-empty {
   display: block;
@@ -910,7 +895,6 @@ progress {
   .command-manager,
   .status-bar,
   .property-manager,
-  .feature-tree,
   .dialog {
     display: none !important;
   }

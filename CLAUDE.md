@@ -291,7 +291,11 @@ reference/vba/                     original macros = the spec (read-only)
   as the other looks; the "Build in" menu says what builds. Built 2026-12-17, not yet checked by the owner.
   - NX-only: the panel floats on the graphics as a command dialog. **No Part Navigator, feature tree, File
     tab, Menu bar or resource bar**: the owner had them removed (2026-12-17) as repeats. Don't add second
-    buttons for a ribbon command. (The other looks still fly the built part's feature tree over the drawing.)
+    buttons for a ribbon command. (2026-12-17: the owner had the built part's
+    feature tree flyout removed from **every** look; don't bring it back. Anything in the graphics area must keep
+    clear of NX's floating panel: `nx.css` offsets the sheet and the SKF list.)
+    - Beside the SKF list there is nothing to float on (2026-12-17, owner: make it flush): NX's panel docks to the
+      edges there, and the list's column bar reaches both sides in every look.
   - Icons are NX's own, read from `UGII\bitmaps\*.bma` in the install (`App/NxIcons`, `/api/icons/{name}?look=nx`,
     by SOLIDWORKS names; add new icons to its table). Siemens' artwork: never in the repo or the program.
 - **SKF catalogue search** (2026-12-17; owner: focus on SKF, filter every style in the "Rolling bearings"
