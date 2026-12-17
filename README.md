@@ -40,6 +40,15 @@ dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile
 or build a single exe with `dotnet publish src/FastenerStudio.App -c Release -r win-x64 -o publish`
 and run `publish\FastenerStudio.exe`. It opens the page in your default browser.
 
+## Searching the SKF catalogue
+
+On the SKF page, press **Read the catalogue PDF** and choose your copy of SKF's *Rolling bearings* catalogue.
+It takes about half a minute. You can then filter every bearing in it by style, size, designation and sealing,
+see its table figures, and open its page on skf.com.
+
+What is read stays on your computer (`%APPDATA%\FastenerStudio\bearings\skf-catalogue.json`): neither the
+catalogue nor its figures are part of the program or this repository.
+
 ## Bearing catalogue figures
 
 The program knows the ISO boundary dimensions only. To have load ratings, speeds, mass and order codes
@@ -108,3 +117,4 @@ of each file.
 ## License
 
 [MIT](LICENSE). The standards data comes from published ISO, EN, AS/NZS and AISC tables.
+The catalogue PDF is read with [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0).

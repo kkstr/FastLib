@@ -282,6 +282,61 @@ const post = (body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 })
 
+export type CatalogueState = {
+  loaded: boolean
+  count: number
+  imported: string | null
+  chapters: { number: number; name: string; styles: { section: string; title: string; count: number }[] }[]
+}
+
+export type CatalogueItem = {
+  table: number
+  row: number
+  index: number
+  designation: string
+  popular: boolean
+  section: string
+  bore: number | null
+  outside: number | null
+  width: number | null
+  dynamic: number | null
+  static: number | null
+  speed: number | null
+  mass: number | null
+  closure: 'open' | 'shields' | 'seals' | 'one-side'
+  groove: boolean
+}
+
+export type CatalogueSort = 'designation' | 'bore' | 'outside' | 'width' | 'dynamic' | 'static' | 'speed' | 'mass'
+
+export type CatalogueQuery = {
+  chapter?: number
+  section?: string
+  text?: string
+  boreMin?: number
+  boreMax?: number
+  outsideMin?: number
+  outsideMax?: number
+  widthMin?: number
+  widthMax?: number
+  closure?: string
+  snapRingGroove?: boolean
+  popularOnly?: boolean
+  sort?: CatalogueSort
+  descending?: boolean
+  take?: number
+}
+
+export type CatalogueMatches = { total: number; items: CatalogueItem[] }
+
+export type CatalogueDetail = {
+  bearing: CatalogueItem
+  title: string
+  page: number
+  figures: { label: string; symbol: string; unit: string; value: string }[]
+  sameLine: CatalogueItem[]
+}
+
 export const api = {
   systems: () => call<CadSystem[]>('/api/cad/systems'),
   status: () => call<CadStatus>('/api/cad/status'),
@@ -320,6 +375,11 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/misc/batch/start', post({ batch, folder, replaceExisting })),
   bearingPage: (supplier: SupplierId) => call<BearingPage>(`/api/bearings/${supplier}`),
   createBearingDataFile: (supplier: SupplierId) => call<BearingDataState>(`/api/bearings/${supplier}/data-file`, post()),
+  skfCatalogue: () => call<CatalogueState>('/api/skf/catalogue'),
+  readCatalogue: (pdf: Blob) =>
+    call<CatalogueState>('/api/skf/catalogue', { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: pdf }),
+  searchCatalogue: (query: CatalogueQuery) => call<CatalogueMatches>('/api/skf/search', post(query)),
+  catalogueBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}`),
   checkBearing: (request: BearingRequest) => call<Checked<BearingEvaluation>>('/api/bearings/check', post(request)),
   buildBearing: (request: BearingRequest) => call<BearingBuildResult>('/api/bearings/build', post(request)),
   bearingBatchPlan: (batch: BearingBatchRequest, folder: string) =>

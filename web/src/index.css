@@ -799,6 +799,65 @@ progress {
   overflow-wrap: anywhere;
 }
 
+/* ---- the catalogue search: a table in the graphics area */
+.results {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 0 0.75rem 0.75rem;
+  color: #fff;
+}
+.results .sheet-empty {
+  display: block;
+  margin: 2rem;
+  text-align: center;
+}
+.results thead th {
+  position: sticky;
+  top: 0;
+  background: var(--chrome);
+  color: var(--ribbon-text);
+  white-space: nowrap;
+}
+.results button {
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+}
+.results th button {
+  padding: 0.25rem 0;
+}
+.results button:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
+.results tbody tr {
+  cursor: pointer;
+}
+.results tbody tr:hover {
+  background: rgb(255 255 255 / 8%);
+}
+.results tbody tr[aria-selected='true'] {
+  background: var(--pressed);
+}
+.results-count button {
+  margin-left: 0.75rem;
+  text-decoration: underline;
+}
+.property-manager .figures th {
+  white-space: normal;
+}
+.property-manager .figures td:last-child {
+  white-space: nowrap;
+}
+.property-manager a {
+  color: #8ecbff;
+}
+.pm-control > input + input {
+  margin-left: 4px;
+}
+
 /* Printing gives just the sheet, filling an A4 landscape page. */
 @media print {
   @page {

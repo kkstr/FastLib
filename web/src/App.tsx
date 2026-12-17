@@ -13,6 +13,7 @@ import { useForCad } from './forCad'
 import { MiscPanel } from './MiscPanel'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
+import { SkfPage } from './SkfPage'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -150,13 +151,15 @@ export default function App() {
                 <ProfilePanel active={tab === 'profiles'} {...panel} />
               </div>
             )}
-            {(['skf', 'nsk'] as const).map(
-              (supplier) =>
-                opened.includes(supplier) && (
-                  <div key={supplier} className="page" hidden={tab !== supplier}>
-                    <BearingPanel supplier={supplier} active={tab === supplier} {...panel} />
-                  </div>
-                ),
+            {opened.includes('skf') && (
+              <div className="page" hidden={tab !== 'skf'}>
+                <SkfPage active={tab === 'skf'} {...panel} />
+              </div>
+            )}
+            {opened.includes('nsk') && (
+              <div className="page" hidden={tab !== 'nsk'}>
+                <BearingPanel supplier="nsk" active={tab === 'nsk'} {...panel} />
+              </div>
             )}
           </RibbonSlot>
           {diagnostics && <TestCylinder connected={connected} busy={busy} setBusy={setBusy} />}

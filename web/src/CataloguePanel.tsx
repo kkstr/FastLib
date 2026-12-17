@@ -1,0 +1,310 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { api, type CatalogueDetail, type CatalogueItem, type CatalogueMatches, type CatalogueQuery, type CatalogueSort, type CatalogueState } from './api'
+import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
+import { Field, Group, Workspace } from './Workspace'
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+const PAGE = 100
+
+// What is typed: figures stay as text so that "12,5" and a half-typed number are possible
+const EMPTY = {
+  style: '',
+  text: '',
+  boreMin: '',
+  boreMax: '',
+  outsideMin: '',
+  outsideMax: '',
+  widthMin: '',
+  widthMax: '',
+  closure: '',
+  snapRingGroove: false,
+  popularOnly: false,
+}
+type Filters = typeof EMPTY
+
+const COLUMNS: { key: CatalogueSort; label: string; title: string }[] = [
+  { key: 'designation', label: 'Designation', title: 'SKF designation' },
+  { key: 'bore', label: 'd', title: 'Bore, mm' },
+  { key: 'outside', label: 'D', title: 'Outside diameter, mm' },
+  { key: 'width', label: 'B', title: 'Width or height, mm' },
+  { key: 'dynamic', label: 'C', title: 'Dynamic load rating, kN' },
+  { key: 'static', label: 'C0', title: 'Static load rating, kN' },
+  { key: 'speed', label: 'r/min', title: 'Limiting speed' },
+  { key: 'mass', label: 'kg', title: 'Mass' },
+]
+
+const number = (text: string) => {
+  const value = Number(text.trim().replace(',', '.'))
+  return text.trim() !== '' && Number.isFinite(value) ? value : undefined
+}
+
+const query = (f: Filters): CatalogueQuery => ({
+  chapter: f.style.startsWith('c') ? Number(f.style.slice(1)) : undefined,
+  section: f.style.startsWith('c') ? undefined : f.style || undefined,
+  text: f.text || undefined,
+  boreMin: number(f.boreMin),
+  boreMax: number(f.boreMax),
+  outsideMin: number(f.outsideMin),
+  outsideMax: number(f.outsideMax),
+  widthMin: number(f.widthMin),
+  widthMax: number(f.widthMax),
+  closure: f.closure || undefined,
+  snapRingGroove: f.snapRingGroove,
+  popularOnly: f.popularOnly,
+})
+
+/** SKF's own page for a bearing. */
+const skfPage = (designation: string) => `https://www.skf.com/group/productinfo/productid-${encodeURIComponent(designation)}`
+
+// The catalogue writes decimals with a comma; the page uses a point, as the list does
+const printed = (value: string) => value.replace(/(\d),(\d)/g, '$1.$2')
+
+const show = (value: number | null) => (value === null ? '—' : value.toLocaleString('en-AU', { maximumFractionDigits: 5 }))
+
+/** Search of the SKF catalogue read from the owner's PDF. */
+export function CataloguePanel({ active, ribbonStart }: { active: boolean; ribbonStart: ReactNode }) {
+  const [catalogue, setCatalogue] = useState<CatalogueState | null>(null)
+  const [reading, setReading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [filters, setFilters] = useState<Filters>(EMPTY)
+  const [order, setOrder] = useState<{ sort: CatalogueSort; descending: boolean }>({ sort: 'bore', descending: false })
+  const [take, setTake] = useState(PAGE)
+  const [matches, setMatches] = useState<CatalogueMatches | null>(null)
+  const [detail, setDetail] = useState<CatalogueDetail | null>(null)
+  const file = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    api.skfCatalogue().then(setCatalogue, (e: unknown) => setError(message(e)))
+  }, [])
+
+  const loaded = catalogue?.loaded === true
+  const imported = catalogue?.imported
+  useEffect(() => {
+    if (!loaded) return
+    let stale = false
+    // Typing waits a moment; an answer that has been overtaken is dropped
+    const timer = setTimeout(() => {
+      api.searchCatalogue({ ...query(filters), ...order, take }).then(
+        (found) => {
+          if (!stale) setMatches(found)
+        },
+        (e: unknown) => {
+          if (!stale) setError(message(e))
+        },
+      )
+    }, 150)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [filters, order, take, loaded, imported])
+
+  const update = (patch: Partial<Filters>) => {
+    setTake(PAGE)
+    setFilters((f) => ({ ...f, ...patch }))
+  }
+
+  const read = async (pdf: File) => {
+    setReading(true)
+    setError(null)
+    try {
+      setCatalogue(await api.readCatalogue(pdf))
+      setDetail(null)
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      setReading(false)
+    }
+  }
+
+  const select = (item: CatalogueItem) => {
+    api.catalogueBearing(item).then(setDetail, (e: unknown) => setError(message(e)))
+  }
+
+  const sortBy = (sort: CatalogueSort) => setOrder((o) => ({ sort, descending: o.sort === sort && !o.descending }))
+
+  const range = (icon: string, label: string, symbol: string, min: keyof Filters, max: keyof Filters) => (
+    <Field icon={icon} label={`${label} ${symbol}, mm`}>
+      {([min, max] as const).map((key, i) => (
+        <input
+          key={key}
+          type="text"
+          inputMode="decimal"
+          aria-label={`${label} ${i === 0 ? 'from' : 'to'}`}
+          placeholder={`${symbol} ${i === 0 ? 'from' : 'to'}`}
+          value={String(filters[key])}
+          onChange={(e) => update({ [key]: e.target.value })}
+        />
+      ))}
+    </Field>
+  )
+
+  const panel = (
+    <>
+      <Group title="SKF catalogue">
+        <p className="hint">
+          {reading
+            ? 'Reading the catalogue… this takes about half a minute.'
+            : loaded
+              ? `${catalogue.count.toLocaleString('en-AU')} bearings, read from your PDF on ${new Date(imported!).toLocaleDateString('en-AU')}.`
+              : 'Choose SKF’s “Rolling bearings” catalogue (PDF). Its figures are kept on this computer only.'}
+        </p>
+        <button type="button" disabled={reading} onClick={() => file.current?.click()}>
+          {reading ? 'Reading…' : loaded ? 'Read another PDF' : 'Read the catalogue PDF…'}
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="application/pdf,.pdf"
+          hidden
+          onChange={(e) => {
+            const chosen = e.target.files?.[0]
+            e.target.value = ''
+            if (chosen) void read(chosen)
+          }}
+        />
+        {error && <p className="status bad" role="alert">{error}</p>}
+      </Group>
+
+      {loaded && (
+        <Group title="Filter">
+          <Field icon="CONFIGURATION_TABLE" label="Style">
+            <select aria-label="Style" value={filters.style} onChange={(e) => update({ style: e.target.value })}>
+              <option value="">All styles</option>
+              {catalogue.chapters.map((c) => (
+                <optgroup key={c.number} label={c.name}>
+                  <option value={`c${c.number}`}>All {c.name.toLowerCase()}</option>
+                  {c.styles.map((s) => <option key={s.section} value={s.section}>{s.section} {s.title} ({s.count})</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </Field>
+          {range('FEAT_CYLINDRICAL_FACE', 'Bore', 'd', 'boreMin', 'boreMax')}
+          {range('DIMENSIONS_HORIZ', 'Outside diameter', 'D', 'outsideMin', 'outsideMax')}
+          {range('FEAT_DEPTHD', 'Width', 'B', 'widthMin', 'widthMax')}
+          <Field icon="NUMERICAL_PARAMETERS" label="Designation">
+            <input type="text" aria-label="Designation" placeholder="Designation contains" value={filters.text} onChange={(e) => update({ text: e.target.value })} />
+          </Field>
+          <Field icon="CW_BEARING_CONNECTION" label="Seals and shields">
+            <select aria-label="Seals and shields" value={filters.closure} onChange={(e) => update({ closure: e.target.value })}>
+              <option value="">Any sealing</option>
+              <option value="open">No seals or shields</option>
+              <option value="shields">Shields both sides (2Z)</option>
+              <option value="seals">Seals both sides</option>
+              <option value="one-side">Seal or shield one side</option>
+            </select>
+          </Field>
+          <label className="check">
+            <input type="checkbox" checked={filters.snapRingGroove} onChange={(e) => update({ snapRingGroove: e.target.checked })} />
+            Snap ring groove
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={filters.popularOnly} onChange={(e) => update({ popularOnly: e.target.checked })} />
+            Popular items only (SKF’s ▶)
+          </label>
+        </Group>
+      )}
+
+      {detail && (
+        <Group title={detail.bearing.designation}>
+          <p className="hint">
+            {detail.bearing.section} {detail.title} · PDF page {detail.page}
+          </p>
+          <p>
+            <a href={skfPage(detail.bearing.designation)} target="_blank" rel="noreferrer">Open on skf.com</a>
+          </p>
+          <table className="figures">
+            <tbody>
+              {detail.figures.map((f, i) => (
+                <tr key={`${i} ${f.symbol}`}>
+                  <th scope="row">{f.label}</th>
+                  <td>{f.symbol}</td>
+                  <td>{printed(f.value)} {f.unit}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {detail.sameLine.length > 0 && (
+            <>
+              <p className="hint">Same size, on the same line:</p>
+              {detail.sameLine.map((b) => (
+                <button key={b.index} type="button" onClick={() => select(b)}>{b.designation}</button>
+              ))}
+            </>
+          )}
+        </Group>
+      )}
+    </>
+  )
+
+  return (
+    <Workspace panel={panel}>
+      <Ribbon active={active}>
+        {ribbonStart}
+        <RibbonGroup label="Catalogue">
+          <RibbonButton icon="STANDARD_OPEN" label="Read PDF" title="Read your SKF catalogue PDF" disabled={reading} onClick={() => file.current?.click()} />
+          <RibbonButton
+            icon="STANDARD_UNDO"
+            label="Clear"
+            title="Clear the filters"
+            onClick={() => {
+              setTake(PAGE)
+              setFilters(EMPTY)
+            }}
+          />
+        </RibbonGroup>
+      </Ribbon>
+
+      <div className="results">
+        {!loaded ? (
+          <p className="sheet-empty">{catalogue === null ? 'Loading…' : 'No catalogue read yet.'}</p>
+        ) : (
+          <>
+            <table>
+              <thead>
+                <tr>
+                  {COLUMNS.map((c) => (
+                    <th key={c.key} title={c.title} aria-sort={order.sort === c.key ? (order.descending ? 'descending' : 'ascending') : undefined}>
+                      <button type="button" onClick={() => sortBy(c.key)}>
+                        {c.label}{order.sort === c.key ? (order.descending ? ' ▼' : ' ▲') : ''}
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {matches?.items.map((b) => {
+                  const chosen = detail?.bearing.table === b.table && detail.bearing.row === b.row && detail.bearing.index === b.index
+                  return (
+                    <tr key={`${b.table} ${b.row} ${b.index}`} aria-selected={chosen} onClick={() => select(b)}>
+                      <td>
+                        <button type="button">{b.designation}</button>
+                      </td>
+                      <td>{show(b.bore)}</td>
+                      <td>{show(b.outside)}</td>
+                      <td>{show(b.width)}</td>
+                      <td>{show(b.dynamic)}</td>
+                      <td>{show(b.static)}</td>
+                      <td>{show(b.speed)}</td>
+                      <td>{show(b.mass)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            {matches && (
+              <p className="results-count">
+                {matches.total === 0 ? 'No bearing matches.' : `${matches.items.length.toLocaleString('en-AU')} of ${matches.total.toLocaleString('en-AU')} shown.`}
+                {matches.items.length < matches.total && take < 500 && (
+                  <button type="button" onClick={() => setTake((n) => n + PAGE)}>Show more</button>
+                )}
+                {matches.items.length < matches.total && take >= 500 && ' Narrow the filter to see the rest.'}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </Workspace>
+  )
+}

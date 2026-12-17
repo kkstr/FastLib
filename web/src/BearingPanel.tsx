@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   api,
   type BearingBuildResult,
@@ -38,6 +38,8 @@ export function BearingPanel(props: {
   busy: Busy
   setBusy: (b: Busy) => void
   batch: Batch
+  /** Buttons to put before this page's own on the ribbon. */
+  ribbonStart?: ReactNode
 }) {
   const { supplier } = props
   const [page, setPage] = useState<BearingPage | null>(null)
@@ -232,6 +234,7 @@ export function BearingPanel(props: {
   return (
     <Workspace panel={panel} panelRef={panelRef}>
       <Ribbon active={props.active}>
+        {props.ribbonStart}
         <RibbonGroup label="Bearing">
           {page.types.map((t) => (
             <RibbonButton key={t.id} icon={`part:${t.id}`} label={t.shortName} title={t.label} pressed={t.id === request.typeId} onClick={() => choose(t.id)} />
