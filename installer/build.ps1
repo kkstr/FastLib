@@ -1,6 +1,6 @@
 # Builds publish\FastLib-Setup-<version>.msi: the app with the .NET runtimes inside, so the PC it is
 # installed on needs nothing else (SOLIDWORKS or Inventor aside, to build parts).
-# A build made where data\ holds SKF's figures or the CAD systems' artwork (save-art.ps1) carries them: keep
+# A build made where data\ holds SKF's or NSK's figures or the CAD systems' artwork (save-art.ps1) carries them: keep
 # such a setup in-house.
 # -Public leaves them out and builds into publish\public\ instead. No setup carries debug data, which would hold
 # this computer's folder paths.
@@ -25,12 +25,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Publishing the app failed.' }
 # for one of the logos
 $bytes = [Text.Encoding]::GetEncoding(28591)
 $dll = $bytes.GetString([IO.File]::ReadAllBytes((Join-Path $app 'FastLib.dll')))
-$holdsCatalogue = $false
-$catalogue = Join-Path $root 'data\skf-catalogue.csv'
-if (Test-Path $catalogue) {
-    $lines = $bytes.GetString([IO.File]::ReadAllBytes($catalogue)) -split "`r?`n"
-    $holdsCatalogue = $dll.Contains($lines[[int]($lines.Count / 2)])
+$catalogues = foreach ($supplier in 'SKF', 'NSK') {
+    $file = Join-Path $root "data\$($supplier.ToLower())-catalogue.csv"
+    if (Test-Path $file) {
+        $lines = $bytes.GetString([IO.File]::ReadAllBytes($file)) -split "`r?`n"
+        if ($dll.Contains($lines[[int]($lines.Count / 2)])) { $supplier }
+    }
 }
+$holdsCatalogue = [bool]$catalogues
 $holdsArt = $false
 $logo = Join-Path $root 'data\art\logos\solidworks.png'
 if (Test-Path $logo) { $holdsArt = $dll.Contains($bytes.GetString([IO.File]::ReadAllBytes($logo))) }
@@ -65,6 +67,6 @@ dotnet build (Join-Path $PSScriptRoot 'FastLib.wixproj') -c Release -p:ProductVe
 if ($LASTEXITCODE -ne 0) { throw 'Building the installer failed.' }
 
 "Installer: " + (Join-Path $out "FastLib-Setup-$version.msi")
-"SKF catalogue inside: " + $(if ($holdsCatalogue) { 'yes' } else { 'no' })
+"Bearing catalogues inside: " + $(if ($holdsCatalogue) { $catalogues -join ', ' } else { 'none' })
 "CAD artwork inside: " + $(if ($holdsArt) { 'yes' } else { 'no' })
 if ($holdsCatalogue -or $holdsArt) { 'Keep this setup in-house.' }

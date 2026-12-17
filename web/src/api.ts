@@ -324,6 +324,9 @@ export type CatalogueState = {
   loaded: boolean
   count: number
   imported: string | null
+  /** Whether it says which bearings have a snap ring groove, and marks popular items. */
+  grooves: boolean
+  popular: boolean
   chapters: { number: number; name: string; styles: { section: string; title: string; count: number }[] }[]
 }
 
@@ -440,17 +443,14 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/misc/batch/start', post({ batch, folder, replaceExisting })),
   bearingPage: (supplier: SupplierId) => call<BearingPage>(`/api/bearings/${supplier}`),
 
-  skfCatalogue: () => call<CatalogueState>('/api/skf/catalogue'),
-  searchCatalogue: (query: CatalogueQuery) => call<CatalogueMatches>('/api/skf/search', post(query)),
-  catalogueBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}`),
-  nskCatalogue: () => call<CatalogueState>('/api/nsk/catalogue'),
-  searchNsk: (query: CatalogueQuery) => call<CatalogueMatches>('/api/nsk/search', post(query)),
-  nskBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/nsk/bearings/${b.table}/${b.row}/${b.index}`),
+  catalogueState: (s: SupplierId) => call<CatalogueState>(`/api/${s}/catalogue`),
+  searchCatalogue: (s: SupplierId, query: CatalogueQuery) => call<CatalogueMatches>(`/api/${s}/search`, post(query)),
+  catalogueBearing: (s: SupplierId, b: CatalogueItem) => call<CatalogueDetail>(`/api/${s}/bearings/${b.table}/${b.row}/${b.index}`),
   scanAssembly: () => call<IdentifiedBearings>('/api/skf/scan', post()),
-  catalogueModel: (b: CatalogueItem, o: CatalogueOptions) =>
-    call<CatalogueModel>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/model${withOptions(o)}`),
-  buildCatalogueBearing: (b: CatalogueItem, o: CatalogueOptions) =>
-    call<BearingBuildResult>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/build${withOptions(o)}`, post()),
+  catalogueModel: (s: SupplierId, b: CatalogueItem, o: CatalogueOptions) =>
+    call<CatalogueModel>(`/api/${s}/bearings/${b.table}/${b.row}/${b.index}/model${withOptions(o)}`),
+  buildCatalogueBearing: (s: SupplierId, b: CatalogueItem, o: CatalogueOptions) =>
+    call<BearingBuildResult>(`/api/${s}/bearings/${b.table}/${b.row}/${b.index}/build${withOptions(o)}`, post()),
   checkBearing: (request: BearingRequest) => call<Checked<BearingEvaluation>>('/api/bearings/check', post(request)),
   buildBearing: (request: BearingRequest) => call<BearingBuildResult>('/api/bearings/build', post(request)),
   bearingBatchPlan: (batch: BearingBatchRequest, folder: string) =>
@@ -465,6 +465,6 @@ export type ManageInfo = {
   runtime: string
   windows: string
   settingsFolder: string
-  catalogue: { count: number; imported: string | null }
+  catalogue: { count: number; imported: string | null; nsk: number }
   installs: { name: string; icons: boolean; colours: boolean }[]
 }

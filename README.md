@@ -23,7 +23,7 @@ It replaces three working SOLIDWORKS VBA macros:
   dimensions, save as `.SLDLFP` into standard / type folders, structural member test and batch.
 - **Bearings (framework):** SKF and NSK pages for the four bearing types as simplified envelopes, with mate
   references and batch, in their ISO sizes only, with an option for representative balls, rollers, cages and
-  seals. Catalogue figures come with the SKF catalogue list (below).
+  seals. Catalogue figures come with the SKF and NSK catalogue lists (below).
 - **Gears:** spur, helical, internal (ring), rack, worm and worm wheel, from module and tooth count, with a
   drawing and gear data table. Tooth flanks are representative, not exact involutes: good for packaging and
   appearance, not for cutting teeth from the model. Teeth are cut in SOLIDWORKS; Inventor builds the rack only.
@@ -51,7 +51,7 @@ makes `publish\FastLib-Setup-<version>.msi`, with the runtimes inside. It instal
 (no administrator), adds Start menu and desktop shortcuts, and is removed from Windows' list of installed apps.
 SOLIDWORKS or Inventor is still needed to build parts.
 
-Add `-Public` for a setup that will be handed out: it leaves out the SKF catalogue figures (below) and the debug
+Add `-Public` for a setup that will be handed out: it leaves out the bearing catalogue figures (below) and the debug
 data, and builds into `publish\public\`.
 
 A PC without SOLIDWORKS, Inventor or NX has none of their logos, icons or colours. To build them into your own
@@ -61,14 +61,13 @@ then build. A public setup leaves them out: they are their makers' artwork.
 To release on GitHub, raise `Version` in `Directory.Build.props`, merge it, then on `main` run
 `powershell -ExecutionPolicy Bypass -File installer\release.ps1` (add `-Draft` to look it over before it is public).
 It builds the public setup and attaches it to a new release; GitHub adds the source. `-Everything` releases the
-setup with the SKF figures and CAD artwork instead.
+setup with the catalogue figures and CAD artwork instead.
 
-## Searching the SKF catalogue
+## Searching the SKF and NSK catalogues
 
-The **Bearings** tab has a tab on its ribbon for each supplier. SKF's **Catalogue** lists the bearings of SKF's
-*Rolling bearings* catalogue, where the program was built with that data
-(below). You can filter them by style, size, designation and sealing, see their table figures, and open their
-pages on skf.com.
+The **Bearings** tab has a tab on its ribbon for each supplier, and each supplier's **Catalogue** lists the bearings
+of its rolling bearings catalogue, where the program was built with that data (below). You can filter them by style,
+size, designation and sealing and see their table figures; SKF's also open their pages on skf.com.
 
 Pick a bearing and press **Drawing** or **Build Part**. Ball and roller bearings with two rings of equal width
 (deep groove, angular contact, self-aligning, cylindrical, spherical, toroidal and more) are built with their
@@ -88,11 +87,12 @@ The catalogue prints neither, so both are estimates that fit its outside figures
 The drawing carries **tables** from the bearing's catalogue line down its right side: load ratings, fatigue
 limit, speeds, mass, corner and mounting dimensions, calculation factors and the PDF page, and which dimensions are
 not SKF's.
-The Simplified and NSK drawings have the same tables. An SKF one uses the catalogue bearing of exactly the same name
-where there is one; otherwise, and for NSK, they give the standard sizes and say there are no ratings.
+The Simplified drawings have the same tables. They use the supplier's catalogue bearing of exactly the same name
+where there is one; otherwise they give the standard sizes and say there are no ratings.
 
-NSK's **Catalogue** works the same way over the standard sizes under NSK's designations, without load ratings,
-speeds or masses, which the program doesn't hold.
+NSK's catalogue covers its ball, cylindrical, tapered, spherical and thrust bearings, flanged miniatures among them.
+NSK's tables give no shoulder diameters for most, so the rings' insides are estimated. A copy built without NSK's
+data lists the standard ISO sizes under NSK's designations, without load ratings, speeds or masses.
 
 **Finding the bearings in an assembly:** with the assembly open in SOLIDWORKS, press **Scan** on SKF's list.
 It reads each component without changing anything and lists the bearings, how many there are and a link to
@@ -100,10 +100,12 @@ each on skf.com. A part built by this program is known by its properties; anothe
 name, checked against its measured size. Failing that, anything round with a bearing's exact bore, outside
 diameter and width is listed as possible, for you to check.
 
-The catalogue data is built in from `data/skf-catalogue.csv`, where that file exists when you build. Git ignores
-it: neither the catalogue nor its figures are part of this repository's source. The setup on the Releases page from
-v0.2.0 carries them, with the CAD systems' logos and icons; those belong to their owners and are not covered by the
-MIT licence. (A catalogue read by an earlier version, in `%APPDATA%\FastLib\bearings`, is used instead.)
+The catalogue data is built in from `data/skf-catalogue.csv` and `data/nsk-catalogue.csv`, where those files exist
+when you build. Git ignores them: neither the catalogues nor their figures are part of this repository's source.
+`installer\read-nsk.ps1 -Pdf <your copy>` makes NSK's file from your own copy of its catalogue. The v0.2.0 setup on
+the Releases page carries SKF's figures, with the CAD systems' logos and icons; those belong to their owners and are
+not covered by the MIT licence. (A catalogue read by an earlier version, in `%APPDATA%\FastLib\bearings`, is used
+instead.)
 
 Each supplier's **Simplified** page builds standard sizes from ISO dimensions. Two build options, both
 ticked to start with, add **internal geometry** (balls or rollers and cage, SOLIDWORKS only) and **shaped seals

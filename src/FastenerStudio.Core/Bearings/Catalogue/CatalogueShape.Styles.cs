@@ -216,8 +216,16 @@ public static partial class CatalogueShape
         CatalogueDetail detail, double ri, double ro, double h,
         List<RecipeOperation> operations, List<string> notes)
     {
+        // NSK's table gives no height for the shaft washer itself (its B1 and B2 are other things)
+        var printed = Figure(detail, "B");
+        if (printed is null)
+        {
+            notes.Add("How high the shaft washer is is not in the catalogue: it is drawn in proportion.");
+        }
+
+        var shaftHeight = printed ?? (1.26 * h);
         if (Figure(detail, "d1") / 2 is not { } shaft || Figure(detail, "D1") / 2 is not { } housing
-            || Figure(detail, "B") is not { } shaftHeight || Figure(detail, "C") is not { } housingHeight
+            || Figure(detail, "C") is not { } housingHeight
             || !(shaft > ri && shaft < ro && housing > ri && housing < ro
                 && shaftHeight > 0 && shaftHeight < 2 * h && housingHeight > 0 && housingHeight < 2 * h))
         {

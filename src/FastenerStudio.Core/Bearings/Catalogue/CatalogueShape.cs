@@ -70,7 +70,12 @@ public static partial class CatalogueShape
         mates = own ?? mates;
         if (!shaped && TwoRings.Contains(CatalogueReader.Chapter(bearing.Section)) && !NotTwoRings.Contains(bearing.Section))
         {
-            Rings(detail, ri, ro, h, corner, operations, notes);
+            if (Rings(detail, ri, ro, h, corner, operations, notes) is { } flange)
+            {
+                // The housing seats against the flange's inner face
+                mates = new(-h, ri, -h + flange, ro);
+            }
+
             notes.Add("Balls or rollers and the cage are not modelled.");
             shaped = true;
         }
@@ -118,9 +123,9 @@ public static partial class CatalogueShape
         operations.Add(new MateReference("Shaft", mates.ShaftZ, mates.ShaftR, MateAlignment.AntiAligned) { CylinderFirst = true });
         operations.Add(new MateReference("Housing", mates.HousingZ, mates.HousingR, MateAlignment.AntiAligned) { CylinderFirst = true });
 
-        var stem = FileStem(bearing.Designation);
+        var stem = FileStem(bearing.Designation, detail.Supplier);
         var recipe = new PartRecipe(
-            "SKF " + bearing.Designation,
+            detail.Supplier + " " + bearing.Designation,
             operations,
             Properties(detail, stem, shaped),
             new ExpectedGeometry(volume, bounds, bodies.Count + elements.Sum(p => p.Count)),
@@ -132,14 +137,15 @@ public static partial class CatalogueShape
         return new CatalogueModel(recipe, !shaped, notes);
     }
 
-    public static string FileStem(string designation)
+    public static string FileStem(string designation, string supplier = "SKF")
     {
         ArgumentNullException.ThrowIfNull(designation);
         char[] unsafeChars = ['/', '\\', ':', '*', '?', '"', '<', '>', '|', ','];
-        return "SKF_" + string.Concat(designation.Trim().Select(c => c == ' ' ? '_' : unsafeChars.Contains(c) ? '-' : c));
+        return supplier + "_" + string.Concat(designation.Trim().Select(c => c == ' ' ? '_' : unsafeChars.Contains(c) ? '-' : c));
     }
 
-    private static void Rings(
+    /// <summary>The width of the outer ring's flange, where it has one.</summary>
+    private static double? Rings(
         CatalogueDetail detail, double ri, double ro, double h, double corner,
         List<RecipeOperation> operations, List<string> notes)
     {
@@ -158,8 +164,16 @@ public static partial class CatalogueShape
             notes.Add("The table doesn't give this groove's size, so it is left out.");
         }
 
+        // A flanged bearing's flange is on the outer ring, at the -Y face
+        var flange = Figure(detail, "Df") is { } df && Figure(detail, "Cf") is { } cf && df / 2 > ro && cf > 0 && cf < h
+            ? new Flange(df / 2, cf) : null;
+        if (flange is null && Figure(detail, "Df") is not null)
+        {
+            notes.Add("The table doesn't give this flange's size, so it is left out.");
+        }
+
         operations.Add(Section("Inner Ring", -h, h, ri, inner, new(innerCorner, innerCorner, 0, 0), null, RingSteel));
-        operations.Add(Section("Outer Ring", -h, h, outer, ro, new(0, 0, outerCorner, outerCorner), groove, RingSteel));
+        operations.Add(Section("Outer Ring", -h, h, outer, ro, new(0, 0, flange is null ? outerCorner : 0, outerCorner), groove, RingSteel, flange));
 
         if (closure != "open")
         {
@@ -201,7 +215,11 @@ public static partial class CatalogueShape
                 notes.Add("The table doesn't give this snap ring's size, so it is left out.");
             }
         }
+
+        return flange?.Width;
     }
+
+    private sealed record Flange(double R, double Width);
 
     private sealed record Mates(double ShaftZ, double ShaftR, double HousingZ, double HousingR);
 
@@ -340,7 +358,9 @@ public static partial class CatalogueShape
         List<RecipeOperation> operations, List<string> notes)
     {
         var e = TableReader.Number(detail.Figures.FirstOrDefault(f => f.Symbol == "e")?.Value);
-        if (Figure(detail, "d1") / 2 is not { } rib || Figure(detail, "B") is not { } coneWidth
+        // Where the table gives no rib diameter it is put half way across, then kept clear of the cup
+        var rib = Figure(detail, "d1") / 2 ?? (ri + (0.5 * (ro - ri)));
+        if (Figure(detail, "B") is not { } coneWidth
             || Figure(detail, "C") is not { } cupWidth || e is not (> 0 and < 2)
             // A cone can be a little wider than the whole bearing: its front face then stands out past the cup
             || !(rib > ri && rib < ro && coneWidth > 0 && coneWidth <= 2.3 * h && cupWidth > 0 && cupWidth <= 2 * h))
@@ -415,7 +435,8 @@ public static partial class CatalogueShape
     /// <summary>A ring's section from radius ri to ro and from low to high along the axis, with rounded corners
     /// and a groove in the outside if given.</summary>
     private static RevolveProfile Section(
-        string name, double low, double high, double ri, double ro, Corners corners, Groove? groove, SeparateBody? body)
+        string name, double low, double high, double ri, double ro, Corners corners, Groove? groove, SeparateBody? body,
+        Flange? flange = null)
     {
         var points = new List<ProfilePoint>();
         var arcs = new List<ProfileArc>();
@@ -473,7 +494,11 @@ public static partial class CatalogueShape
             points.Add(new(g.Low, ro));
         }
 
-        if (c > 0)
+        if (flange is not null)
+        {
+            points.AddRange([new(low + flange.Width, ro), new(low + flange.Width, flange.R), new(low, flange.R)]);
+        }
+        else if (c > 0)
         {
             Round(new(low + c, ro), new(low, ro - c), low + c, ro - c, c, -1, 1);
         }
@@ -503,9 +528,9 @@ public static partial class CatalogueShape
         static string F(double? v) => v?.ToString("0.###", CultureInfo.InvariantCulture) ?? "";
         var properties = new Dictionary<string, string>
         {
-            ["Description"] = $"SKF {bearing.Designation} {F(bearing.Bore)}x{F(bearing.Outside)}x{F(bearing.Width)}",
+            ["Description"] = $"{detail.Supplier} {bearing.Designation} {F(bearing.Bore)}x{F(bearing.Outside)}x{F(bearing.Width)}",
             ["Designation"] = bearing.Designation,
-            ["Supplier"] = "SKF",
+            ["Supplier"] = detail.Supplier,
             ["Type"] = detail.Title,
             ["Bore"] = F(bearing.Bore),
             ["OutsideDiameter"] = F(bearing.Outside),

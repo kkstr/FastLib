@@ -12,9 +12,9 @@ $tag = "v$version"
 if (-not $Notes) {
     $Notes = 'Windows setup with .NET included. Needs SOLIDWORKS or Autodesk Inventor to build parts (developed on SOLIDWORKS 2026 and Inventor 2027). The setup is unsigned, so Windows may warn. '
     $Notes += if ($Everything) {
-        'Includes the SKF bearing catalogue figures, and logos, icons and colours of SOLIDWORKS, Inventor and NX. These belong to SKF, Dassault Systemes, Autodesk and Siemens and are not covered by the MIT licence of this repository; this project is not affiliated with or endorsed by them.'
+        'Includes the SKF and NSK bearing catalogue figures, and logos, icons and colours of SOLIDWORKS, Inventor and NX. These belong to SKF, NSK, Dassault Systemes, Autodesk and Siemens and are not covered by the MIT licence of this repository; this project is not affiliated with or endorsed by them.'
     }
-    else { 'The SKF bearing catalogue is not included; Simplified bearings work.' }
+    else { 'The SKF and NSK bearing catalogues are not included; Simplified bearings work.' }
 }
 
 Push-Location $root
@@ -33,7 +33,7 @@ try {
     }
 
     if ($Everything) {
-        foreach ($needed in 'data\skf-catalogue.csv', 'data\art\logos\solidworks.png') {
+        foreach ($needed in 'data\skf-catalogue.csv', 'data\nsk-catalogue.csv', 'data\art\logos\solidworks.png') {
             if (-not (Test-Path $needed)) { throw "$needed is missing: this computer can't build a setup with everything." }
         }
     }

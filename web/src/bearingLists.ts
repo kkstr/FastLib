@@ -1,7 +1,8 @@
 import { api, type BearingBuildResult, type CatalogueDetail, type CatalogueItem, type CatalogueMatches, type CatalogueModel, type CatalogueOptions, type CatalogueQuery, type CatalogueState, type SupplierId } from './api'
 import { skfPage } from './skf'
 
-/** A supplier's bearings as a list to search: what the list page needs, however the program holds them. */
+/** A supplier's bearings as a list to search: what the list page needs. The program holds its catalogue, or
+ * for NSK in a copy built without one, the standard ISO sizes. */
 export type BearingList = {
   supplier: SupplierId
   name: string
@@ -12,14 +13,10 @@ export type BearingList = {
   build: (chosen: CatalogueDetail, options: CatalogueOptions) => Promise<BearingBuildResult>
   /** The sealing choices of the filter, after "Any". */
   sealing: { value: string; label: string }[]
-  /** SKF's table lines also say which have a snap ring groove and which are popular. */
-  moreFilters: boolean
   /** Its own page for a bearing, where there is one. */
   page?: (designation: string) => string
   /** The bearings in an open assembly can be looked for. */
   canScan: boolean
-  /** What the build options are estimates within. */
-  outside: string
 }
 
 const sealing = (shields: string) => [
@@ -28,36 +25,32 @@ const sealing = (shields: string) => [
   { value: 'seals', label: 'Seals both sides' },
 ]
 
-export const SKF_LIST: BearingList = {
-  supplier: 'skf',
-  name: 'SKF',
-  state: api.skfCatalogue,
-  search: api.searchCatalogue,
-  bearing: api.catalogueBearing,
-  model: (chosen, options) => api.catalogueModel(chosen.bearing, options),
-  build: (chosen, options) => api.buildCatalogueBearing(chosen.bearing, options),
-  sealing: [...sealing('2Z'), { value: 'one-side', label: 'Seal or shield one side' }],
-  moreFilters: true,
-  page: skfPage,
-  canScan: true,
-  outside: 'the catalogue’s outside figures',
-}
-
-export const NSK_LIST: BearingList = {
-  supplier: 'nsk',
-  name: 'NSK',
-  state: api.nskCatalogue,
-  search: api.searchNsk,
-  bearing: api.nskBearing,
-  // A standard bearing is drawn and built by the ordinary bearing requests
-  model: async (chosen, options) => {
-    const { evaluation, sheet } = await api.checkBearing({ ...chosen.request!, ...options })
+const list = (supplier: SupplierId) => ({
+  supplier,
+  name: supplier.toUpperCase(),
+  state: () => api.catalogueState(supplier),
+  search: (query: CatalogueQuery) => api.searchCatalogue(supplier, query),
+  bearing: (item: CatalogueItem) => api.catalogueBearing(supplier, item),
+  // A standard size (one with a request) is drawn and built by the ordinary bearing requests
+  model: async (chosen: CatalogueDetail, options: CatalogueOptions): Promise<CatalogueModel> => {
+    if (!chosen.request) return api.catalogueModel(supplier, chosen.bearing, options)
+    const { evaluation, sheet } = await api.checkBearing({ ...chosen.request, ...options })
     if (!sheet) throw new Error(evaluation.problems.join(' '))
     return { fileName: evaluation.fileName, envelope: false, notes: chosen.notes ?? [], sheet }
   },
-  build: (chosen, options) => api.buildBearing({ ...chosen.request!, ...options }),
+  build: (chosen: CatalogueDetail, options: CatalogueOptions) =>
+    chosen.request ? api.buildBearing({ ...chosen.request, ...options }) : api.buildCatalogueBearing(supplier, chosen.bearing, options),
+})
+
+export const SKF_LIST: BearingList = {
+  ...list('skf'),
+  sealing: [...sealing('2Z'), { value: 'one-side', label: 'Seal or shield one side' }],
+  page: skfPage,
+  canScan: true,
+}
+
+export const NSK_LIST: BearingList = {
+  ...list('nsk'),
   sealing: sealing('ZZ'),
-  moreFilters: false,
   canScan: false,
-  outside: 'the standard outside sizes',
 }

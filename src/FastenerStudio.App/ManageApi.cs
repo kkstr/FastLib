@@ -19,7 +19,7 @@ internal static class ManageApi
         api.MapGet("/manage", (UserSettingsStore settings, CatalogueStore catalogue, SolidWorksIcons solidWorks,
             InventorIcons inventor, NxIcons nx, CadThemes themes) =>
         {
-            var state = catalogue.State();
+            var (skf, nsk) = (catalogue.State("skf"), catalogue.State("nsk"));
             object Read(string look, string name, bool icons) => new { name, icons, colours = themes.Css(look) is not null };
             return new
             {
@@ -27,7 +27,7 @@ internal static class ManageApi
                 runtime = RuntimeInformation.FrameworkDescription,
                 windows = RuntimeInformation.OSDescription,
                 settingsFolder = settings.Folder,
-                catalogue = new { state.Count, state.Imported },
+                catalogue = new { skf.Count, skf.Imported, nsk = nsk.Count },
                 installs = new[]
                 {
                     Read("solidworks", "SOLIDWORKS", solidWorks.Png("STANDARD_SAVE") is not null),

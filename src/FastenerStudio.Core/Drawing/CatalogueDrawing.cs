@@ -10,7 +10,6 @@ namespace FastenerStudio.Core.Drawing;
 public static partial class CatalogueDrawingSheet
 {
     private static readonly (string Symbol, string Words)[] Ratings = [("C", "DYNAMIC"), ("C0", "STATIC")];
-    private static readonly string[] SpeedKinds = ["Reference", "Limiting"];
 
     public static DrawingSheet Build(CatalogueDetail detail, CatalogueModel model)
     {
@@ -21,7 +20,7 @@ public static partial class CatalogueDrawingSheet
             model.Recipe.Properties["Description"] + (model.Envelope ? " (SIMPLIFIED)" : ""),
             model.Recipe.FileStem!, model.Recipe.Material!, TitleData.NotApplicable, TitleData.NotApplicable,
             TitleData.Weight(bearing.Mass, model.Recipe.Expected!.VolumeMm3 ?? 0, model.Recipe.Material!));
-        return Views(detail, model, title, Tables(detail, "SKF", Representative(model)));
+        return Views(detail, model, title, Tables(detail, detail.Supplier, Representative(model)));
     }
 
     /// <summary>The two views of a modelled bearing under the title given, beside any tables.</summary>
@@ -213,7 +212,6 @@ public static partial class CatalogueDrawingSheet
             .DistinctBy(f => (f.Symbol, f.Unit, f.Label))
             .ToList();
         CatalogueFigure? Of(string symbol, params string[] units) => given.FirstOrDefault(f => f.Symbol == symbol && units.Contains(f.Unit));
-        CatalogueFigure? Speed(string kind) => given.FirstOrDefault(f => f.Unit == "r/min" && f.Label.Contains(kind, StringComparison.OrdinalIgnoreCase));
         static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
         var tables = new List<SheetTable>();
@@ -248,6 +246,14 @@ public static partial class CatalogueDrawingSheet
 
         var width = CatalogueReader.Chapter(bearing.Section) switch { 5 or 11 or 13 => "Height H", 8 => "Overall width T", _ => "Width B" };
         List<(string, string)> sizes = [("Bore d", F(bearing.Bore!.Value)), ("Outside diameter D", F(bearing.Outside!.Value)), (width, F(bearing.Width!.Value))];
+        foreach (var (symbol, words) in new[] { ("Df", "Flange diameter Df"), ("Cf", "Flange width Cf") })
+        {
+            if (Of(symbol, "mm") is { } flange)
+            {
+                sizes.Add((words, flange.Value));
+            }
+        }
+
         sizes.AddRange(given.Where(f => f.Symbol.StartsWith('r') && f.Symbol.EndsWith("min", StringComparison.Ordinal))
             .Select(f => ($"Corner {f.Symbol}", f.Value)));
         Add("DIMENSIONS", "mm", sizes);
@@ -267,9 +273,9 @@ public static partial class CatalogueDrawingSheet
         Rating("Dynamic load C, kN", Of("C", "kN"));
         Rating("Static load C0, kN", Of("C0", "kN"));
         Rating("Fatigue load limit Pu, kN", Of("Pu", "kN"));
-        foreach (var kind in SpeedKinds)
+        foreach (var speed in given.Where(f => f.Unit == "r/min"))
         {
-            Rating($"{kind} speed, r/min", Speed(kind));
+            Rating($"{speed.Label}, r/min", speed);
         }
 
         Rating("Catalogue mass, {unit}", given.FirstOrDefault(f => f.Unit is "kg" or "g"));
@@ -295,6 +301,6 @@ public static partial class CatalogueDrawingSheet
     private static partial Regex Decimal();
 
     // Shoulder, fillet and clearance sizes around the bearing: da min, Da max, db1 max, ra max, Ca min, Ea...
-    [GeneratedRegex(@"^([dDCB][abH]\d?( (min|max))?|r[abc] max|E[ab]( (min|max))?|Ha min)$")]
+    [GeneratedRegex(@"^([dDCBS][abH]\d?( (min|max))?|r[abc] max|E[ab]( (min|max))?|Ha min)$")]
     private static partial Regex Abutment();
 }

@@ -40,6 +40,8 @@
   <ItemGroup>
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv" LogicalName="skf-catalogue.csv"
                       Condition="'$(PublicBuild)' != 'true' And Exists('$(MSBuildThisFileDirectory)..\..\data\skf-catalogue.csv')" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\data\nsk-catalogue.csv" LogicalName="nsk-catalogue.csv"
+                      Condition="'$(PublicBuild)' != 'true' And Exists('$(MSBuildThisFileDirectory)..\..\data\nsk-catalogue.csv')" />
   </ItemGroup>
 
   <ItemGroup>
