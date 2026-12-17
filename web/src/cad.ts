@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { CadSystem } from './api'
+import type { CadMaterial, CadSystem } from './api'
 
 /** What the page starts with, until the program says which CAD systems it has. */
 export const SOLIDWORKS: CadSystem = { id: 'solidworks', name: 'SOLIDWORKS', partExtension: '.SLDPRT', profiles: true, modelledThreads: true, assemblyScan: true, bearingInternals: true }
@@ -13,9 +13,10 @@ export const LOOKS: { id: Look; name: string }[] = [
   { id: 'nx', name: 'NX' },
 ]
 
-/** The two choices at the top right: the CAD system that builds the parts, and the look of the page. */
-export type Cad = CadSystem & { look: Look }
+/** The two choices at the top right: the CAD system that builds the parts, and the look of the page. With them,
+ * the materials that system offers. */
+export type Cad = CadSystem & { look: Look; materials: CadMaterial[] }
 
-export const CadContext = createContext<Cad>({ ...SOLIDWORKS, look: 'solidworks' })
+export const CadContext = createContext<Cad>({ ...SOLIDWORKS, look: 'solidworks', materials: [] })
 
 export const useCad = () => useContext(CadContext)

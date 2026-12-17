@@ -34,6 +34,10 @@ public interface ICadAdapter
     /// <exception cref="CadException">No assembly is in front, or this CAD system can't be read.</exception>
     AssemblyScan ScanAssembly() => throw new CadException("scan assembly", $"Scanning an assembly isn't available for {Name} yet.");
 
+    /// <summary>A few useful materials from this CAD system's own library, for the page to offer (any other name
+    /// can be typed).</summary>
+    IReadOnlyList<CadMaterial> Materials() => [];
+
     /// <summary>The CAD system's logo as a PNG, shown on the drawing to say which system it is for; null when
     /// there is none. Read from the local install. Safe to call from any thread.</summary>
     byte[]? Logo() => null;
@@ -71,6 +75,10 @@ public interface ICadAdapter
     /// <summary>Triangle mesh of a document this adapter built, in mm (the "exact preview").</summary>
     PreviewMesh GetMesh(string documentTitle);
 }
+
+/// <param name="Name">What the core and the recipe call it: the SOLIDWORKS library's name.</param>
+/// <param name="Label">What this CAD system calls it.</param>
+public sealed record CadMaterial(string Name, string Label);
 
 public enum CadSaveStatus
 {

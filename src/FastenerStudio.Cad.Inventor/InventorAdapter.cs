@@ -71,6 +71,37 @@ public sealed class InventorAdapter : ICadAdapter
     public CadConnectionInfo Connect() => Session("connect", () =>
         Connected(Attach(startIfNotRunning: true) ?? throw new CadException("connect", "Inventor did not start.")));
 
+    /// <summary>The useful materials under Inventor's names; while it is running, only those its libraries hold.</summary>
+    public IReadOnlyList<CadMaterial> Materials()
+    {
+        var all = InventorMaterials.Useful.Select(n => new CadMaterial(n, InventorMaterials.For(n).Name)).ToList();
+        try
+        {
+            return Session("materials", () =>
+            {
+                if (Attach(startIfNotRunning: false) is not { } app)
+                {
+                    return all;
+                }
+
+                var held = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (AssetLibrary library in app.AssetLibraries)
+                {
+                    foreach (Asset asset in library.MaterialAssets)
+                    {
+                        held.Add(asset.DisplayName);
+                    }
+                }
+
+                return all.Where(m => held.Contains(m.Label)).ToList();
+            });
+        }
+        catch (CadException)
+        {
+            return all;
+        }
+    }
+
     public CadBuildResult Build(PartRecipe recipe) => Session("build", () => BuildInSession(recipe));
 
     public CadSaveResult Save(string documentTitle, string path, bool overwrite) =>

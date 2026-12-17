@@ -10,6 +10,10 @@ internal static class InventorMaterials
     {
         ["Plain Carbon Steel"] = ("Steel, Carbon", false),
         ["Alloy Steel"] = ("Steel, Alloy", false),
+        ["AISI 1020"] = ("Steel, Mild", false),
+        ["7075-T6 (SN)"] = ("Aluminum 7075", false),
+        ["Tin Bearing Bronze"] = ("Bronze, Soft Tin", false),
+        ["POM Acetal Copolymer"] = ("Acetal Resin, Black", false),
         ["AISI 304"] = ("Stainless Steel AISI 304", false),
         ["AISI 316 Stainless Steel Sheet (SS)"] = ("Stainless Steel, Austenitic", true),
         ["Ductile Iron"] = ("Iron, Ductile", false),
@@ -23,6 +27,13 @@ internal static class InventorMaterials
         ["EPDM"] = ("Rubber", true),
         ["NEOPRENE"] = ("Rubber", true),
     };
+
+    // What the page offers, by the core's names; those Inventor's libraries lack are left out
+    public static readonly string[] Useful =
+    [
+        "Plain Carbon Steel", "AISI 1020", "Alloy Steel", "AISI 304", "AISI 316 Stainless Steel Sheet (SS)", "6061 Alloy",
+        "7075-T6 (SN)", "Brass", "Tin Bearing Bronze", "Gray Cast Iron", "Ductile Iron", "Nylon 6/10", "POM Acetal Copolymer",
+    ];
 
     /// <summary>The library name to look for, and whether it only stands in for the one asked for.</summary>
     public static (string Name, bool Substitute) For(string material) =>

@@ -396,6 +396,12 @@ reference/vba/                     original macros = the spec (read-only)
     unsure); an assembly is looked into first, then measured whole (multi-part supplier models).
     Adapter: `SolidWorksAdapter.Scan.cs`, size = coaxial cylinders + extreme points, round parts with a bore
     only, parts over 600 faces skipped. Inventor: not built (`SupportsAssemblyScan` false).
+- **Materials** (2026-12-17, owner's request): the material menu (fasteners, bearings, misc) offers the usual one,
+  a few from the building CAD system's own library (`ICadAdapter.Materials()`, `/api/cad/materials`) and
+  "Other", a typed name. Requests carry the SOLIDWORKS name (`MaterialField.tsx`); Inventor's names are mapped in
+  `InventorMaterials` (add a density to `TitleData` with each new material). All 15 SOLIDWORKS names checked in
+  SOLIDWORKS 2026. Four Inventor names (Steel, Mild; Aluminum 7075; Bronze, Soft Tin; Acetal Resin, Black) are
+  unchecked: a running Inventor lists only those its libraries hold. Weldments take their material from the grade.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

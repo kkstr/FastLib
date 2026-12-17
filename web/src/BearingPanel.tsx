@@ -13,6 +13,7 @@ import { CheckTable } from './CheckTable'
 import { useCad } from './cad'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
+import { MaterialField } from './MaterialField'
 import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
@@ -134,15 +135,7 @@ export function BearingPanel(props: {
             {series.sizes.map((s) => <option key={s.boreCode} value={s.boreCode}>{s.label}</option>)}
           </select>
         </Field>
-        <Field icon="CW_MATERIAL_SELECTED_ITEMS" label="Material">
-          <input
-            aria-label="Material"
-            type="text"
-            placeholder={evaluation?.material ?? ''}
-            value={request.material ?? ''}
-            onChange={(e) => update({ material: e.target.value || undefined })}
-          />
-        </Field>
+        <MaterialField value={request.material} usual={evaluation?.material ?? undefined} onChange={(material) => update({ material })} />
       </Group>
 
       <Group title="Build options">
