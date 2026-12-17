@@ -10,7 +10,8 @@ namespace FastenerStudio.Core.Bearings;
 /// </summary>
 public static class BearingDetail
 {
-    /// <param name="internals">False for a CAD system that can't pattern the balls or rollers: rings and seals only.</param>
+    /// <param name="internals">False for a CAD system that can't pattern the balls or rollers: they are left out
+    /// even where asked for.</param>
     public static (CatalogueDetail Detail, CatalogueModel Model) Build(BearingEvaluation evaluation, bool internals = true)
     {
         ArgumentNullException.ThrowIfNull(evaluation);
@@ -42,7 +43,7 @@ public static class BearingDetail
         var item = new CatalogueItem(0, 0, 0, evaluation.Designation, false, section, bore, outside, width,
             null, null, null, null, closure, false);
         var detail = new CatalogueDetail(item, type.Label, 0, figures, []);
-        var model = CatalogueShape.Build(detail, options: new CatalogueOptions(internals, Seals: true))!;
+        var model = CatalogueShape.Build(detail, options: new CatalogueOptions(internals && evaluation.Internals, evaluation.Seals))!;
         var recipe = model.Recipe with
         {
             Name = evaluation.Designation,

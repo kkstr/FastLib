@@ -32,6 +32,9 @@ public sealed record MiscType(string Id, MiscKind Kind, string Label, string Sho
     IReadOnlyList<MiscMaterial> Materials, IReadOnlyList<MiscSize> Sizes)
 {
     public MiscSize? Find(string key) => Sizes.FirstOrDefault(s => s.Key == key);
+
+    /// <summary>The ribbon group it is listed under.</summary>
+    public string Group => Kind is MiscKind.ShaftCirclip or MiscKind.BoreCirclip ? "Circlips" : "Seals";
 }
 
 /// <summary>

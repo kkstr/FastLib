@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using FastenerStudio.Cad.Inventor;
@@ -72,8 +71,38 @@ internal static class ManageApi
             return Results.Ok(saved);
         });
 
+        // Choose one with Windows' picker, and remember it at once. Cancelled, nothing changes.
+        api.MapPost("/folders/pick", async (OpenFolderRequest request, UserSettingsStore store) =>
+        {
+            var settings = store.Load();
+            (string Title, string? Now, Func<UserSettings, string, UserSettings> Set)? which = request.Which switch
+            {
+                "parts" => ("Folder for parts", settings.OutputFolder, (s, f) => s with { OutputFolder = f }),
+                "batch" => ("Folder for batch libraries", settings.BatchFolder, (s, f) => s with { BatchFolder = f }),
+                "profiles" => ("Folder for weldment profiles", settings.ProfileFolder, (s, f) => s with { ProfileFolder = f }),
+                "bearings" => ("Folder for bearings", settings.BearingFolder, (s, f) => s with { BearingFolder = f }),
+                _ => null,
+            };
+            if (which is not { } chosen)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["There is no such folder to choose."] });
+            }
+
+            if (FolderPicker.IsOpen)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["A folder picker is already open: look for it behind this window."] });
+            }
+
+            if (await FolderPicker.Choose(chosen.Title, chosen.Now) is { } folder)
+            {
+                store.Save(chosen.Set(store.Load(), folder)); // read again: the picker may have been open a while
+            }
+
+            return Results.Ok(store.Load());
+        });
+
         // Only the program's own folders, chosen by name: the page never says which path to open.
-        api.MapPost("/folders/open", (OpenFolderRequest request, UserSettingsStore store) =>
+        api.MapPost("/folders/open", async (OpenFolderRequest request, UserSettingsStore store) =>
         {
             var settings = store.Load();
             var folder = request.Which switch
@@ -95,7 +124,7 @@ internal static class ManageApi
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["That folder isn't set, or is no longer there."] });
             }
 
-            Process.Start(new ProcessStartInfo(Path.GetFullPath(folder) + Path.DirectorySeparatorChar) { UseShellExecute = true })?.Dispose();
+            await FolderPicker.Open(folder);
             return Results.Ok(new { opened = folder });
         });
     }

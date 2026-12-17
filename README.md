@@ -75,8 +75,9 @@ The catalogue data is built in from `data/skf-catalogue.csv`, where that file ex
 it: neither the catalogue nor its figures are part of this repository, and a program built with them should not
 be published. (A catalogue read by an earlier version, in `%APPDATA%\FastenerStudio\bearings`, is used instead.)
 
-The **Simplified** SKF page and the NSK page build standard sizes from ISO dimensions, as a plain envelope or,
-with **Higher detail** ticked, with rings, balls or rollers, cage and seals. The inside is representative.
+The **Simplified** SKF page and the NSK page build standard sizes from ISO dimensions. Two build options, both
+ticked to start with, add **internal geometry** (balls or rollers and cage, SOLIDWORKS only) and **shaped seals
+and shields**; the inside is representative. With both unticked the part is a plain envelope.
 
 ## Architecture
 

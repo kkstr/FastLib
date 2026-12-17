@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   api,
   type BearingBuildResult,
@@ -27,6 +27,8 @@ const defaults = (supplier: SupplierId): BearingRequest => ({
   series: '62',
   boreCode: 4,
   closure: 'open',
+  internals: true,
+  seals: true,
 })
 
 /** One supplier's bearings. Sizes and designations all come from the program. */
@@ -53,7 +55,12 @@ export function BearingPanel(props: {
     api.bearingPage(supplier).then(setPage, (e: unknown) => setLoadError(message(e)))
   }, [supplier])
 
-  const checked = useLiveCheck(request, api.checkBearing, setLoadError)
+  // What is asked of the program: a CAD system that can't build the balls or rollers isn't asked for them
+  const wanted = useMemo(
+    () => ({ ...request, internals: request.internals === true && cad.bearingInternals }),
+    [request, cad.bearingInternals],
+  )
+  const checked = useLiveCheck(wanted, api.checkBearing, setLoadError)
   const evaluation = checked?.evaluation ?? null
   const sheet = checked?.sheet ?? null
 
@@ -86,7 +93,7 @@ export function BearingPanel(props: {
     setResult(null)
     setBuildError(null)
     try {
-      setResult(await api.buildBearing(request))
+      setResult(await api.buildBearing(wanted))
     } catch (e) {
       setBuildError(message(e))
     } finally {
@@ -97,7 +104,7 @@ export function BearingPanel(props: {
   const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
   const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
 
-  const reset = () => update({ ...defaults(supplier), material: undefined, detailed: undefined })
+  const reset = () => update({ ...defaults(supplier), material: undefined })
 
   const panel = (
     <>
@@ -136,16 +143,23 @@ export function BearingPanel(props: {
             onChange={(e) => update({ material: e.target.value || undefined })}
           />
         </Field>
+      </Group>
+
+      <Group title="Build options">
         <label className="check">
-          <input type="checkbox" checked={request.detailed === true} onChange={(e) => update({ detailed: e.target.checked || undefined })} />
-          Higher detail (balls or rollers, cage, seals)
+          <input type="checkbox" checked={wanted.internals} disabled={!cad.bearingInternals} onChange={(e) => update({ internals: e.target.checked })} />
+          Internal geometry (balls or rollers, cage)
         </label>
-        {request.detailed && (
-          <p className="hint">
-            ISO gives only the outside sizes: the inside is representative, not {page.name}’s design.
-            {cad.bearingInternals ? '' : ` In ${cad.name}, only the rings and seals are built for now.`}
-          </p>
-        )}
+        <label className="check">
+          <input type="checkbox" checked={request.seals === true} onChange={(e) => update({ seals: e.target.checked })} />
+          Shaped seals and shields
+        </label>
+        <p className="hint">
+          {wanted.internals || request.seals
+            ? `ISO gives only the outside sizes: the inside is representative, not ${page.name}’s design.`
+            : 'Neither ticked: the plain envelope, one solid ring.'}
+          {cad.bearingInternals ? '' : ` Internal geometry can’t be built in ${cad.name} yet.`}
+        </p>
       </Group>
 
       <Group title="Properties written to the part" closed>
@@ -179,7 +193,7 @@ export function BearingPanel(props: {
         </Group>
       )}
 
-      <BearingBatchPanel type={type} request={request} connected={props.connected} busy={props.busy} batch={props.batch} />
+      <BearingBatchPanel type={type} request={wanted} connected={props.connected} busy={props.busy} batch={props.batch} />
     </>
   )
 

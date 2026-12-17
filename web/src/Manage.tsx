@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { activity } from './activity'
 import { api, type BuildResult, type CadSystem, type FolderKind, type ManageInfo, type UserSettings } from './api'
 import type { Backend } from './backend'
@@ -11,9 +11,9 @@ import { capabilities, statusText } from './report'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-function Dialog(props: { title: string; close: () => void; children: ReactNode }) {
+function Dialog(props: { title: string; close: () => void; className?: string; children: ReactNode }) {
   return (
-    <section className="dialog" aria-label={props.title}>
+    <section className={props.className ? `dialog ${props.className}` : 'dialog'} aria-label={props.title}>
       <header className="dialog-head">
         <h2>{props.title}</h2>
         <button type="button" aria-label="Close" title="Close" onClick={props.close}>×</button>
@@ -35,6 +35,7 @@ export function FoldersDialog({ close }: { close: () => void }) {
   const [saved, setSaved] = useState<UserSettings | null>(null)
   const [typed, setTyped] = useState<Partial<UserSettings>>({})
   const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null)
+  const [picking, setPicking] = useState(false)
 
   useEffect(() => {
     api.settings().then(
@@ -61,18 +62,36 @@ export function FoldersDialog({ close }: { close: () => void }) {
 
   const open = (which: FolderKind) => api.openFolder(which).catch((e: unknown) => setOutcome({ ok: false, text: message(e) }))
 
+  // Windows' folder picker; its choice is saved at once, and the other boxes keep what was typed in them
+  const browse = async (f: (typeof FOLDERS)[number]) => {
+    setPicking(true)
+    setOutcome(null)
+    try {
+      const now = await api.pickFolder(f.kind)
+      if (now[f.key] !== saved?.[f.key]) {
+        setSaved(now)
+        setTyped((t) => ({ ...t, [f.key]: now[f.key] }))
+        foldersChanged(now)
+        setOutcome({ ok: true, text: `${f.label} folder saved.` })
+      }
+    } catch (err) {
+      setOutcome({ ok: false, text: message(err) })
+    } finally {
+      setPicking(false)
+    }
+  }
+
   return (
-    <Dialog title="Save folders" close={close}>
+    <Dialog title="Save folders" close={close} className="folders-dialog">
       <p className="hint">Where each kind of file is saved unless you type another folder. Nothing is saved on its own.</p>
-      <form onSubmit={(e) => void save(e)}>
+      <form className="folders" onSubmit={(e) => void save(e)}>
         {FOLDERS.map((f) => (
-          <div key={f.key} className="folder-row">
-            <label className="field">
-              {f.label}
-              <input type="text" value={typed[f.key] ?? ''} placeholder="Not set" onChange={(e) => setTyped((t) => ({ ...t, [f.key]: e.target.value }))} />
-            </label>
-            <button type="button" disabled={!saved?.[f.key]} title={`Open the saved ${f.label.toLowerCase()} folder`} onClick={() => void open(f.kind)}>Open</button>
-          </div>
+          <Fragment key={f.key}>
+            <label htmlFor={`folder-${f.kind}`}>{f.label}</label>
+            <input id={`folder-${f.kind}`} type="text" value={typed[f.key] ?? ''} title={typed[f.key] ?? ''} placeholder="Not set" onChange={(e) => setTyped((t) => ({ ...t, [f.key]: e.target.value }))} />
+            <button type="button" disabled={saved === null || picking} title={`Choose the ${f.label.toLowerCase()} folder`} onClick={() => void browse(f)}>Browse…</button>
+            <button type="button" disabled={!saved?.[f.key]} title={saved?.[f.key] ? `Open the saved ${f.label.toLowerCase()} folder` : 'No folder saved yet: choose one with Browse'} onClick={() => void open(f.kind)}>Open</button>
+          </Fragment>
         ))}
         <button type="submit" className="primary" disabled={saved === null}>Save folders</button>
       </form>

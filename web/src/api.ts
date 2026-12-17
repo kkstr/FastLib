@@ -183,7 +183,8 @@ export type BearingRequest = {
   closure: string
   material?: string
   /** Rings, balls or rollers, cage and seals in place of the plain envelope. */
-  detailed?: boolean
+  internals?: boolean
+  seals?: boolean
 }
 
 export type BearingEvaluation = {
@@ -204,13 +205,14 @@ export type BearingEvaluation = {
 
 export type BearingBuildResult = BuildResult & { fileName: string; featureTree: string[] }
 
-export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string; detailed?: boolean }
+export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string; internals?: boolean; seals?: boolean }
 
 export type MiscType = {
   id: string
   label: string
   shortName: string
   standard: string
+  group: string
   materials: { id: string; label: string }[]
   sizes: { key: string; label: string }[]
 }
@@ -370,6 +372,7 @@ export const api = {
   manage: () => call<ManageInfo>('/api/manage'),
   saveFolders: (folders: Partial<UserSettings>) => call<UserSettings>('/api/settings/folders', post(folders)),
   openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
+  pickFolder: (which: FolderKind) => call<UserSettings>('/api/folders/pick', post({ which })),
   saveLook: (look: string) => call<{ look: string }>('/api/settings/look', post({ look })),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
   batchStart: (batch: BatchRequest, folder: string, replaceExisting: boolean) =>

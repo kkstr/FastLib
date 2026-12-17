@@ -186,10 +186,12 @@ reference/vba/                     original macros = the spec (read-only)
   - Sizes are ISO 15 / ISO 104, shared by both suppliers (a test keeps them identical to the macro).
   - Designations are per supplier (SKF 6204-2Z / -2RS1, "NU 204"; NSK 6204ZZ / DDU / VV, "NU204"); files are
     prefixed with the supplier so the two can be open together.
-  - **Higher detail** (2026-12-17, owner's request; off unless ticked): the standard sizes with rings, balls or
-    rollers, cage and seals, built by `CatalogueShape` from ISO sizes plus estimated shoulders (`BearingDetail`).
-    Named `_DETAIL` and "(REPRESENTATIVE)". Inventor gets rings and seals only. Built in core for every size;
-    not yet checked in SOLIDWORKS by the owner.
+  - **Higher detail** (2026-12-17, owner's request): the standard sizes with rings, balls or rollers, cage and
+    seals, built by `CatalogueShape` from ISO sizes plus estimated shoulders (`BearingDetail`). Two build options
+    as on the catalogue list, **Internal geometry** and **Shaped seals and shields**, but **ticked by default** here
+    (owner); with both off it is the macro's envelope (`_SIMPLE`), else `_DETAIL` and "(REPRESENTATIVE)".
+    Inventor can't build the internals. The owner built 6204 and NU204 with both (2026-12-17; no overlap between
+    bodies, measured); ball and roller counts and sizes are estimates. Thrust not yet checked in SOLIDWORKS.
   - **No custom bearing sizes** (2026-12-17, owner: a bearing can't be made to order): never add dimension
     inputs to a bearing.
   - **No supplier figures are in the repo.** Never fill these from memory. The owner had the
@@ -271,7 +273,10 @@ reference/vba/                     original macros = the spec (read-only)
   the misc panel and the fastener panel for pins; they stay fasteners in the core.
 - **Manage group** (2026-12-17; owner: it was a bit empty): connect, save folders, data folder, help,
   diagnostics (with the test cylinder and this session's log) and copy report. `ManageApi` opens only its own
-  named folders.
+  named folders. Save folders has **Browse** (Windows' folder picker, saved at once). The picker and Explorer are
+  brought in front of the browser (`App/FolderPicker`; the app uses WinForms for this only), else the buttons
+  seem to do nothing (owner).
+- The misc hardware types are two ribbon groups, **Circlips** and **Seals** (owner; `MiscType.Group`), then Pins.
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
   Dassault's artwork: never copy them into the repo or the program.

@@ -27,16 +27,16 @@ export function BearingBatchPanel(props: {
   const [plan, setPlan] = useState<BatchPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const { supplier, typeId, series, closure, material, detailed } = request
+  const { supplier, typeId, series, closure, material, internals, seals } = request
 
-  const batch = (): BearingBatchRequest => ({ supplier, typeId, series: whole ? undefined : series, closure, material, detailed })
+  const batch = (): BearingBatchRequest => ({ supplier, typeId, series: whole ? undefined : series, closure, material, internals, seals })
 
   // What the batch would do, kept up to date while the panel is open
   useEffect(() => {
     if (!open || running) return
     let active = true
     const timer = setTimeout(() => {
-      const wanted = { supplier, typeId, series: whole ? undefined : series, closure, material, detailed }
+      const wanted = { supplier, typeId, series: whole ? undefined : series, closure, material, internals, seals }
       api.bearingBatchPlan(wanted, folder).then(
         (p) => {
           if (active) setPlan(p)
@@ -50,7 +50,7 @@ export function BearingBatchPanel(props: {
       active = false
       clearTimeout(timer)
     }
-  }, [open, running, supplier, typeId, series, closure, material, detailed, whole, folder, progress?.done, cad])
+  }, [open, running, supplier, typeId, series, closure, material, internals, seals, whole, folder, progress?.done, cad])
 
   const existing = plan?.folder ? plan.folder.replaceable + plan.folder.readOnly : 0
   const count = plan?.folder ? plan.folder.new + (replace ? plan.folder.replaceable : 0) : 0
