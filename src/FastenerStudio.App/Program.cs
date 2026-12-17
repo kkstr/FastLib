@@ -320,6 +320,7 @@ api.MapPost("/batch/cancel", (BatchService batch) =>
 api.MapProfiles();
 api.MapBearings();
 api.MapCatalogue();
+api.MapStandardList();
 api.MapMisc();
 api.MapManage();
 

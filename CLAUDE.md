@@ -214,7 +214,8 @@ reference/vba/                     original macros = the spec (read-only)
   - Rubber materials map to the nearest SOLIDWORKS library names (NBR -> "Rubber", FKM -> "VITON" ...).
 - **2D drawing instead of the 3D view** (2026-12-16, owner's request; three.js removed): the owner's
   **A3 AS 1100 template** (2026-12-17; positions in `SheetLayout`, measured off their blank sheet;
-  sign-off stays empty; both REV No. boxes read 0, owner 2026-12-17) with
+  sign-off stays empty; both REV No. boxes read 0, the title is centred in its box, and there is no "PDM Vault:"
+  line, all owner 2026-12-17) with
   dimensions and title block for every fastener, bearing and profile, printable (or save as PDF from the
   print dialog). `Core/Drawing`: `FastenerDrawing`, `PartDrawings`, `SheetLayout`, `SheetBuilder`; the web
   `DrawingView` only draws what it is given. `Preview/RecipeMesher` and `ICadAdapter.GetMesh` are no longer
@@ -267,7 +268,7 @@ reference/vba/                     original macros = the spec (read-only)
 - On the SOLIDWORKS look the tabs are **under** the ribbon, as in SOLIDWORKS (2026-12-17, owner's request).
 - The title bar has a border in every look (2026-12-17, owner: it looked empty).
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs
-  (Bolts & Screws, Nuts & Washers, Misc Hardware, Weldments, SKF, NSK); each page puts its buttons there with
+  (Bolts & Screws, Nuts & Washers, Misc Hardware, Weldments, Bearings); each page puts its buttons there with
   `<Ribbon>` (`web/src/Ribbon.tsx`). Not yet checked by the owner.
 - **Pins are in Misc Hardware** (2026-12-17, owner's request): one ribbon (`MiscHardwarePage`) chooses between
   the misc panel and the fastener panel for pins; they stay fasteners in the core.
@@ -329,7 +330,12 @@ reference/vba/                     original macros = the spec (read-only)
     detail). App: `CatalogueStore`, `CatalogueApi` (PdfPig reads the words). Web: `SkfPage`, `CataloguePanel`.
   - 8 276 bearings from the owner's edition (PDF pages 262-1058; accessories, chapters 22-25, left out).
     All have a bore below the outside diameter; chapter 1 figures spot-checked against skf.com.
-  - The SKF tab now opens on the catalogue; the macro's envelope builder is its "Simplified" button.
+  - The catalogue list is where SKF's bearings open; the macro's envelope builder is the "Simplified" button.
+  - **One Bearings tab** (2026-12-17, owner's request; `BearingsPage`): SKF and NSK are tabs at the start of its
+    ribbon, each with **Catalogue** and **Simplified**, laid out alike (`web/src/bearingLists.ts`). NSK's list is
+    the standard ISO sizes under its designations (`Core/Bearings/StandardList`): no ratings, speeds or masses,
+    no Scan, and never fill them in from memory. A bearing picked from either list is built with rings.
+  - "Clear filters" is in the Filter box, not on the ribbon (owner).
   - The list shows how many match above it, and its columns keep their widths as filters change (owner).
   - SKF links are `skf.com/group/productinfo/productid-<designation>`: the form SKF's own indexed pages use,
     but not loadable without a browser, so **the owner has to confirm it**.
@@ -361,7 +367,7 @@ reference/vba/                     original macros = the spec (read-only)
     (2.7), 4.3, encoder units. Also open: the snap ring gap.
   - **Build options** (2026-12-17; owner: internal geometry and seals, an educated estimate representative of
     the outside, plus catalogue notes on the drawing). **Built and API-verified**, not yet checked by the owner.
-    - Both off by default. `CatalogueOptions(Internals, Seals)`; `CatalogueShape.Internals/.Seals/.Faces.cs`.
+    - Both ticked by default (owner, 2026-12-17). `CatalogueOptions(Internals, Seals)`; `CatalogueShape.Internals/.Seals/.Faces.cs`.
     - Internals: raceways cut into the rings, balls / rollers / needles and a cage, for 7 992 bearings (all
       the shaped ones but NNCF 5076 CV, plus the 7.1 needle cages). Sizes and counts are estimates
       (roller diameter from E - F where the table gives it). No cage in full complement bearings.

@@ -223,8 +223,6 @@ internal static class SheetLayout
             Down(x, 257.5, 287);
         }
 
-        Words(13, 255, "PDM Vault:", 3.2);
-
         // Ownership, drawing practice, CAD file
         Across(271.1, 10, 93.5);
         Across(279.9, 10, 93.5);
@@ -272,7 +270,8 @@ internal static class SheetLayout
         Down(315.7, 270.7, 287);
         Down(391.7, 270.7, 287);
         Words(294.2, 261.8, "TITLE:");
-        sheet.Fit(351, 268, title.Title, 4.6, 114, bold: true, anchor: "middle");
+        // Centred in its box (292.3 to 410 across, 257.5 to 270.7 down), both ways
+        sheet.Fit(351.15, 265.8, title.Title, 4.6, 114, bold: true, anchor: "middle");
         Words(293.6, 275, $"SCALE:{scale}", 3.5);
         Words(304, 281.2, "DRAWING", 3.2, "middle");
         Words(304, 285.6, "1 of 1", 3.4, "middle");

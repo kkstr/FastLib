@@ -227,6 +227,22 @@ body,
   flex-direction: column;
   justify-content: flex-start;
 }
+/* a tab for each supplier, one over the other, at the start of the Bearings ribbon */
+.rb-suppliers .rb-row {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.ribbon .rb-supplier {
+  width: 56px;
+  padding: 5px 0;
+  border-color: var(--sep);
+  border-left: 3px solid var(--sep);
+  font-weight: 600;
+}
+.ribbon .rb-supplier[aria-pressed='true'] {
+  border-left-color: var(--tab-mark);
+}
 .rb-small {
   display: flex;
   align-items: center;

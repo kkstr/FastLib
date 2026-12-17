@@ -10,9 +10,11 @@ namespace FastenerStudio.Core.Bearings;
 /// <param name="Internals">With rings, balls or rollers and their cage.</param>
 /// <param name="Seals">With rings and shaped seals or shields. Either of these builds the bearing as
 /// <see cref="BearingDetail"/> does; neither, as the plain envelope.</param>
+/// <param name="Rings">With rings even when neither is asked for, as a bearing picked from a list is.</param>
 /// <remarks>There are no sizes to choose: a bearing is only made in its ISO boundary dimensions.</remarks>
 public sealed record BearingRequest(string Supplier, string TypeId, string Series, int BoreCode, string Closure = "open",
-    string? Material = null, bool Internals = false, bool Seals = false);
+    string? Material = null, bool Internals = false, bool Seals = false,
+    bool Rings = false);
 
 /// <summary>Everything about one bearing: what to show, what to build, what to write into the part.</summary>
 public sealed record BearingEvaluation
@@ -38,7 +40,7 @@ public sealed record BearingEvaluation
     public bool Seals { get; init; }
 
     /// <summary>Built with rings rather than as the plain envelope.</summary>
-    public bool Detailed => Internals || Seals;
+    public bool Detailed { get; init; }
     public IReadOnlyDictionary<string, string> Properties { get; init; } = new Dictionary<string, string>();
 }
 
@@ -78,7 +80,7 @@ public static class BearingEvaluator
         }
 
         var thrust = type.Kind == BearingKind.Thrust;
-        var detailed = request.Internals || request.Seals;
+        var detailed = request.Internals || request.Seals || request.Rings;
         var (bore, outside, width, radius) = (size.Bore, size.Outside, size.Width, size.CornerRadius);
 
         var designation = supplier.Designation(type, series, size.BoreCode, closure);
@@ -132,6 +134,7 @@ public static class BearingEvaluator
             Closure = closure.Id,
             Internals = request.Internals,
             Seals = request.Seals,
+            Detailed = detailed,
             Properties = properties,
         };
     }

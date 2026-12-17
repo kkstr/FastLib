@@ -338,6 +338,9 @@ export type CatalogueDetail = {
   page: number
   figures: { label: string; symbol: string; unit: string; value: string }[]
   sameLine: CatalogueItem[]
+  /** NSK's list only: what draws and builds it, and what to say about it. */
+  request?: BearingRequest
+  notes?: string[]
 }
 
 export type FoundBearing = {
@@ -401,6 +404,9 @@ export const api = {
   skfCatalogue: () => call<CatalogueState>('/api/skf/catalogue'),
   searchCatalogue: (query: CatalogueQuery) => call<CatalogueMatches>('/api/skf/search', post(query)),
   catalogueBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}`),
+  nskCatalogue: () => call<CatalogueState>('/api/nsk/catalogue'),
+  searchNsk: (query: CatalogueQuery) => call<CatalogueMatches>('/api/nsk/search', post(query)),
+  nskBearing: (b: CatalogueItem) => call<CatalogueDetail>(`/api/nsk/bearings/${b.table}/${b.row}/${b.index}`),
   scanAssembly: () => call<IdentifiedBearings>('/api/skf/scan', post()),
   catalogueModel: (b: CatalogueItem, o: CatalogueOptions) =>
     call<CatalogueModel>(`/api/skf/bearings/${b.table}/${b.row}/${b.index}/model${withOptions(o)}`),
