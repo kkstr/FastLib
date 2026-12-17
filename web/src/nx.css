@@ -1,8 +1,7 @@
-/* NX's (Designcenter's) dark theme, after the owner's screenshot of Designcenter 2606: title bar, tabs with a
-   teal underline above a ribbon with teal group names, a document tab over a dark graphics window with a view
-   triad, and commands as floating dialogs. NX's Menu bar, resource bar and Part Navigator are left out (the
-   owner: they only repeated what was there). Only applies while the NX look is chosen; it is a look only,
-   there is no NX adapter. */
+/* NX's (Designcenter's) dark theme, after the owner's screenshot of Designcenter 2606: tabs with a teal
+   underline, teal group names, a dark graphics window and commands as a floating dialog. Its Menu bar,
+   resource bar, Part Navigator, document tab and triad are left out (the owner: the looks share one set of
+   parts). Only applies while the NX look is chosen; it is a look only, there is no NX adapter. */
 
 .app[data-look='nx'] {
   --chrome: #2d2d45;
@@ -24,29 +23,15 @@
 /* ---- title bar, tabs, ribbon */
 
 [data-look='nx'] .title-bar {
-  gap: 0.6rem;
-  min-height: 24px;
-  padding: 0.2rem 0.5rem;
   background: var(--strip);
 }
 [data-look='nx'] .title-bar h1 {
-  margin-left: auto; /* the title sits in the middle, as NX's does */
-  font-size: 12px;
   font-weight: 400;
 }
 [data-look='nx'] .title-bar span {
   color: #eeeef4;
 }
-[data-look='nx'] .title-bar .tab-name {
-  margin-right: auto;
-}
-[data-look='nx'] .command-manager {
-  display: flex;
-  flex-direction: column;
-}
 [data-look='nx'] .tabs {
-  order: -1;
-  padding: 0;
   border-bottom: 1px solid var(--line);
 }
 [data-look='nx'] .tabs button {
@@ -64,21 +49,12 @@
   background: var(--hover);
 }
 
-[data-look='nx'] .ribbon {
-  height: 98px;
-  padding: 3px 2px 0;
-}
 [data-look='nx'] .rb-group {
   padding: 0 6px;
   border-right-color: #15152b;
 }
 [data-look='nx'] .rb-caption {
-  display: block;
-  padding: 1px 4px 2px;
   color: var(--caption);
-  font-size: 11px;
-  text-align: center;
-  white-space: nowrap;
 }
 [data-look='nx'] .ribbon button {
   font-size: 11.5px;
@@ -95,102 +71,35 @@
   height: 24px;
 }
 
-/* ---- document tab and graphics window */
+/* ---- graphics window, the dialog floating on it */
 
 [data-look='nx'] .workspace {
   position: relative;
-  grid-template: 'tabs' 26px 'graphics' minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
-
-.doc-tabs {
-  grid-area: tabs;
-  display: flex;
-  align-items: flex-end;
-  min-width: 0;
-  padding-left: 4px;
-  background: var(--chrome);
-  border-bottom: 2px solid #1491eb;
-}
-.doc-tab {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 3px 14px;
-  background: #000028;
-  white-space: nowrap;
-}
-.doc-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.doc-name:empty::before {
-  content: 'Drawing';
-}
-
 [data-look='nx'] .graphics {
-  grid-area: graphics;
   background: linear-gradient(#35364f, #17172a); /* the sheet keeps its beige, as in the other looks */
 }
 [data-look='nx'] .sheet {
-  padding: 2.8rem 0.5rem 90px 316px; /* clear of the dialog and the triad */
+  padding: 0.5rem 0.5rem 0.5rem 316px; /* clear of the dialog */
 }
 [data-look='nx'] .sheet-empty {
   padding-left: 316px;
   color: var(--muted);
 }
-[data-look='nx'] .view-tools {
-  top: 8px;
-  right: 10px;
-  left: auto;
-  transform: none;
-  background: var(--chrome);
-}
-[data-look='nx'] .view-cube {
-  position: absolute;
-  bottom: 8px;
-  left: 316px;
-  display: block;
-  width: 74px;
-  height: 74px;
-  padding: 0;
-  background: none;
-  border-color: transparent;
-}
-[data-look='nx'] .view-cube:hover {
-  background: var(--hover);
-  border-color: var(--accent);
-}
-.view-cube svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.view-cube svg path {
-  stroke-width: 4;
-}
-.view-cube svg .cube {
-  fill: none;
-  stroke: #b4b5c0;
-  stroke-width: 1;
-}
-.view-cube svg text {
-  fill: #eeeef4;
-  font-size: 11px;
-}
 
-/* ---- the command dialog: title bar, teal sections, OK and Reset along the bottom */
+/* ---- the command dialog: teal sections */
 
 [data-look='nx'] .property-manager {
   position: absolute;
   z-index: 3;
-  top: 34px;
+  top: 8px;
   left: 8px;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   width: 300px;
-  max-height: calc(100% - 42px);
+  max-height: calc(100% - 16px);
   padding-bottom: 0;
   background: var(--chrome);
   border: 1px solid var(--line);
@@ -200,59 +109,6 @@
 [data-look='nx'] .property-manager > * {
   flex-shrink: 0;
 }
-[data-look='nx'] .pm-header {
-  display: contents; /* so the title can stay on top and the buttons at the bottom */
-}
-[data-look='nx'] .pm-title {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: 5px 8px;
-  background: var(--strip);
-  border-bottom: 1px solid var(--line);
-}
-[data-look='nx'] .pm-title h2 {
-  font-weight: 400;
-}
-[data-look='nx'] .pm-actions {
-  order: 1;
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  justify-content: flex-end;
-  margin: auto 0 0;
-  padding: 8px;
-  background: var(--chrome);
-  border-top: 1px solid var(--line);
-}
-[data-look='nx'] .pm-actions button {
-  width: auto;
-  min-width: 80px;
-  height: 24px;
-  border: 1px solid var(--line);
-  background: var(--strip);
-  color: #fff;
-}
-[data-look='nx'] .pm-actions svg {
-  display: none;
-}
-[data-look='nx'] .pm-actions .pm-ok::after {
-  content: 'OK';
-}
-[data-look='nx'] .pm-actions .pm-cancel::after {
-  content: 'Reset';
-}
-[data-look='nx'] .pm-actions .pm-ok:not(:disabled) {
-  border-color: var(--accent);
-}
-[data-look='nx'] .pm-actions button:hover:not(:disabled) {
-  background: var(--hover);
-  border-color: var(--accent);
-}
-[data-look='nx'] .pm-actions button:disabled {
-  color: #7d7e92;
-}
-
 [data-look='nx'] .property-manager .group {
   margin: 0;
   border-top: 1px solid #4a4b66;
@@ -339,11 +195,11 @@
   outline-color: var(--accent);
   border-color: var(--accent);
 }
-[data-look='nx'] .property-manager button:not(.pm-actions button) {
+[data-look='nx'] .property-manager button {
   background: var(--strip);
   border-color: var(--line);
 }
-[data-look='nx'] .property-manager button:not(.pm-actions button):hover:not(:disabled) {
+[data-look='nx'] .property-manager button:hover:not(:disabled) {
   background: var(--hover);
   border-color: var(--accent);
 }
@@ -389,10 +245,9 @@
 
 @media (max-width: 800px) {
   [data-look='nx'] .workspace {
-    grid-template: 'tabs' 26px 'graphics' minmax(24rem, 1fr) 'dialog' auto / minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   [data-look='nx'] .property-manager {
-    grid-area: dialog;
     position: static;
     width: auto;
     max-height: none;
@@ -401,16 +256,9 @@
   [data-look='nx'] .sheet-empty {
     padding-left: 0.5rem;
   }
-  [data-look='nx'] .view-cube {
-    left: 8px;
-  }
 }
 
 @media print {
-  .doc-tabs,
-  [data-look='nx'] .view-cube {
-    display: none !important;
-  }
   [data-look='nx'] .graphics {
     background: none;
   }

@@ -11,7 +11,7 @@ import { useCad } from './cad'
 import { MiscBatchPanel } from './MiscBatchPanel'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
+import { DesignChecker, FeatureTree, Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -83,8 +83,6 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
 
   const panel = (
     <>
-      <PropertyHeader icon={icon} title={type.shortName} okTitle={`Build in ${cad.name}`} okDisabled={!canBuild} onOk={() => void build()} onReset={reset} />
-
       {evaluation && (
         <DesignChecker
           problems={evaluation.problems}
@@ -206,7 +204,7 @@ export function MiscPanel(props: { active: boolean; connected: boolean; busy: Bu
             />
           ))}
         </RibbonGroup>
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} onBuild={() => void build()} onReset={reset} />
       </Ribbon>
       <DrawingView sheet={evaluation?.valid ? sheet : null} />
       {result && <FeatureTree name={result.document} features={result.featureTree} />}

@@ -16,10 +16,9 @@ import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
-import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
-import { DesignChecker, FeatureTree, Field, Group, PropertyHeader, Workspace } from './Workspace'
+import { DesignChecker, FeatureTree, Field, Group, Workspace } from './Workspace'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -45,7 +44,6 @@ export function BearingPanel(props: {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<BearingRequest>(() => defaults(supplier))
   const panelRef = useRef<HTMLElement>(null)
-  const cad = useCad()
   const [result, setResult] = useForCad<BearingBuildResult>()
   const [buildError, setBuildError] = useForCad<string>()
   const [dataError, setDataError] = useState<string | null>(null)
@@ -123,15 +121,6 @@ export function BearingPanel(props: {
 
   const panel = (
     <>
-      <PropertyHeader
-        icon={`part:${type.id}`}
-        title={`${page.name} Bearing`}
-        okTitle={`Build in ${cad.name}`}
-        okDisabled={!canBuild}
-        onOk={() => void build()}
-        onReset={reset}
-      />
-
       {evaluation && (
         <DesignChecker
           problems={evaluation.problems}
@@ -257,7 +246,7 @@ export function BearingPanel(props: {
             />
           </RibbonGroup>
         )}
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} onBuild={() => void build()} onReset={reset} />
       </Ribbon>
       <DrawingView sheet={evaluation?.valid ? sheet : null} />
       {result && <FeatureTree name={result.document} features={result.featureTree} />}

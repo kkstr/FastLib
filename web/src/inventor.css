@@ -1,12 +1,5 @@
-/* Autodesk Inventor's dark theme, after the owner's screenshot of Inventor 2027: title bar, tabs above a ribbon of captioned panels, a docked "Properties" panel, dark graphics area
-   with a ViewCube and navigation bar. Only applies while Inventor is the chosen CAD system; index.css has the
-   SOLIDWORKS look that this overrides, and nx.css the NX one. */
-
-/* Parts that only the Inventor and NX looks show (nx.css shows its own) */
-.panel-tab,
-.view-cube {
-  display: none;
-}
+/* Autodesk Inventor's dark theme, after the owner's screenshot of Inventor 2027. Only colours and shapes:
+   index.css has the layout every look shares (and the SOLIDWORKS colours this overrides). */
 
 .app[data-look='inventor'] {
   --chrome: #3b4453;
@@ -23,31 +16,10 @@
   color: #e8eaee;
 }
 
-/* ---- title bar, then the tabs, then the ribbon */
+/* ---- title bar, tabs, ribbon */
 
 [data-look='inventor'] .title-bar {
-  position: relative;
-  gap: 0.6rem;
-  min-height: 24px;
-  padding: 0.25rem 0.5rem;
   background: var(--strip);
-  font-size: 12px;
-}
-[data-look='inventor'] .title-bar h1 {
-  margin-left: auto; /* the title sits in the middle, as Inventor's does */
-  font-size: 12px;
-}
-[data-look='inventor'] .title-bar .tab-name {
-  margin-right: auto;
-}
-[data-look='inventor'] .command-manager {
-  display: flex;
-  flex-direction: column;
-}
-[data-look='inventor'] .tabs {
-  order: -1;
-  padding: 0;
-  border-bottom: none;
 }
 [data-look='inventor'] .tabs button {
   padding: 0.3rem 0.9rem;
@@ -59,22 +31,8 @@
   background: var(--ribbon);
   color: #fff;
 }
-/* ribbon panels, each with its name underneath */
 [data-look='inventor'] .ribbon {
-  height: 102px;
-  padding: 3px 2px 0;
-  border-bottom: 1px solid #232935;
-}
-[data-look='inventor'] .rb-group {
-  padding: 0 5px;
-}
-[data-look='inventor'] .rb-caption {
-  display: block;
-  padding: 1px 4px 2px;
-  color: var(--muted);
-  font-size: 11px;
-  text-align: center;
-  white-space: nowrap;
+  border-bottom-color: #232935;
 }
 [data-look='inventor'] .ribbon button {
   border-radius: 3px;
@@ -102,57 +60,6 @@
   background: var(--chrome);
   font-size: 12px;
 }
-[data-look='inventor'] .panel-tab {
-  display: flex;
-  background: var(--strip);
-}
-[data-look='inventor'] .panel-tab span {
-  padding: 5px 14px 6px 10px;
-  background: var(--chrome);
-  border-top: 2px solid var(--accent);
-  font-weight: 600;
-}
-[data-look='inventor'] .pm-header {
-  position: static;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  background: var(--chrome);
-}
-[data-look='inventor'] .pm-actions {
-  margin-top: 0;
-}
-[data-look='inventor'] .pm-actions button {
-  width: auto;
-  height: 23px;
-  padding: 0 12px;
-  border: 1px solid var(--field-line);
-  border-radius: 3px;
-  background: #465064;
-  color: #fff;
-}
-[data-look='inventor'] .pm-actions svg {
-  display: none;
-}
-[data-look='inventor'] .pm-actions .pm-ok::after {
-  content: 'OK';
-}
-[data-look='inventor'] .pm-actions .pm-cancel::after {
-  content: 'Reset';
-}
-[data-look='inventor'] .pm-actions .pm-ok:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-[data-look='inventor'] .pm-actions button:hover:not(:disabled) {
-  border-color: #fff;
-}
-[data-look='inventor'] .pm-actions button:disabled {
-  color: #7f8899;
-}
-
 /* sections: chevron first, on a darker bar */
 [data-look='inventor'] .property-manager .group {
   margin: 0;
@@ -248,7 +155,7 @@
   outline-color: var(--accent);
   border-color: var(--accent);
 }
-[data-look='inventor'] .property-manager button:not(.pm-actions button) {
+[data-look='inventor'] .property-manager button {
   background: #465064;
   border-color: var(--field-line);
 }
@@ -257,48 +164,12 @@
   border-color: var(--accent);
 }
 
-/* ---- graphics area: ViewCube at the top right, navigation bar under it */
+/* ---- graphics area */
 
 [data-look='inventor'] .graphics {
   background: linear-gradient(160deg, #262d39, #3b4251);
 }
-[data-look='inventor'] .view-cube {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  display: block;
-  width: 62px;
-  height: 62px;
-  padding: 0;
-  background: #cfd3da;
-  border: 3px solid #8d95a3;
-  border-radius: 2px;
-  color: #454c59;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-[data-look='inventor'] .view-cube:hover {
-  background: #a9d3ee;
-  border-color: var(--accent);
-}
-[data-look='inventor'] .view-tools {
-  top: 92px;
-  right: 26px;
-  left: auto;
-  transform: none;
-  flex-direction: column;
-  border-radius: 14px;
-  background: rgb(207 211 218 / 22%);
-}
-[data-look='inventor'] .view-tools button {
-  width: 1.9rem;
-}
-[data-look='inventor'] .sheet {
-  padding: 0.75rem 5.5rem 0.75rem 0.75rem;
-}
 [data-look='inventor'] .feature-tree {
-  top: 0.5rem;
   background: rgb(59 68 83 / 94%);
 }
 
@@ -316,10 +187,6 @@
 }
 
 @media print {
-  .view-cube,
-  [data-look='inventor'] .view-cube {
-    display: none;
-  }
   [data-look='inventor'] .graphics {
     background: none;
   }

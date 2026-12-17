@@ -20,7 +20,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 type Tab = 'bolts' | 'nuts' | 'pins' | 'misc' | 'profiles' | 'skf' | 'nsk'
 
-// The tab strip under the CommandManager
+// The tab strip over the CommandManager
 const TABS: { id: Tab; label: string }[] = [
   { id: 'bolts', label: 'Bolts & Screws' },
   { id: 'nuts', label: 'Nuts & Washers' },
@@ -102,8 +102,10 @@ export default function App() {
           {look === 'solidworks'
             ? <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
             : <img className="icon" src={`/api/cad/logo/${look}`} width={22} height={22} alt="" />}
-          <h1>FastenerStudio</h1>
-          <span className="tab-name">{TABS.find((t) => t.id === tab)!.label}</span>
+          <div className="title-text">
+            <h1>FastenerStudio</h1>
+            <span>{TABS.find((t) => t.id === tab)!.label}</span>
+          </div>
           <div className="title-menus">
             <LookMenu look={look} onChoose={dress} />
             <CadMenu systems={systems} backend={backend} busy={busy !== null} />
@@ -111,15 +113,6 @@ export default function App() {
         </header>
 
         <div className="command-manager">
-          <div className="ribbon" role="toolbar" aria-label="Commands">
-            <div className="ribbon-page" ref={setSlot} />
-            <RibbonGroup label="Manage">
-              <RibbonButton icon="STANDARD_REBUILD" label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : `Connect ${cad.name}`} disabled={busy !== null || connected} onClick={() => void connect()} />
-              <RibbonStack commands={[
-                { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) },
-              ]} />
-            </RibbonGroup>
-          </div>
           <nav className="tabs" aria-label="Part families">
             {TABS.map((t) => (
               <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => show(t.id)}>
@@ -127,6 +120,15 @@ export default function App() {
               </button>
             ))}
           </nav>
+          <div className="ribbon" role="toolbar" aria-label="Commands">
+            <div className="ribbon-page" ref={setSlot} />
+            <RibbonGroup label="Manage">
+              <RibbonButton icon="STANDARD_REBUILD" title={connected ? status?.message : undefined} label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : `Connect ${cad.name}`} disabled={busy !== null || connected} onClick={() => void connect()} />
+              <RibbonStack commands={[
+                { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', pressed: diagnostics, onClick: () => setDiagnostics((d) => !d) },
+              ]} />
+            </RibbonGroup>
+          </div>
         </div>
 
         <main>
@@ -162,9 +164,10 @@ export default function App() {
         </main>
 
         <footer className="status-bar">
-          <span className={`lamp ${statusError ? 'bad' : connected ? 'ok' : ''}`} />
+          {/* Only what is wrong or awaited: that it is connected shows on the ribbon and the CAD menu */}
+          {!connected && <span className={`lamp ${statusError ? 'bad' : ''}`} />}
           <span role="status">
-            {statusError ?? status?.message ?? 'Checking…'}
+            {!connected && (statusError ?? status?.message ?? 'Checking…')}
             {busy === 'connect' && ` Starting ${cad.name} can take a minute.`}
           </span>
           <span className="spacer" />

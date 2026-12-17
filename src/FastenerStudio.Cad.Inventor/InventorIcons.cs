@@ -40,7 +40,6 @@ public sealed partial class InventorIcons
         ["FEATURES_THREAD_WIZARD"] = "inv_model_thread_cmd",
         ["FEAT_CYLINDRICAL_FACE"] = "inv_model_cylinder_cmd",
         ["FEAT_DEPTHD"] = "inv_tools_measuredistance_cmd",
-        ["I3DVIEW_ZOOM_FIT"] = "inv_view_zoomall_cmd",
         ["NUMERICAL_PARAMETERS"] = "inv_tools_parameters_cmd",
         ["STANDARD_OPEN"] = "inv_file_open_cmd",
         ["STANDARD_PRINT"] = "inv_file_print_cmd",
