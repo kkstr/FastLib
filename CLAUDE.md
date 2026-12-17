@@ -107,6 +107,9 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  Fastene
   setup and creates the GitHub release `v<Version>`; it refuses a version already released. Run it only when the
   owner asks for a release. GitHub Actions can't build the setup (no interop DLLs). The setup carries the licences
   of what it bundles (`licences\`); add any new dependency's there.
+  `-Everything` releases the setup with SKF's figures and the CAD artwork. **The owner chose this for the public
+  v0.2.0** (2026-12-17), knowing those companies could have it taken down. Don't use `-Everything` for another
+  release without the owner saying so. `data/` itself is still never committed.
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.
