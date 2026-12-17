@@ -95,9 +95,10 @@ const SheetContent = memo(function SheetContent({ sheet, hatch }: { sheet: Drawi
         </pattern>
       </defs>
       <rect className="paper" width={sheet.width} height={sheet.height} />
-      {/* The logo of the CAD system that builds the part, in the template's box over the title */}
+      {/* The logo of the CAD system that builds the part, in the template's box over the title. NX builds
+          nothing yet: its look shows NX's own, from before the Designcenter name. */}
       <image
-        href={`/api/cad/logo?cad=${cad.id}`}
+        href={cad.look === 'nx' ? '/api/cad/logo/nx-classic' : `/api/cad/logo?cad=${cad.id}`}
         x={sheet.logoBox.x + sheet.logoBox.width * 0.1}
         y={sheet.logoBox.y + sheet.logoBox.height * 0.15}
         width={sheet.logoBox.width * 0.8}

@@ -147,10 +147,11 @@ api.MapGet("/cad/logo", (CadWorker cad, OtherCadLogos logos, HttpContext context
     return Results.Bytes(png, "image/png");
 });
 
-// Application icons by system, for the splash screen
-api.MapGet("/cad/logo/{system}", (string system, OtherCadLogos logos, HttpContext context) =>
+// Application icons by system, for the title bar in their looks. "nx-classic" is NX's from before the
+// Designcenter name, which its look puts on the drawing.
+api.MapGet("/cad/logo/{system}", (string system, OtherCadLogos logos, NxIcons nx, HttpContext context) =>
 {
-    if (logos.Png(system) is not { } png)
+    if ((system == "nx-classic" ? nx.ClassicLogo : logos.Png(system)) is not { } png)
     {
         return Results.NotFound();
     }
@@ -160,6 +161,18 @@ api.MapGet("/cad/logo/{system}", (string system, OtherCadLogos logos, HttpContex
 });
 
 api.MapGet("/settings", (UserSettingsStore store) => store.Load());
+
+// How the page is dressed, remembered between runs. It says nothing about which CAD system builds.
+api.MapPost("/settings/look", (LookRequest request, UserSettingsStore store) =>
+{
+    if (request.Look is not ("solidworks" or "inventor" or "nx"))
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["look"] = ["Not a look of this page."] });
+    }
+
+    store.Save(store.Load() with { Look = request.Look });
+    return Results.Ok(new { look = request.Look });
+});
 
 // Never saves on its own: only this explicit call saves, and it asks before overwriting.
 api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, UserSettingsStore store) =>
@@ -348,6 +361,8 @@ static object Summary(FastenerEvaluation e, string extension) => new
 };
 
 internal sealed record CylinderRequest(double DiameterMm, double LengthMm);
+
+internal sealed record LookRequest(string? Look);
 
 internal sealed record SaveRequest(string DocumentTitle, string? Folder, string? FileName, bool Overwrite = false,
     bool Bearing = false);

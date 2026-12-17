@@ -25,12 +25,11 @@ function pick(open: string[], own: string, inUse: string | null) {
  * Which CAD system builds the parts, whatever the page looks like: chosen in the title bar's menu, or
  * automatically from what is open. While something is being built it does not change.
  */
-export function useBackend(systems: CadSystem[], look: Look, busy: boolean) {
+export function useBackend(systems: CadSystem[], look: Look | null, busy: boolean) {
   const [statuses, setStatuses] = useState<CadStatuses>({})
   const [choice, setChoice] = useState<string | null>(null) // from the menu; null is automatic
   const [inUse, setInUse] = useState<string | null>(null)
   const [answered, setAnswered] = useState(false) // the question asked when several are open
-  const [asked, setAsked] = useState(false) // a look has been picked on the start screen
 
   // Ask every system whether it is open (they are started and closed outside this app): one question at a
   // time each, so a slow one doesn't hold up the other, and none while the page is hidden.
@@ -61,8 +60,9 @@ export function useBackend(systems: CadSystem[], look: Look, busy: boolean) {
   const setStatus = useCallback((id: string, status: CadStatus | string) => setStatuses((all) => ({ ...all, [id]: status })), [])
 
   const open = systems.filter((s) => isOpen(statuses[s.id])).map((s) => s.id)
-  const known = systems.every((s) => statuses[s.id] !== undefined)
-  const own = ownOf(look)
+  // Nothing is decided until the remembered look and every system's answer are in
+  const known = look !== null && systems.length > 0 && systems.every((s) => statuses[s.id] !== undefined)
+  const own = ownOf(look ?? 'solidworks')
   const wanted = choice ?? (known ? pick(open, own, inUse) : (inUse ?? own))
   const id = busy && inUse ? inUse : wanted
   // Remembered so that the automatic choice can stay with it
@@ -87,12 +87,6 @@ export function useBackend(systems: CadSystem[], look: Look, busy: boolean) {
     use(next: string) {
       setInUse(next)
       setAnswered(true)
-    },
-    /** The first look picked on the start screen also says which of several open systems is meant; later
-     * changes of look leave the CAD system alone. */
-    lookPicked() {
-      if (!asked && !answered) setInUse(null)
-      setAsked(true)
     },
   }
 }

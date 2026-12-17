@@ -1,5 +1,5 @@
 /* NX's (Designcenter's) dark theme, after the owner's screenshot of Designcenter 2606: title bar, tabs with a
-   teal underline above a ribbon with teal group names, a document tab over a white graphics window with a view
+   teal underline above a ribbon with teal group names, a document tab over a dark graphics window with a view
    triad, and commands as floating dialogs. NX's Menu bar, resource bar and Part Navigator are left out (the
    owner: they only repeated what was there). Only applies while the NX look is chosen; it is a look only,
    there is no NX adapter. */
@@ -129,19 +129,14 @@
 
 [data-look='nx'] .graphics {
   grid-area: graphics;
-  background: #fff;
+  background: linear-gradient(#35364f, #17172a); /* the sheet keeps its beige, as in the other looks */
 }
 [data-look='nx'] .sheet {
   padding: 2.8rem 0.5rem 90px 316px; /* clear of the dialog and the triad */
 }
-[data-look='nx'] .sheet .paper {
-  fill: #fff;
-  stroke: #8d8e9e;
-  stroke-width: 0.6;
-}
 [data-look='nx'] .sheet-empty {
   padding-left: 316px;
-  color: #555;
+  color: var(--muted);
 }
 [data-look='nx'] .view-tools {
   top: 8px;
@@ -162,8 +157,8 @@
   border-color: transparent;
 }
 [data-look='nx'] .view-cube:hover {
-  background: #e6fff7;
-  border-color: #00a57a;
+  background: var(--hover);
+  border-color: var(--accent);
 }
 .view-cube svg {
   display: block;
@@ -179,7 +174,7 @@
   stroke-width: 1;
 }
 .view-cube svg text {
-  fill: #333;
+  fill: #eeeef4;
   font-size: 11px;
 }
 
@@ -420,8 +415,5 @@
   }
   [data-look='nx'] .sheet {
     padding: 0;
-  }
-  [data-look='nx'] .sheet .paper {
-    stroke: none;
   }
 }

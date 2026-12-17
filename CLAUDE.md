@@ -230,17 +230,18 @@ reference/vba/                     original macros = the spec (read-only)
 - **Looks are skins; the CAD system is chosen apart** (2026-12-17, owner's request). `useCad()` gives the CAD
   system that builds (`id`, name, capabilities) and `look` ('solidworks' | 'inventor' | 'nx'). Styling and
   icons follow `look` (`data-look`, `/api/icons/{name}?look=`); requests (`X-Cad`), file names, capabilities
-  and the drawing's logo follow `id`. Never tie one to the other.
-  - Menu at the top right (`CadMenu`, `backend.ts`): Automatic (default) or a named system.
+  and the drawing's logo follow `id`. Never tie one to the other. One exception (owner's request): on NX's
+  look the drawing shows NX's pre-Designcenter logo (`/api/cad/logo/nx-classic`), as NX builds nothing.
+  - "Build in" menu at the top right (`CadMenu`, `backend.ts`): Automatic (default) or a named system.
   - Automatic: keep the one in use while it is open; else the one that is open; with several, the one the look
     is modelled on (NX: SOLIDWORKS). Nothing changes while a build or batch runs.
   - Several open and nobody has said: the page asks ("Which should build the parts?"), with the current one
     preselected. Two windows of the same program can't be told apart: the adapter takes one.
   - Changing it keeps every setting (pages are not remounted). Built results belong to their system
     (`useForCad`). Weldments stay listed but can't be built without SOLIDWORKS.
-- **Splash screen** (2026-12-17, owner's request; `web/src/Splash.tsx`): shown on every page load to choose
-  the look. It lies over the app (which is `inert` behind it), and the ribbon's "Start Screen" button brings
-  it back without losing anything. Inventor / NX icons are read from their local installs
+- **No splash screen** (2026-12-17; owner had it removed). "Appearance" at the top right (`LookMenu`) picks
+  the look; it is saved in `settings.json` (`UserSettings.Look`, `POST /api/settings/look`), since the page's
+  origin changes every run. The Inventor / NX title-bar icons are read from their local installs
   (`App/OtherCadLogos`, `/api/cad/logo/{inventor|nx}`), never stored in the repo.
 - **Dark SOLIDWORKS CommandManager** (same request): part types are ribbon buttons, tabs under the ribbon
   (Bolts & Screws, Nuts & Washers, Pins, Misc Hardware, Weldments, SKF, NSK); each page puts its buttons there with
@@ -257,11 +258,11 @@ reference/vba/                     original macros = the spec (read-only)
     screenshot), with Inventor's icons read from the install (`InventorIcons`; asked for by the SOLIDWORKS
     names, so add new icons to its table).
   - Anything CAD-specific in the page comes from `useCad()` (name, capabilities), never a fixed string.
-- **NX look** (2026-12-17; owner: port NX's UI, no technical work): **no NX adapter**. Choosing Siemens NX on
-  the start screen dresses the page as Designcenter (`web/src/nx.css`); the start tile says it has no adapter
-  and the menu says what builds. Built 2026-12-17, not yet checked by the owner.
+- **NX look** (2026-12-17; owner: port NX's UI, no technical work): **no NX adapter**. The NX appearance
+  dresses the page as Designcenter (`web/src/nx.css`), with a dark graphics window behind the same beige sheet
+  as the other looks; the "Build in" menu says what builds. Built 2026-12-17, not yet checked by the owner.
   - NX-only pieces: the panel floated as a command dialog, a document tab (the built part's name,
-    `docTitleSlot.ts`) over a white graphics window, the view triad (`web/src/Nx.tsx`). **No Part Navigator,
+    `docTitleSlot.ts`) over the graphics window, the view triad (`web/src/Nx.tsx`). **No Part Navigator,
     feature tree, File tab, Menu bar or resource bar**: the owner had them removed (2026-12-17) as repeats. Each
     command appears once outside the ribbon / dialog pair; don't add second buttons for it.
   - Icons are NX's own, read from `UGII\bitmaps\*.bma` in the install (`App/NxIcons`, `/api/icons/{name}?look=nx`,

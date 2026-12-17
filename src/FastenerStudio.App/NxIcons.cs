@@ -38,7 +38,6 @@ public sealed class NxIcons
         ["STANDARD_REBUILD"] = "model_update_plus",
         ["STANDARD_SAVE"] = "save",
         ["STANDARD_UNDO"] = "undo",
-        ["TASKPANE_HOME_TAB"] = "home",
         ["TBSTC_BOLT_COMPONENT"] = "machine_screw",
         ["TBSTC_NUT_COMPONENT"] = "nut",
         ["TBSTC_WASHER_COMPONENT"] = "concentric_arcs",
@@ -51,6 +50,11 @@ public sealed class NxIcons
     private readonly Lazy<Archive?> _dark = new(() => Archive.Open("darkstyle_high_quality.2l.bma"));
     private readonly Lazy<Archive?> _general = new(() => Archive.Open("high_quality.2l.bma"));
     private readonly ConcurrentDictionary<string, byte[]?> _cache = new(StringComparer.Ordinal);
+    private readonly Lazy<byte[]?> _logo = new(() => Archive.Open("high_quality.8s.bma")?.Png("nx_app.8s.bmp"));
+
+    /// <summary>NX's application icon from before it became Designcenter (128 px), which the NX look puts on
+    /// the drawing; null if NX isn't installed.</summary>
+    public byte[]? ClassicLogo => _logo.Value;
 
     /// <summary>A PNG for a SOLIDWORKS icon name; null if there is none or NX isn't installed.</summary>
     public byte[]? Png(string name) =>

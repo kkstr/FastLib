@@ -2,7 +2,7 @@
 
 Standard-part generator for CAD. A small Windows desktop program opens a page in your browser with a
 menu and a 2D technical drawing of the part, and builds native parts in your CAD system: SOLIDWORKS or Autodesk
-Inventor, whichever is open (or the one you pick at the top right). The start screen picks how the page looks:
+Inventor, whichever is open (or the one you pick at the top right). "Appearance", beside it, picks how the page looks:
 SOLIDWORKS, Inventor or NX.
 
 It replaces three working SOLIDWORKS VBA macros:

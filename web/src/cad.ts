@@ -7,7 +7,13 @@ export const SOLIDWORKS: CadSystem = { id: 'solidworks', name: 'SOLIDWORKS', par
 /** What the page is dressed as. NX is a look only: it has no adapter, so its parts are built in SOLIDWORKS. */
 export type Look = 'solidworks' | 'inventor' | 'nx'
 
-/** The choice on the start screen: the CAD system that builds the parts, and the look of the page. */
+export const LOOKS: { id: Look; name: string }[] = [
+  { id: 'solidworks', name: 'SOLIDWORKS' },
+  { id: 'inventor', name: 'Inventor' },
+  { id: 'nx', name: 'NX' },
+]
+
+/** The two choices at the top right: the CAD system that builds the parts, and the look of the page. */
 export type Cad = CadSystem & { look: Look }
 
 export const CadContext = createContext<Cad>({ ...SOLIDWORKS, look: 'solidworks' })
