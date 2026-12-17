@@ -10,7 +10,6 @@ import { CheckTable } from './CheckTable'
 import { FastenerPanel } from './FastenerPanel'
 import { LookMenu } from './LookMenu'
 import { useForCad } from './forCad'
-import { Icon } from './Icon'
 import { MiscPanel } from './MiscPanel'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
@@ -99,9 +98,7 @@ export default function App() {
     <CadContext value={chosen}>
       <div className="app" data-look={look}>
         <header className="title-bar">
-          {look === 'solidworks'
-            ? <Icon name="TBSTC_BOLT_COMPONENT" size={20} />
-            : <img className="icon" src={`/api/cad/logo/${look}`} width={22} height={22} alt="" />}
+          <img className="icon" src={`/api/cad/logo/${look}`} width={22} height={22} alt="" />
           <div className="title-text">
             <h1>FastenerStudio</h1>
             <span>{TABS.find((t) => t.id === tab)!.label}</span>

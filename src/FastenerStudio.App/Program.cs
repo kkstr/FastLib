@@ -28,7 +28,8 @@ builder.Services.AddSingleton<CadRouter>();
 builder.Services.AddSingleton<SolidWorksIcons>();
 builder.Services.AddSingleton<InventorIcons>();
 builder.Services.AddSingleton<NxIcons>();
-builder.Services.AddSingleton<OtherCadLogos>();
+builder.Services.AddSingleton<CadLogos>();
+builder.Services.AddSingleton<ToolboxPictures>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
 builder.Services.AddSingleton<BearingLibrary>();
@@ -136,7 +137,7 @@ api.MapGet("/icons/{name}", (string name, string? look, SolidWorksIcons solidWor
 });
 
 // The chosen CAD system's logo, for the box on the drawing sheet
-api.MapGet("/cad/logo", (CadWorker cad, OtherCadLogos logos, HttpContext context) =>
+api.MapGet("/cad/logo", (CadWorker cad, CadLogos logos, HttpContext context) =>
 {
     if ((cad.Logo() ?? logos.Png(cad.Id)) is not { } png)
     {
@@ -149,9 +150,21 @@ api.MapGet("/cad/logo", (CadWorker cad, OtherCadLogos logos, HttpContext context
 
 // Application icons by system, for the title bar in their looks. "nx-classic" is NX's from before the
 // Designcenter name, which its look puts on the drawing.
-api.MapGet("/cad/logo/{system}", (string system, OtherCadLogos logos, NxIcons nx, HttpContext context) =>
+api.MapGet("/cad/logo/{system}", (string system, CadLogos logos, NxIcons nx, HttpContext context) =>
 {
     if ((system == "nx-classic" ? nx.ClassicLogo : logos.Png(system)) is not { } png)
+    {
+        return Results.NotFound();
+    }
+
+    context.Response.Headers.CacheControl = "max-age=3600";
+    return Results.Bytes(png, "image/png");
+});
+
+// SOLIDWORKS Toolbox's picture of a kind of part, by the page's id for it
+api.MapGet("/part-pictures/{id}", (string id, ToolboxPictures pictures, HttpContext context) =>
+{
+    if (pictures.Png(id) is not { } png)
     {
         return Results.NotFound();
     }

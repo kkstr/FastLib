@@ -242,7 +242,7 @@ reference/vba/                     original macros = the spec (read-only)
 - **No splash screen** (2026-12-17; owner had it removed). "Appearance" at the top right (`LookMenu`) picks
   the look; it is saved in `settings.json` (`UserSettings.Look`, `POST /api/settings/look`), since the page's
   origin changes every run. The Inventor / NX title-bar icons are read from their local installs
-  (`App/OtherCadLogos`, `/api/cad/logo/{inventor|nx}`), never stored in the repo.
+  (`App/CadLogos`, `/api/cad/logo/{inventor|nx}`), never stored in the repo.
 - **One layout for every look** (2026-12-17, owner's request; `index.css` holds it, `inventor.css` / `nx.css`
   only change colours and shapes): title centred in the window, tabs over a ribbon of captioned groups, panel,
   graphics, status bar. **Don't add** what the owner crossed out: a panel heading with OK / Reset (the panel
@@ -255,10 +255,17 @@ reference/vba/                     original macros = the spec (read-only)
 - **Icons are SOLIDWORKS' own**, read at run time from `swStyleBlueu.dll` / `swStyleColoru.dll` in the
   local install (`SolidWorksIcons`, `/api/icons/{PNG resource name without PNG_ and size}`). They are
   Dassault's artwork: never copy them into the repo or the program.
-- **Part-type pictures are our own** (2026-12-17, owner: too many buttons shared one icon): no CAD install or
-  free set tells the types apart. `web/src/PartIcon.tsx`, one small SVG per fastener and misc type, bearing
-  type and closure, and weldment region, asked for as `part:<id>`, the same in every look (accent colour per
-  look). CAD icons stay for commands and fields. A new type needs its picture there (else a plain square).
+- **Part-type pictures** (2026-12-17, owner: each type its own icon, then: use the CAD install's assets
+  rather than drawing them), asked for as `part:<id>`:
+  - SOLIDWORKS look: Toolbox's own pictures, the Windows thumbnails of its part files (`App/ToolboxPictures`,
+    `/api/part-pictures/{id}`; location from the registry; SOLIDWORKS not started). Toolbox draws grade C like
+    A/B, hardened pins like unhardened, and most nuts and washers alike: C / H letters mark the first two.
+  - Otherwise our SVGs in `web/src/PartIcon.tsx`: Inventor and NX looks (their installs have none), and types
+    Toolbox lacks (button head with collar, lip seal, seal options, weldment regions). A new type needs a
+    drawing there, and a Toolbox entry if it has one.
+  - Menu chrome (tabs, ribbon, panels) is CSS after the owner's screenshots in all looks: the installs draw it
+    from colours in code. Only icons, logos and a few hover slices are files. Title bar icons are each
+    program's own (`App/CadLogos`).
 - **Stage 6, Inventor: built and API-verified 2026-12-17** (owner asked for it, with an Inventor look), not
   yet checked by the owner. `FastenerStudio.Cad.Inventor`: fasteners, misc hardware and bearings as `.ipt`,
   geometry self-check passing for every family, iProperties, materials, iMates, save and batch. Cosmetic

@@ -8,7 +8,7 @@ namespace FastenerStudio.App;
 /// install on this computer: they are their makers' artwork, so they are never copied into the program or
 /// its repository. The files are opened as data only, none of their code runs.
 /// </summary>
-public sealed class OtherCadLogos
+public sealed class CadLogos
 {
     private const uint AsDataFile = 0x02;
     private const uint AsImageResource = 0x20;
@@ -17,13 +17,18 @@ public sealed class OtherCadLogos
 
     private readonly ConcurrentDictionary<string, byte[]?> _logos = new();
 
-    /// <summary>A PNG for "inventor" or "nx"; null if this computer doesn't have it.</summary>
+    /// <summary>A PNG for "solidworks", "inventor" or "nx"; null if this computer doesn't have it.</summary>
     public byte[]? Png(string system) => system switch
     {
+        "solidworks" => _logos.GetOrAdd(system, _ => LargestIcon(SolidWorksFile())),
         "inventor" => _logos.GetOrAdd(system, _ => LargestIcon(InventorFile())),
         "nx" => _logos.GetOrAdd(system, _ => LargestIcon(NxFile())),
         _ => null,
     };
+
+    private static string? SolidWorksFile() =>
+        SolidWorksRegistry.Newest("Setup", "SolidWorks Folder") is { } folder
+        && Path.Combine(folder, "SLDWORKS.exe") is var exe && File.Exists(exe) ? exe : null;
 
     /// <summary>The branding library of the newest Inventor.</summary>
     private static string? InventorFile() => Newest("Autodesk", "Inventor *", @"Bin\BrandRes.dll");

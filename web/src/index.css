@@ -64,6 +64,9 @@ body,
 .title-bar span {
   color: var(--muted);
 }
+.title-bar > .icon {
+  object-fit: contain;
+}
 .icon {
   flex: none;
   object-fit: contain;
@@ -116,6 +119,27 @@ body,
   font-size: 12px;
   font-weight: 800;
   text-anchor: end;
+}
+/* a Toolbox picture, with its letter where it needs one */
+.part-picture {
+  position: relative;
+  display: inline-block;
+}
+.part-picture img {
+  display: block;
+}
+.part-picture span {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  color: var(--part-accent, #ffb230);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 2px #000, 0 0 2px #000;
+}
+.ribbon button:disabled .part-picture img {
+  opacity: 0.45;
 }
 .icon.missing {
   fill: none;
