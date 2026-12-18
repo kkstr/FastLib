@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, type PdmSettings } from './api'
 import { TitleMenu } from './TitleMenu'
 import { message } from './message'
+import { pdmState } from './pdmState'
 
 const OFF: PdmSettings = {
   enabled: false,
@@ -17,14 +18,19 @@ const OFF: PdmSettings = {
   stateCustom: null,
 }
 
-/** What PDM mode is meant to do (docs/pdm-features.md has the full list). None of it is built yet. */
+/** What PDM mode does now. */
+const WORKING = [
+  'A batch checks out the parts already in the vault, replaces them and checks them in; new parts are added',
+  'Save has a tick to check the new part in to the vault',
+  'Part number, description, material and standard go into the card variables named below',
+  'Parts checked out by someone else are never touched; the batch plan says what the vault will do first',
+]
+
+/** What is planned and not built (docs/pdm-features.md has the full list). */
 const PLANNED = [
-  'Check out, replace and check in files in a batch, instead of skipping read-only ones',
-  'Save a new part into the vault and check it in, with a comment',
-  'Fill the vault card variables, and set the state of new library parts',
+  'Set the state of new library parts',
   'Look in the vault before building, and offer the part that is already there',
   'Audit the library folder against the standards and the property names',
-  'Show who has a file checked out, and its state and revision, before a batch',
   'Where used: list the assemblies that use a fastener or bearing',
   'A preview of every vault action before anything is written',
 ]
@@ -58,6 +64,48 @@ const FIELDS: { title: string; fields: { key: Text; label: string; placeholder: 
     ],
   },
 ]
+
+/** Logs in with the saved settings, and looks at one file: both read-only, for checking the setup. */
+function PdmCheck() {
+  const [path, setPath] = useState('')
+  const [text, setText] = useState<{ ok: boolean; text: string } | null>(null)
+  const [working, setWorking] = useState(false)
+
+  const run = async (job: () => Promise<{ ok: boolean; text: string }>) => {
+    setWorking(true)
+    try {
+      setText(await job())
+    } catch (e) {
+      setText({ ok: false, text: message(e) })
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  const test = () =>
+    run(async () => {
+      const r = await api.pdmTest()
+      return { ok: r.connected, text: r.connected && r.root ? `${r.message} Vault folder: ${r.root}` : r.message }
+    })
+  const inspect = () =>
+    run(async () => {
+      const r = await api.pdmInspect(path)
+      const i = r.info
+      if (!i) return { ok: false, text: r.message }
+      if (!i.inVault) return { ok: true, text: 'Not in the vault.' }
+      const lock = i.checkedOutBy ? (i.checkedOutHere ? 'checked out by you here' : `checked out by ${i.checkedOutBy}`) : 'checked in'
+      return { ok: true, text: `In the vault, ${lock}. State ${i.state ?? '?'}, revision ${i.revision ?? '?'}.` }
+    })
+
+  return (
+    <div className="pdm-check">
+      <button type="button" onClick={() => void test()} disabled={working}>Test connection</button>
+      <input type="text" aria-label="A file in the vault" placeholder="Check one file: C:\Vault\Library\part.SLDPRT" value={path} onChange={(e) => setPath(e.target.value)} />
+      <button type="button" onClick={() => void inspect()} disabled={working || path.trim() === ''}>Look up file</button>
+      {text && <p className={`status ${text.ok ? 'ok' : 'bad'}`} role="status">{text.text}</p>}
+    </div>
+  )
+}
 
 /** The vault settings, edited and saved here. Opened fresh each time the menu drops. */
 function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings) => void }) {
@@ -107,23 +155,30 @@ function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings)
 
 /**
  * The PDM mode switch at the top right. With it off nothing about a vault shows or is asked for. With it on the
- * vault's locations and names are kept here for the vault features, which are not built yet (so nothing else on
- * the page changes).
+ * vault's locations and names are kept here, batches and saves go through the vault, and the connection can be tested.
  */
 export function PdmMenu() {
   const [pdm, setPdm] = useState<PdmSettings>(OFF)
 
   useEffect(() => {
-    api.settings().then((s) => setPdm(s.pdm ?? OFF), () => undefined)
+    api.settings().then(
+      (s) => {
+        setPdm(s.pdm ?? OFF)
+        pdmState.set({ enabled: s.pdm?.enabled === true })
+      },
+      () => undefined,
+    )
   }, [])
 
   const setEnabled = async (enabled: boolean) => {
     const previous = pdm
     setPdm({ ...pdm, enabled })
+    pdmState.set({ enabled })
     try {
       setPdm(await api.savePdm({ ...pdm, enabled }))
     } catch {
       setPdm(previous)
+      pdmState.set({ enabled: previous.enabled })
     }
   }
 
@@ -146,9 +201,17 @@ export function PdmMenu() {
           {pdm.enabled ? (
             <>
               <p className="pdm-note">
-                The vault features below are planned and not built yet. These settings are saved for them.
+                Not yet tried against a real vault: test in a vault that isn't your production one first. Save the
+                settings, then test the connection.
               </p>
               <PdmForm pdm={pdm} onSaved={setPdm} />
+              <PdmCheck />
+              <details>
+                <summary>What PDM mode does</summary>
+                <ul>
+                  {WORKING.map((p) => <li key={p}>{p}</li>)}
+                </ul>
+              </details>
               <details>
                 <summary>Planned vault features</summary>
                 <ul>
@@ -158,8 +221,8 @@ export function PdmMenu() {
             </>
           ) : (
             <p className="pdm-note">
-              Turn this on only if your files live in a PDM vault. It adds the vault settings and, later, the vault
-              features. With it off none of that is shown.
+              Turn this on only if your files live in a PDM vault. It adds the vault settings and makes batches and
+              saves check parts in and out. With it off none of that is shown.
             </p>
           )}
         </div>

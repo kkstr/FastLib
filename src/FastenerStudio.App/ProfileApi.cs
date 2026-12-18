@@ -56,21 +56,11 @@ internal static class ProfileApi
         api.MapPost("/profiles/build", BuildAsync);
         api.MapPost("/profiles/save", SaveAsync);
 
-        api.MapPost("/profiles/batch/plan", (ProfileBatchPlanRequest request) =>
-        {
-            var items = ProfileBatchPlanner.Plan(request.Batch);
-            var folder = ApiSupport.CleanFolder(request.Folder);
-            return Results.Ok(new
-            {
-                total = items.Count,
-                valid = items.Count(i => i.IsValid),
-                invalid = items.Where(i => !i.IsValid).Select(i => new { i.Label, message = string.Join(" ", i.Problems) }),
-                folder = folder is not null && Directory.Exists(folder) ? BatchPlanner.Inspect(items, folder) : null,
-            });
-        });
+        api.MapPost("/profiles/batch/plan", (ProfileBatchPlanRequest request, PdmService pdm) =>
+            ApiSupport.Plan(ProfileBatchPlanner.Plan(request.Batch), ApiSupport.CleanFolder(request.Folder), pdm));
 
         api.MapPost("/profiles/batch/start", async (ProfileBatchStartRequest request, CadWorker cad, BatchService batch,
-            UserSettingsStore store) =>
+            PdmService pdm, UserSettingsStore store) =>
         {
             if (!cad.SupportsProfiles)
             {
@@ -78,7 +68,7 @@ internal static class ProfileApi
             }
 
             var folder = ApiSupport.CleanFolder(request.Folder);
-            var (started, problem) = await ApiSupport.StartBatch(cad, batch, ProfileBatchPlanner.Plan(request.Batch), folder,
+            var (started, problem) = await ApiSupport.StartBatch(cad, batch, pdm, ProfileBatchPlanner.Plan(request.Batch), folder,
                 request.ReplaceExisting);
             if (started)
             {

@@ -56,6 +56,7 @@ builder.Services.AddSingleton<CadLogos>();
 builder.Services.AddSingleton<CadThemes>();
 builder.Services.AddSingleton<BatchService>();
 builder.Services.AddSingleton<UserSettingsStore>();
+builder.Services.AddSingleton<PdmService>();
 builder.Services.AddSingleton<CatalogueStore>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -100,6 +101,7 @@ api.MapGet("/health", () => Results.Ok(new
 api.MapCad();
 api.MapArt();
 api.MapSettings();
+api.MapPdm();
 api.MapFasteners();
 api.MapProfiles();
 api.MapBearings();

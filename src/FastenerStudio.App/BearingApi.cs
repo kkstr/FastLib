@@ -51,27 +51,16 @@ internal static class BearingApi
                 : warnings);
         });
 
-        api.MapPost("/bearings/batch/plan", (BearingPlanRequest request, CadWorker cad) =>
-        {
-            var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, cad.SupportsBearingInternals), cad);
-            var folder = ApiSupport.CleanFolder(request.Folder);
-            var state = folder is not null && Directory.Exists(folder) ? Core.Batch.BatchPlanner.Inspect(items, folder) : null;
-            return Results.Ok(new
-            {
-                total = items.Count,
-                valid = items.Count(i => i.IsValid),
-                invalid = items.Where(i => !i.IsValid)
-                    .Select(i => new { i.Label, message = string.Join(" ", i.Problems) }),
-                folder = state,
-            });
-        });
+        api.MapPost("/bearings/batch/plan", (BearingPlanRequest request, CadWorker cad, PdmService pdm) =>
+            ApiSupport.Plan(ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, cad.SupportsBearingInternals), cad),
+                ApiSupport.CleanFolder(request.Folder), pdm));
 
         api.MapPost("/bearings/batch/start", async (BearingStartRequest request, CadWorker cad, BatchService batch,
-            UserSettingsStore store) =>
+            PdmService pdm, UserSettingsStore store) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
             var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, cad.SupportsBearingInternals), cad);
-            var (started, problem) = await ApiSupport.StartBatch(cad, batch, items, folder, request.ReplaceExisting);
+            var (started, problem) = await ApiSupport.StartBatch(cad, batch, pdm, items, folder, request.ReplaceExisting);
             if (started)
             {
                 store.Save(store.Load() with { BearingFolder = folder });

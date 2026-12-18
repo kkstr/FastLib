@@ -245,7 +245,7 @@ public sealed class BatchTests : IDisposable
     }
 
     /// <summary>Builds "documents" that measure exactly as expected (times VolumeFactor) and saves text files.</summary>
-    private sealed class FakeCad : ICadAdapter
+    internal sealed class FakeCad : ICadAdapter
     {
         public string Name => "FakeCAD";
 
@@ -304,8 +304,15 @@ public sealed class BatchTests : IDisposable
             return new CadBuildResult(title, measured, Warning is null ? [] : [Warning], []);
         }
 
+        public CadSaveStatus SaveStatus { get; init; } = CadSaveStatus.Saved;
+
         public CadSaveResult Save(string documentTitle, string path, bool overwrite)
         {
+            if (SaveStatus != CadSaveStatus.Saved)
+            {
+                return new(SaveStatus, "Not saved");
+            }
+
             File.WriteAllText(path, "new");
             Open[Open.IndexOf(documentTitle)] = Path.GetFileName(path);
             return new(CadSaveStatus.Saved, "Saved", path, Path.GetFileName(path));

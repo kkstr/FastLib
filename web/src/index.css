@@ -1317,3 +1317,24 @@ progress {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+.pdm-check {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+.pdm-check input[type='text'] {
+  min-width: 0;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  color: inherit;
+  font-size: 12px;
+}
+.pdm-check .status {
+  grid-column: 1 / -1;
+  margin: 0;
+}

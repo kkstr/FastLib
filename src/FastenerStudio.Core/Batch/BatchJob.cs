@@ -1,4 +1,5 @@
 using FastenerStudio.Core.Cad;
+using FastenerStudio.Core.Pdm;
 
 namespace FastenerStudio.Core.Batch;
 
@@ -41,6 +42,7 @@ public sealed class BatchJob
     private readonly Lock _lock = new();
     private readonly IReadOnlyList<BatchItem> _items;
     private readonly bool _replaceExisting;
+    private readonly PdmSession? _pdm;
     private readonly Dictionary<BatchOutcome, int> _counts = [];
     private readonly List<BatchItemResult> _problems = [];
     private readonly Dictionary<string, int> _warnings = [];
@@ -50,13 +52,15 @@ public sealed class BatchJob
     private string _stopReason = "";
     private volatile bool _cancel;
 
-    public BatchJob(IReadOnlyList<BatchItem> items, string folder, bool replaceExisting)
+    /// <param name="pdm">PDM mode: saved files are checked in to the vault (see <see cref="BatchRunner.Process"/>).</param>
+    public BatchJob(IReadOnlyList<BatchItem> items, string folder, bool replaceExisting, PdmSession? pdm = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(folder);
         _items = items;
         Folder = folder;
         _replaceExisting = replaceExisting;
+        _pdm = pdm;
     }
 
     public string Folder { get; }
@@ -103,7 +107,7 @@ public sealed class BatchJob
             BatchItemResult result;
             try
             {
-                result = await onCad(cad => BatchRunner.Process(cad, item, Folder, _replaceExisting)).ConfigureAwait(false);
+                result = await onCad(cad => BatchRunner.Process(cad, item, Folder, _replaceExisting, _pdm)).ConfigureAwait(false);
             }
             catch (CadException ex) when (ex.InnerException is TimeoutException)
             {
