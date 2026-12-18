@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FolderSetting, SaveResult } from './api'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 import { message } from './message'
 import { pdmState, usePdmState } from './pdmState'
+import { useAutoSave } from './autoSave'
 
 /** Explicit "Save as" for a built part. Never saves on its own; asks before overwriting. */
 export function SavePanel<T extends SaveResult>(props: {
@@ -18,17 +19,24 @@ export function SavePanel<T extends SaveResult>(props: {
   vault?: boolean
 }) {
   const pdm = usePdmState()
+  const [auto, setAuto] = useAutoSave()
+  const tried = useRef(false)
   const [folder, setFolder] = useRememberedFolder(props.remembered)
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<SaveResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const save = async (overwrite: boolean) => {
+  // `byItself`: saved because the tick box is on, so it never asks to replace a file, it just says it was left alone
+  const save = async (overwrite: boolean, byItself = false) => {
     setSaving(true)
     setError(null)
     try {
       const r = await props.save(folder, overwrite)
       if (r.status === 'Exists' && !overwrite) {
+        if (byItself) {
+          setOutcome({ ...r, message: `Not saved automatically: ${r.message} The part is left open; use the button to replace it.` })
+          return
+        }
         if (window.confirm(r.message)) return await save(true)
         setOutcome({ ...r, message: 'Not saved: the part is left open, unsaved.' })
         return
@@ -43,6 +51,15 @@ export function SavePanel<T extends SaveResult>(props: {
   }
 
   const saved = outcome?.status === 'Saved'
+
+  // With the tick box on, a part that has just been built is saved into the folder once, without a click
+  useEffect(() => {
+    if (!auto || tried.current || folder.trim() === '') return
+    tried.current = true
+    void Promise.resolve().then(() => save(false, true))
+    // runs once per built part (guarded by `tried`); `save` is rebuilt every render and must not retrigger it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, folder])
   return (
     <div className="save">
       <p className="pm-caption">{props.label}</p>
@@ -52,6 +69,10 @@ export function SavePanel<T extends SaveResult>(props: {
       <button type="button" onClick={() => void save(false)} disabled={saving || saved || folder.trim() === ''}>
         {saving ? 'Saving…' : saved ? 'Saved' : `Save as ${props.fileName}`}
       </button>
+      <label className="check">
+        <input type="checkbox" checked={auto} onChange={(e) => void setAuto(e.target.checked)} />
+        Save new parts here automatically
+      </label>
       {pdm.enabled && props.vault !== false && (
         <label className="check">
           <input type="checkbox" checked={pdm.checkIn} disabled={saved} onChange={(e) => pdmState.set({ checkIn: e.target.checked })} />
