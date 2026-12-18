@@ -472,7 +472,7 @@ reference/vba/                     original macros = the spec (read-only)
     `Cad.Inventor/Macros/`**, not scripts: type-checked at build, and each says what it did. Core: `NativeMacro` (what
     it is, its settings, `Resolve` checks values); `ICadAdapter.NativeMacros` / `RunNativeMacro`; App: `/api/cad-macros`.
     A port keeps the original's id, name, category and CodeStack link (`InventorMacros.Port`). The Macros tab runs
-    in the system picked on its ribbon, whichever one builds parts. NX has none. **Done so far: 25** (first batch),
+    in the system picked on its ribbon, whichever one builds parts. NX has none. **Done so far: 44** (two batches; "Remove color" has no working API call in Inventor 2027),
     each run against real parts, assemblies and drawings in Inventor 2027.1; the rest are still to do.
   - `tools/import-codestack.py <clone>` makes `Core/Macros/codestack/`; sources are copied unchanged. **Read new or
     changed macros before committing**: the program runs them.

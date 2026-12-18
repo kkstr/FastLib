@@ -132,7 +132,7 @@ internal static class ModelMacros
     }
 
     /// <summary>"kRectangularPatternFeatureObject" -> "Rectangular Pattern".</summary>
-    private static string KindOf(ObjectTypeEnum type)
+    internal static string KindOf(ObjectTypeEnum type)
     {
         var name = Regex.Replace(type.ToString(), "^k|(Feature)?Object$", "");
         name = Regex.Replace(name, "(?<=[a-z0-9])(?=[A-Z])", " ");
