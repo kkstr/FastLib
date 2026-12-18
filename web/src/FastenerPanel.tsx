@@ -4,6 +4,7 @@ import {
   type FastenerBuildResult,
   type FastenerRequest,
   type FastenerType,
+  type Jump,
   type SizeOptions,
   type ThreadMode,
 } from './api'
@@ -71,6 +72,8 @@ export function FastenerPanel(props: {
   ref?: Ref<TypeChooser>
   /** Buttons for the ribbon before this page's types. */
   ribbonStart?: ReactNode
+  /** A part the search chose: opened with its size and length once the types are known. */
+  jump?: Jump
 }) {
   const cad = useCad()
   const start: FastenerRequest = { ...DEFAULTS, typeId: props.startType, size: props.startSize }
@@ -123,6 +126,20 @@ export function FastenerPanel(props: {
     setResult(null)
     setBuildError(null)
     setRequest((r) => ({ ...r, ...patch }))
+  }
+
+  // A search result opens its part: the type, then the size, length and pitch it was written with
+  const [jumped, setJumped] = useState(0)
+  const jump = props.jump
+  if (jump && jump.seq !== jumped && types.length > 0) {
+    setJumped(jump.seq)
+    const target = types.find((t) => t.id === jump.typeId)
+    if (target) {
+      const size = jump.size && target.sizes.includes(jump.size) ? jump.size : target.sizes.includes(request.size) ? request.size : target.sizes[0]
+      setResult(null)
+      setBuildError(null)
+      setRequest((r) => ({ ...r, typeId: target.id, size, length: jump.length ?? undefined, pitch: jump.pitch ?? undefined, grade: undefined, material: undefined, dimensions: undefined }))
+    }
   }
 
   const changeType = (typeId: string) => {

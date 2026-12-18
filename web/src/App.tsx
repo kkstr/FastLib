@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
-import { api, setApiCad, type CadMaterial, type CadSystem } from './api'
+import { api, setApiCad, type CadMaterial, type CadSystem, type Jump, type SearchResult } from './api'
 import { useBackend } from './backend'
 import { BearingsPage } from './BearingsPage'
 import { useBatch } from './batch'
@@ -15,6 +15,7 @@ import { DiagnosticsDialog, FoldersDialog } from './Manage'
 import { MiscHardwarePage } from './MiscHardwarePage'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
+import { SearchBox } from './SearchBox'
 import { ToolsPanel } from './ToolsPanel'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
@@ -52,6 +53,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(page)
   // A page is loaded when first opened and then kept, so switching doesn't lose what was chosen.
   const [opened, setOpened] = useState<Page[]>([page])
+  // The part the search last chose, for the page it opens
+  const [jump, setJump] = useState<Jump | null>(null)
   const [dialog, setDialog] = useState<'folders' | 'diagnostics' | null>(null)
   const [systems, setSystems] = useState<CadSystem[]>([])
   // What the page is dressed as, remembered between runs (null until it is read). It says nothing about
@@ -73,6 +76,11 @@ export default function App() {
     setPage(next)
     setOpened((pages) => (pages.includes(next) ? pages : [...pages, next]))
     location.hash = next
+  }
+
+  const go = (r: SearchResult) => {
+    show(r.page)
+    setJump((j) => ({ ...r, seq: (j?.seq ?? 0) + 1 }))
   }
 
   useEffect(() => {
@@ -127,6 +135,7 @@ export default function App() {
             <span>{TABS.find((t) => t.id === page)!.label}</span>
           </div>
           <div className="title-menus">
+            <SearchBox onPick={go} />
             <LookMenu look={look} onChoose={dress} />
             <CadMenu systems={systems} backend={backend} busy={busy !== null} />
           </div>
@@ -163,13 +172,13 @@ export default function App() {
               (f) =>
                 opened.includes(f.id) && (
                   <div key={f.id} className="page" hidden={page !== f.id}>
-                    <FastenerPanel active={tab === f.id} groups={[...f.groups]} startType={f.startType} startSize={f.startSize} {...panel} />
+                    <FastenerPanel active={tab === f.id} groups={[...f.groups]} startType={f.startType} startSize={f.startSize} {...panel} jump={jump?.page === f.id ? jump : undefined} />
                   </div>
                 ),
             )}
             {opened.includes('misc') && (
               <div className="page" hidden={page !== 'misc'}>
-                <MiscHardwarePage active={tab === 'misc'} {...panel} />
+                <MiscHardwarePage active={tab === 'misc'} {...panel} jump={jump?.page === 'misc' ? jump : undefined} />
               </div>
             )}
             {opened.includes('profiles') && (
@@ -184,7 +193,7 @@ export default function App() {
             )}
             {opened.includes('tools') && (
               <div className="page" hidden={page !== 'tools'}>
-                <ToolsPanel active={tab === 'tools'} />
+                <ToolsPanel active={tab === 'tools'} jump={jump?.page === 'tools' ? jump : undefined} />
               </div>
             )}
             {opened.includes('macros') && (

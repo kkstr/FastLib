@@ -212,6 +212,19 @@ export type BearingBuildResult = BuildResult & { fileName: string; featureTree: 
 
 export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string; internals?: boolean; seals?: boolean }
 
+export type SearchResult = {
+  kind: 'fastener' | 'misc' | 'tool'
+  page: 'bolts' | 'nuts' | 'misc' | 'tools'
+  typeId: string
+  title: string
+  standard: string
+  size: string | null
+  length: number | null
+  pitch: number | null
+  detail: string
+}
+/** Where a search sends the page: the tab, and what to choose on it. `seq` makes the same choice twice count twice. */
+export type Jump = SearchResult & { seq: number }
 export type FitsPage = {
   holeLetters: string[]
   shaftLetters: string[]
@@ -537,6 +550,7 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
   save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
+  search: (q: string) => call<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`),
   fitsPage: () => call<FitsPage>('/api/tools/fits'),
   checkFit: (size: number, hole: string, shaft: string) => call<FitResult>('/api/tools/fits', post({ size, hole, shaft })),
   jointPage: () => call<JointPage>('/api/tools/joint'),

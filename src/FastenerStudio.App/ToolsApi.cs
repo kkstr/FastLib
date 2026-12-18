@@ -1,4 +1,5 @@
 using FastenerStudio.Core.Fasteners;
+using FastenerStudio.Core.Search;
 using FastenerStudio.Core.Tools;
 
 namespace FastenerStudio.App;
@@ -8,6 +9,8 @@ internal static class ToolsApi
 {
     public static void MapTools(this RouteGroupBuilder api)
     {
+        api.MapGet("/search", (string? q) => PartSearch.Find(q));
+
         api.MapGet("/tools/fits", () => Results.Ok(new
         {
             holeLetters = LimitsAndFits.HoleLetters,

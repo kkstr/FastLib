@@ -1060,6 +1060,28 @@ progress {
   padding: 0 8px;
   line-height: 18px;
 }
+.title-search {
+  position: relative;
+}
+.title-search input {
+  width: 13rem;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  color: inherit;
+  font-size: 12px;
+}
+.title-search .search-list {
+  left: 0;
+  right: auto;
+  width: 22rem;
+  max-width: 22rem;
+}
+.title-search .search-list button[aria-selected='true'] {
+  border-color: var(--accent);
+}
 .title-list {
   position: absolute;
   top: 100%;

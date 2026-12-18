@@ -21,7 +21,8 @@ suggested order. Standards tables must come from the owner's copies of the stand
 - Gears tab: roller-chain sprockets (ISO 606), timing pulleys (GT2 / HTD).
 
 ## Workflow
-- One search over every family ("M8x30 socket"), recent and favourite parts, optional approved-sizes list.
+- One search over every family ("M8x30 socket"): **built 2026-12-18** (fasteners, pins, misc hardware, Tools; not bearings,
+  gears, profiles, macros). Recent and favourite parts and an approved-sizes list are not done.
 - Export the 2D sheet as DXF / PDF from the page; later, create a real CAD drawing from the part.
 - One file with configurations per type (the VBA macro's option; fewer files in PDM). Not ported.
 - Weldments: CSV import / export of own sizes (not ported from the macro).
