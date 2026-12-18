@@ -148,6 +148,9 @@ reference/vba/                     original macros = the spec (read-only)
   `"<exe>" --background`; `--background` runs as normal but leaves the page closed (a second `--background` start
   does nothing). The tray menu's "Start with Windows" ticks / unticks the same value (`App/Desktop.cs`
   `StartWithWindows`), so it also works for a copy that wasn't installed. An upgrade puts the value back.
+  **On by default** (2026-12-18, owner): the first time any copy runs as a user (not Development, not `--no-browser`) it
+  switches the value on (`StartWithWindows.EnsureDefault`, `UserSettings.StartupDefaulted`), once; unticking it in the tray
+  stays off.
 - 2026-12-17: **SOLIDWORKS mate references are named "Default" and hold only the circular seating edge**
   (not the macro's "Fastener" / "Shaft" / "Housing": a named one only mates to the same name, so nothing
   happened on a plate). One per part. Inventor keeps its named Insert iMates. A screw with a modelled thread

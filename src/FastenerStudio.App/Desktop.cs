@@ -39,6 +39,24 @@ internal static class StartWithWindows
         }
     }
 
+    /// <summary>Starting with Windows is the default: the first time a copy runs it is switched on, and that is
+    /// remembered, so turning it off later (tray menu) stays off. The setup already does this for an installed copy.</summary>
+    public static void EnsureDefault(UserSettingsStore store)
+    {
+        var settings = store.Load();
+        if (settings.StartupDefaulted)
+        {
+            return;
+        }
+
+        if (!IsOn)
+        {
+            Set(true);
+        }
+
+        store.Save(settings with { StartupDefaulted = true });
+    }
+
     public static void Set(bool on)
     {
         using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key);

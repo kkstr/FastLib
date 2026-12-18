@@ -4,7 +4,7 @@ namespace FastenerStudio.App;
 
 /// <summary>Per-user choices remembered between runs.</summary>
 public sealed record UserSettings(string? OutputFolder = null, string? BatchFolder = null, string? ProfileFolder = null,
-    string? BearingFolder = null, string? Look = null);
+    string? BearingFolder = null, string? Look = null, bool StartupDefaulted = false);
 
 /// <summary>
 /// Stores <see cref="UserSettings"/> in %APPDATA%\FastLib\settings.json. Kept on the server because

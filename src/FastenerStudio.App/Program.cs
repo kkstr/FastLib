@@ -66,6 +66,10 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 
 var app = builder.Build();
 ProfileExtras.Load(app.Services.GetRequiredService<UserSettingsStore>());
+if (desktop)
+{
+    StartWithWindows.EnsureDefault(app.Services.GetRequiredService<UserSettingsStore>());
+}
 
 // Changes only from this program's own page: another site may send a form here, but the browser marks it with
 // that site's origin.
