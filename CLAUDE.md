@@ -88,7 +88,11 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
   pictures; none = SOLIDWORKS), so the server holds no "current CAD" (`CadRouter`).
   (2026-12-17) A call gets no answer after 5 minutes -> `CadException` (a batch stops); `/cad/status` answers
   with the last status while a call runs, and the page asks one at a time, so polls never queue up.
-- 2026-12-17: The server answers only to the host names localhost / 127.0.0.1, and refuses any POST whose
+- 2026-12-18: **The page is opened as `http://fastlib.localhost:5137`** (owner: a name, not the numbers). Browsers resolve
+  any `*.localhost` themselves (RFC 6761), so no hosts file or administrator; Windows' own resolver does not, so only
+  browsers can use it (`Browser.Friendly` in `App/Desktop.cs`). Kestrel still binds 127.0.0.1 only. Checked in Edge.
+  The port stays: dropping it needs port 80, which something else (IIS, Skype...) may hold.
+- 2026-12-17: The server answers only to the host names localhost / 127.0.0.1 (and fastlib.localhost), and refuses any POST whose
   Origin isn't its own page (stops other web sites driving it).
 - 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
