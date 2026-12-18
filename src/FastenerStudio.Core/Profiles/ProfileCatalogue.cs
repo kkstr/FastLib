@@ -42,7 +42,27 @@ public static class ProfileCatalogue
         return Parse(reader.ReadToEnd());
     });
 
-    public static IReadOnlyList<ProfileType> Types => Loaded.Value;
+    private static volatile IReadOnlyList<ProfileType>? _withExtra;
+
+    /// <summary>The built-in catalogue with the owner's own sizes, if any, put in.</summary>
+    public static IReadOnlyList<ProfileType> Types => _withExtra ?? Loaded.Value;
+
+    /// <summary>The catalogue the program shipped with.</summary>
+    public static IReadOnlyList<ProfileType> BuiltIn => Loaded.Value;
+
+    /// <summary>Puts the owner's CSV (see <see cref="ProfileCsv"/>) over the built-in catalogue; null or empty takes it away.</summary>
+    public static ProfileCsvReport UseExtra(string? csv)
+    {
+        if (string.IsNullOrWhiteSpace(csv))
+        {
+            _withExtra = null;
+            return ProfileCsvReport.None;
+        }
+
+        var (types, report) = ProfileCsv.Apply(csv, Loaded.Value);
+        _withExtra = types;
+        return report;
+    }
 
     public static ProfileType? Find(string? key) =>
         Types.FirstOrDefault(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase));

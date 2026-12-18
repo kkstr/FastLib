@@ -661,7 +661,13 @@ progress {
 .save {
   margin: 0.5rem 0;
 }
-.save button {
+.csv-buttons {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.5rem 0;
+}
+.save button,
+.csv-buttons button {
   width: 100%;
   overflow-wrap: anywhere;
 }

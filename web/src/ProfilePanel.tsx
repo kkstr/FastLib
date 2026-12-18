@@ -9,6 +9,7 @@ import { DrawingView } from './DrawingView'
 import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { ProfileBatchPanel } from './ProfileBatchPanel'
+import { ProfileCsvBox } from './ProfileCsvBox'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { DesignChecker, Field, Group, Workspace } from './Workspace'
@@ -19,7 +20,7 @@ const DEFAULTS: ProfileRequest = { typeKey: 'AU_SHS', size: '50 x 50 x 3.0' }
 
 /** The picture for a region's button (see PartIcon), by how its name starts. */
 const regionIcon = (region: string) =>
-  `part:region-${region.startsWith('Australia') ? 'au' : region.startsWith('Europe') ? 'eu' : region.startsWith('USA') ? 'us' : 'al'}`
+  `part:region-${region.startsWith('Australia') ? 'au' : region.startsWith('Europe') ? 'eu' : region.startsWith('USA') ? 'us' : region.startsWith('Aluminium') ? 'al' : 'own'}`
 
 /** Weldment profiles. Every list, value and name comes from the server (core). */
 export function ProfilePanel(props: { active: boolean; connected: boolean; busy: Busy; setBusy: (b: Busy) => void; batch: Batch }) {
@@ -38,6 +39,15 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   useEffect(() => {
     api.profileTypes().then(setTypes, (e: unknown) => setLoadError(message(e)))
   }, [])
+
+  // Your own sizes were loaded or removed: the lists change, and a choice that went with them goes back to the default
+  const reloadTypes = () => {
+    api.profileTypes().then((list) => {
+      setTypes(list)
+      setRequest((r) => (list.find((t) => t.key === r.typeKey)?.sizes.includes(r.size) ? { ...r } : DEFAULTS))
+      setResult(null)
+    }, (e: unknown) => setLoadError(message(e)))
+  }
 
   // Live check: standard, file name, problems, drawing
   const checked = useLiveCheck(request, api.checkProfile, setLoadError)
@@ -219,6 +229,8 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
           <CheckTable checks={result.checks} />
         </Group>
       )}
+
+      <ProfileCsvBox onChanged={reloadTypes} />
 
       <ProfileBatchPanel type={type} grade={request.grade} connected={connected} busy={props.busy} batch={props.batch} />
     </>

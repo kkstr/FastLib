@@ -26,6 +26,17 @@ internal static class ProfileApi
             Sizes = t.Sizes.Select(s => s.Label),
         }));
 
+        api.MapGet("/profiles/csv", () => Results.Ok(ProfileExtras.State()));
+
+        api.MapPost("/profiles/csv", (CsvRequest request, UserSettingsStore store) =>
+            request.Text is { Length: > 0 and <= ProfileExtras.MaxBytes } text
+                ? Results.Ok(ProfileExtras.Import(store, text))
+                : Results.BadRequest(new { error = "That is not a CSV file of profile sizes (empty, or over 5 MB)." }));
+
+        api.MapPost("/profiles/csv/clear", (UserSettingsStore store) => Results.Ok(ProfileExtras.Clear(store)));
+
+        api.MapGet("/profiles/csv/export", () => Results.Text(ProfileCsv.Export(ProfileCatalogue.Types), "text/csv"));
+
         api.MapPost("/profiles/drawing", (ProfileRequest request) =>
         {
             var evaluation = ProfileEvaluator.Evaluate(request);
@@ -180,3 +191,88 @@ internal sealed record ProfileSaveRequest(string? DocumentTitle, string? Folder,
 internal sealed record ProfileBatchPlanRequest(ProfileBatchRequest Batch, string? Folder = null);
 
 internal sealed record ProfileBatchStartRequest(ProfileBatchRequest Batch, string? Folder, bool ReplaceExisting = false);
+
+internal sealed record CsvRequest(string? Text);
+
+/// <summary>
+/// The owner's own profile sizes (the macro's "Extra sizes CSV"). The page sends the file's text; it is kept as
+/// <c>profiles-extra.csv</c> next to the settings and put over the built-in catalogue each time the program starts.
+/// The page never supplies a path.
+/// </summary>
+internal static class ProfileExtras
+{
+    public const int MaxBytes = 5_000_000;
+
+    private const string FileName = "profiles-extra.csv";
+    private static readonly Lock Gate = new();
+    private static ProfileCsvReport _report = ProfileCsvReport.None;
+    private static bool _active;
+
+    public static void Load(UserSettingsStore store)
+    {
+        var path = Path.Combine(store.Folder, FileName);
+        try
+        {
+            if (File.Exists(path) && new FileInfo(path).Length <= MaxBytes)
+            {
+                lock (Gate)
+                {
+                    _report = ProfileCatalogue.UseExtra(File.ReadAllText(path));
+                    _active = true;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Unreadable: the built-in catalogue stays
+        }
+    }
+
+    public static object State()
+    {
+        lock (Gate)
+        {
+            return new { active = _active, report = _active ? _report.Summary : null, types = ProfileCatalogue.Types.Count };
+        }
+    }
+
+    public static object Import(UserSettingsStore store, string text)
+    {
+        lock (Gate)
+        {
+            _report = ProfileCatalogue.UseExtra(text);
+            _active = true;
+            try
+            {
+                Directory.CreateDirectory(store.Folder);
+                File.WriteAllText(Path.Combine(store.Folder, FileName), text);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Used for this run, but not kept
+            }
+
+            return new { active = true, report = _report.Summary, types = ProfileCatalogue.Types.Count };
+        }
+    }
+
+    public static object Clear(UserSettingsStore store)
+    {
+        lock (Gate)
+        {
+            ProfileCatalogue.UseExtra(null);
+            _report = ProfileCsvReport.None;
+            _active = false;
+            try
+            {
+                File.Delete(Path.Combine(store.Folder, FileName));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Gone for this run
+            }
+
+            return new { active = false, report = (string?)null, types = ProfileCatalogue.Types.Count };
+        }
+    }
+}

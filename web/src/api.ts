@@ -361,6 +361,9 @@ export type MiscBatchRequest = { typeId: string; from?: string; to?: string; mat
 
 type Problem = { title?: string; detail?: string; errors?: Record<string, string[]> }
 
+/** Whether the owner's own profile sizes are in, and what loading them did. */
+export type ProfileCsvState = { active: boolean; report: string | null; types: number }
+
 export type Checked<E> = { evaluation: E; sheet: DrawingSheet | null }
 
 export class ApiError extends Error {}
@@ -553,6 +556,10 @@ export const api = {
   batchProgress: () => call<{ progress: BatchProgress | null }>('/api/batch'),
   batchCancel: () => call<{ progress: BatchProgress | null }>('/api/batch/cancel', post()),
   profileTypes: () => call<ProfileType[]>('/api/profiles/types'),
+  profileCsv: () => call<ProfileCsvState>('/api/profiles/csv'),
+  importProfileCsv: (text: string) => call<ProfileCsvState>('/api/profiles/csv', post({ text })),
+  clearProfileCsv: () => call<ProfileCsvState>('/api/profiles/csv/clear', post()),
+  exportProfileCsv: () => callText('/api/profiles/csv/export', {}),
   checkProfile: (request: ProfileRequest) => call<Checked<ProfileEvaluation>>('/api/profiles/check', post(request)),
   buildProfile: (request: ProfileRequest) => call<ProfileBuildResult>('/api/profiles/build', post(request)),
   saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean) =>

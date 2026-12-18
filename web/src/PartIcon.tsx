@@ -290,6 +290,7 @@ const ICONS: Record<string, () => ReactNode> = {
   'region-au': () => profile('M3 3H23V7H15.5V22H23V26H3V22H10.5V7H3Z', 'AS'),
   'region-eu': () => profile('M4 3H22V8H10V21H22V26H4Z', 'EN'),
   'region-us': () => profile('M4 3H10V20H24V26H4Z', 'US'),
+  'region-own': () => profile('M5 3H21V8H12V12H19V17H12V26H5Z', 'IN'),
   'region-al': () => (
     <>
       {profile('M2 2H9V5H7L11 9H15L19 5H17V2H24V9H21V7L17 11V15L21 19V17H24V24H17V21H19L15 17H11L7 21H9V24H2V17H5V19L9 15V11L5 7V9H2Z', 'AL')}
