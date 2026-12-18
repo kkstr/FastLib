@@ -512,9 +512,16 @@ reference/vba/                     original macros = the spec (read-only)
 - **PDM mode** (2026-12-18, owner: vault features need extra config that is redundant without a vault): a "PDM Off / On"
   menu in the top bar (`web/src/PdmMenu.tsx`, beside Appearance). On, it shows the vault settings (vault name, local
   folder, library folder, check-in comment, card variable names, states) saved in `settings.json` (`UserSettings.Pdm`,
-  `POST /api/settings/pdm`); off, nothing about a vault shows. **Only the switch and the settings exist**: the
-  planned features are listed in `docs/pdm-features.md` and none is built or reads the settings. Wait for the owner
-  before building any.
+  `POST /api/settings/pdm`); off, nothing about a vault shows.
+  **Implemented the same day (owner: "implement pdm mode"), UNVERIFIED against a real vault**: this PC has no PDM client.
+  When on: a batch (all four kinds) checks out parts already in the vault, replaces and checks them in, adds new ones, fills
+  the card variables, never touches a file locked by someone else, and refuses a folder outside the vault; the plan line
+  previews it (`ApiSupport.Plan`, `PdmPlanLine`); Save has a "Check in to the vault" tick (not for weldment profiles);
+  Top bar > PDM has Test connection and Look up file (read-only). Core `Pdm/` (`IVaultAdapter`, `PdmSession`, tested against
+  a fake vault, `PdmTests`); `BatchRunner` takes the session; App `EpdmVault` (late-bound COM `ConisioLib.EdmVault`, its own
+  STA thread, **no interop DLLs, none to commit**), `PdmService`, `PdmApi`. Not built, in `docs/pdm-features.md`: setting
+  states, library audit, find-before-build, part numbers from the vault, where-used / replace, state and revision in search
+  (`LibraryFolder`, `StateStandard`, `StateCustom` are stored, unused). Tell the owner to test in a non-production vault.
 - **Export DXF** (2026-12-18, owner: workflow ideas): an "Export DXF" ribbon command on every part page saves the sheet
   on screen. Core `Drawing/DxfWriter`: ASCII release 12, mm, y up, one layer per line style (hidden and centre carry
   their line types), true lines / arcs / circles (SVG path data is parsed back: M L H V A Z), arrowheads as SOLID, TEXT
@@ -527,6 +534,6 @@ reference/vba/                     original macros = the spec (read-only)
 ## Where to read more
 - `docs/vba-porting-notes.md` - what each macro does, hard-won SOLIDWORKS API lessons, naming rules.
 - `docs/inventor-porting-notes.md` - Inventor API lessons and how it differs.
-- `docs/pdm-features.md` - the vault features planned for PDM mode (none built).
+- `docs/pdm-features.md` - PDM mode: what is built (unverified against a vault) and what is planned.
 - `docs/ideas.md` - approved ideas not yet started (fastener scan first).
 - `reference/vba/` - the macros (import-ready .bas modules + UserForm code). Treat as the spec.

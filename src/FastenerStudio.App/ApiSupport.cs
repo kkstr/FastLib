@@ -1,5 +1,6 @@
 using FastenerStudio.Core.Batch;
 using FastenerStudio.Core.Cad;
+using FastenerStudio.Core.Pdm;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.App;
@@ -29,6 +30,7 @@ internal static class ApiSupport
         try
         {
             var result = await cad.Invoke(a => a.Build(recipe));
+            BuiltParts.Remember(result.DocumentTitle, recipe);
             var checks = recipe.Expected is not null && result.Measured is not null
                 ? GeometryCheck.Compare(recipe.Expected, result.Measured)
                 : [];
@@ -52,8 +54,38 @@ internal static class ApiSupport
     public static IReadOnlyList<BatchItem> ForCad(IReadOnlyList<BatchItem> items, CadWorker cad) =>
         [.. items.Select(i => i.WithExtension(cad.PartExtension))];
 
+    /// <summary>What a batch plan answers: counts, the invalid ones, the folder's state and, in PDM mode, what the vault would do.</summary>
+    public static IResult Plan(IReadOnlyList<BatchItem> items, string? folder, PdmService pdm)
+    {
+        var usable = folder is not null && Directory.Exists(folder);
+        object? vault = null;
+        if (usable && pdm.Enabled)
+        {
+            var session = pdm.Session(out var problem);
+            try
+            {
+                vault = session is null
+                    ? new { problem }
+                    : new { plan = session.Plan(items, folder!) };
+            }
+            catch (VaultException ex)
+            {
+                vault = new { problem = ex.Message };
+            }
+        }
+
+        return Results.Ok(new
+        {
+            total = items.Count,
+            valid = items.Count(i => i.IsValid),
+            invalid = items.Where(i => !i.IsValid).Select(i => new { i.Label, message = string.Join(" ", i.Problems) }),
+            folder = usable ? BatchPlanner.Inspect(items, folder!) : null,
+            vault,
+        });
+    }
+
     /// <returns>Whether the batch started, and otherwise why not.</returns>
-    public static async Task<(bool Started, IResult? Problem)> StartBatch(CadWorker cad, BatchService batch,
+    public static async Task<(bool Started, IResult? Problem)> StartBatch(CadWorker cad, BatchService batch, PdmService pdm,
         IReadOnlyList<BatchItem> items, string? folder, bool replaceExisting)
     {
         if (folder is null || !Directory.Exists(folder))
@@ -72,8 +104,51 @@ internal static class ApiSupport
             return (false, Results.Problem(title: "Not connected", detail: status.Message, statusCode: StatusCodes.Status409Conflict));
         }
 
-        return batch.TryStart(new BatchJob(items, folder, replaceExisting), cad)
+        var session = pdm.Session(out var pdmProblem);
+        if (pdmProblem is not null)
+        {
+            return (false, Results.Problem(title: "PDM mode can't be used", detail: pdmProblem, statusCode: StatusCodes.Status409Conflict));
+        }
+
+        if (session is not null && !session.IsInsideVault(Path.Combine(folder, "x")))
+        {
+            return (false, Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["folder"] = [$"PDM mode is on: choose a folder inside the vault ({session.Config.VaultRoot})."],
+            }));
+        }
+
+        return batch.TryStart(new BatchJob(items, folder, replaceExisting, session), cad)
             ? (true, null)
             : (false, Results.Problem(title: "A batch is already running", statusCode: StatusCodes.Status409Conflict));
+    }
+}
+
+/// <summary>The recipes of the parts built lately, by document title, so saving one can fill its vault card.</summary>
+internal static class BuiltParts
+{
+    private const int Keep = 50;
+    private static readonly Lock Gate = new();
+    private static readonly List<(string Title, PartRecipe Recipe)> Recent = [];
+
+    public static void Remember(string title, PartRecipe recipe)
+    {
+        lock (Gate)
+        {
+            Recent.RemoveAll(r => r.Title == title);
+            Recent.Add((title, recipe));
+            if (Recent.Count > Keep)
+            {
+                Recent.RemoveAt(0);
+            }
+        }
+    }
+
+    public static PartRecipe? Find(string? title)
+    {
+        lock (Gate)
+        {
+            return Recent.FirstOrDefault(r => r.Title == title).Recipe;
+        }
     }
 }

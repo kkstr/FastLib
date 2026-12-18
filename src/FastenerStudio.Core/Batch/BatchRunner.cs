@@ -1,4 +1,5 @@
 using FastenerStudio.Core.Cad;
+using FastenerStudio.Core.Pdm;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.Core.Batch;
@@ -48,15 +49,32 @@ public static class BatchRunner
     }
 
     /// <summary>Call on the CAD thread.</summary>
-    public static BatchItemResult Process(ICadAdapter cad, BatchItem item, string folder, bool replaceExisting)
+    /// <param name="pdm">PDM mode: files in the vault are checked out to be replaced and checked in again, new ones
+    /// are added, and files checked out by someone else are left alone. Null = no vault.</param>
+    public static BatchItemResult Process(ICadAdapter cad, BatchItem item, string folder, bool replaceExisting,
+        PdmSession? pdm = null)
     {
         ArgumentNullException.ThrowIfNull(cad);
         ArgumentNullException.ThrowIfNull(item);
         var path = PathFor(folder, item);
-        var exists = item.FileName.Length > 0 && File.Exists(path);
 
         BatchItemResult Result(BatchOutcome outcome, string message = "", IReadOnlyList<string>? warnings = null) =>
             new(item.Label, outcome, message, warnings);
+
+        PdmFile? vaultFile = null;
+        if (pdm is not null && item.FileName.Length > 0 && item.IsValid)
+        {
+            try
+            {
+                vaultFile = pdm.Begin(path);
+            }
+            catch (VaultException ex)
+            {
+                return Result(BatchOutcome.Failed, $"Vault: {ex.Message}");
+            }
+        }
+
+        var exists = item.FileName.Length > 0 && (File.Exists(path) || vaultFile?.Info.InVault == true);
 
         if (exists && !replaceExisting)
         {
@@ -68,11 +86,17 @@ public static class BatchRunner
             return Result(BatchOutcome.Invalid, string.Join(" ", item.Problems));
         }
 
+        if (vaultFile?.Blocked is { } blocked)
+        {
+            return Result(vaultFile.Info.LockedByOther ? BatchOutcome.ReadOnly : BatchOutcome.Failed, blocked);
+        }
+
         try
         {
             if (exists)
             {
-                if ((File.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
+                // In PDM mode a read-only file in the vault is only waiting to be checked out
+                if (vaultFile is not { NeedsCheckOut: true } && File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0)
                 {
                     return Result(BatchOutcome.ReadOnly, "Read-only (checked in to a PDM vault?): left as it was.");
                 }
@@ -84,7 +108,7 @@ public static class BatchRunner
             }
 
             var recipe = item.CreateRecipe();
-            var result = BuildAndSave(cad, recipe, path, replaceExisting, exists, Result);
+            var result = BuildAndSave(cad, recipe, path, replaceExisting, exists, Result, vaultFile);
 
             // Only once the new file is saved and closed
             if (item.TestMember && recipe.ExpectedSketch is { } sketch &&
@@ -112,13 +136,18 @@ public static class BatchRunner
         {
             return Result(BatchOutcome.Failed, ex.Message);
         }
+        catch (VaultException ex)
+        {
+            return Result(BatchOutcome.Failed, $"Vault: {ex.Message}");
+        }
     }
 
     /// <summary>Builds one document and closes it again, whatever happens.</summary>
     private static BatchItemResult BuildAndSave(ICadAdapter cad, PartRecipe recipe, string path, bool replaceExisting,
-        bool exists, Func<BatchOutcome, string, IReadOnlyList<string>?, BatchItemResult> result)
+        bool exists, Func<BatchOutcome, string, IReadOnlyList<string>?, BatchItemResult> result, PdmFile? vaultFile = null)
     {
         string? document = null;
+        var keepCheckOut = false;
         try
         {
             var built = cad.Build(recipe);
@@ -133,8 +162,24 @@ public static class BatchRunner
                 Directory.CreateDirectory(target);
             }
 
+            vaultFile?.BeforeSave();
             var saved = cad.Save(document, path, replaceExisting);
             document = saved.DocumentTitle ?? document;
+            if (saved.Status == CadSaveStatus.Saved && vaultFile is not null)
+            {
+                // Saved: from here the check-out is kept, whatever the check-in does
+                keepCheckOut = true;
+                try
+                {
+                    vaultFile.Commit(recipe);
+                }
+                catch (VaultException ex)
+                {
+                    return result(BatchOutcome.Failed, $"Saved, but the vault check-in failed: {ex.Message} The file is left checked out.",
+                        built.Warnings);
+                }
+            }
+
             return saved.Status switch
             {
                 CadSaveStatus.Saved => result(exists ? BatchOutcome.Replaced : BatchOutcome.Created, "", built.Warnings),
@@ -150,6 +195,11 @@ public static class BatchRunner
         }
         finally
         {
+            if (!keepCheckOut)
+            {
+                vaultFile?.Rollback();
+            }
+
             if (document is not null)
             {
                 TryClose(cad, document);

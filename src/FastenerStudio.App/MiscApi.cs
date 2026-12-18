@@ -41,25 +41,14 @@ internal static class MiscApi
             return await ApiSupport.BuildPart(cad, recipe);
         });
 
-        api.MapPost("/misc/batch/plan", (MiscPlanRequest request, CadWorker cad) =>
-        {
-            var items = ApiSupport.ForCad(MiscBatchPlanner.Plan(request.Batch), cad);
-            var folder = ApiSupport.CleanFolder(request.Folder);
-            var state = folder is not null && Directory.Exists(folder) ? Core.Batch.BatchPlanner.Inspect(items, folder) : null;
-            return Results.Ok(new
-            {
-                total = items.Count,
-                valid = items.Count(i => i.IsValid),
-                invalid = items.Where(i => !i.IsValid).Select(i => new { i.Label, message = string.Join(" ", i.Problems) }),
-                folder = state,
-            });
-        });
+        api.MapPost("/misc/batch/plan", (MiscPlanRequest request, CadWorker cad, PdmService pdm) =>
+            ApiSupport.Plan(ApiSupport.ForCad(MiscBatchPlanner.Plan(request.Batch), cad), ApiSupport.CleanFolder(request.Folder), pdm));
 
-        api.MapPost("/misc/batch/start", async (MiscStartRequest request, CadWorker cad, BatchService batch, UserSettingsStore store) =>
+        api.MapPost("/misc/batch/start", async (MiscStartRequest request, CadWorker cad, BatchService batch, PdmService pdm, UserSettingsStore store) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
             var items = ApiSupport.ForCad(MiscBatchPlanner.Plan(request.Batch), cad);
-            var (started, problem) = await ApiSupport.StartBatch(cad, batch, items, folder, request.ReplaceExisting);
+            var (started, problem) = await ApiSupport.StartBatch(cad, batch, pdm, items, folder, request.ReplaceExisting);
             if (started)
             {
                 store.Save(store.Load() with { BatchFolder = folder });

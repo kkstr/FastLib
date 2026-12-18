@@ -3,6 +3,7 @@ import { api, type BatchPlan, type BearingBatchRequest, type BearingRequest, typ
 import type { Batch } from './batch'
 import { useCad } from './cad'
 import { BatchReport } from './BatchReport'
+import { PdmPlanLine } from './PdmPlanLine'
 import type { Busy } from './busy'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
@@ -98,6 +99,8 @@ export function BearingBatchPanel(props: {
               : '. Enter the full path of an existing folder.'}
           </p>
         )}
+
+        {!running && plan && <PdmPlanLine plan={plan} />}
 
         {!running && (
           <button type="button" className="primary" onClick={() => void start()} disabled={!props.connected || busy !== null || count === 0}>

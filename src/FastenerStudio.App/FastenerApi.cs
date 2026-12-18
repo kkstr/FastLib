@@ -66,25 +66,13 @@ internal static class FastenerApi
 
         // ---- Batch: a library of one type. The only call that saves many files, always started by the user.
 
-        api.MapPost("/batch/plan", (BatchPlanRequest request, CadWorker cad) =>
-        {
-            var items = ApiSupport.ForCad(BatchPlanner.Plan(request.Batch), cad);
-            var folder = ApiSupport.CleanFolder(request.Folder);
-            var state = folder is not null && Directory.Exists(folder) ? BatchPlanner.Inspect(items, folder) : null;
-            return Results.Ok(new
-            {
-                total = items.Count,
-                valid = items.Count(i => i.IsValid),
-                invalid = items.Where(i => !i.IsValid)
-                    .Select(i => new { i.Label, message = string.Join(" ", i.Problems) }),
-                folder = state,
-            });
-        });
+        api.MapPost("/batch/plan", (BatchPlanRequest request, CadWorker cad, PdmService pdm) =>
+            ApiSupport.Plan(ApiSupport.ForCad(BatchPlanner.Plan(request.Batch), cad), ApiSupport.CleanFolder(request.Folder), pdm));
 
-        api.MapPost("/batch/start", async (BatchStartRequest request, CadWorker cad, BatchService batch, UserSettingsStore store) =>
+        api.MapPost("/batch/start", async (BatchStartRequest request, CadWorker cad, BatchService batch, PdmService pdm, UserSettingsStore store) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
-            var (started, problem) = await ApiSupport.StartBatch(cad, batch, ApiSupport.ForCad(BatchPlanner.Plan(request.Batch), cad), folder,
+            var (started, problem) = await ApiSupport.StartBatch(cad, batch, pdm, ApiSupport.ForCad(BatchPlanner.Plan(request.Batch), cad), folder,
                 request.ReplaceExisting);
             if (started)
             {

@@ -1,4 +1,5 @@
 import { note } from './activity'
+import { pdmState } from './pdmState'
 // Thin client for the local FastLib server. All values come from the server (core);
 // nothing about standards is duplicated here.
 
@@ -95,7 +96,7 @@ export type UserSettings = { outputFolder: string | null; batchFolder: string | 
 /** The settings that are folders to save files in. */
 export type FolderSetting = 'outputFolder' | 'batchFolder' | 'profileFolder' | 'bearingFolder'
 
-/** The PDM vault mode and the names it needs. Only stored: the vault features are not built yet. */
+/** The PDM vault mode and the names it needs. */
 export type PdmSettings = {
   enabled: boolean
   vaultName: string | null
@@ -165,6 +166,11 @@ export type BatchPlan = {
   invalid: { label: string; message: string }[]
   /** Null until the folder exists. */
   folder: { new: number; replaceable: number; readOnly: number } | null
+  /** Only in PDM mode: what the vault would do, or why it can't be asked. */
+  vault?: {
+    problem?: string | null
+    plan?: { add: number; checkOut: number; lockedByOthers: number; outside: number; lockedList: string[]; limited: boolean }
+  } | null
 }
 
 export type BatchProgress = {
@@ -495,6 +501,12 @@ export const api = {
   saveFolders: (folders: Partial<UserSettings>) => call<UserSettings>('/api/settings/folders', post(folders)),
   openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
   pickFolder: (which: FolderKind) => call<UserSettings>('/api/folders/pick', post({ which })),
+  pdmTest: () => call<{ connected: boolean; message: string; vault: string | null; root: string | null }>('/api/pdm/test', post({})),
+  pdmInspect: (path: string) =>
+    call<{ info: { inVault: boolean; checkedOutBy: string | null; checkedOutHere: boolean; state: string | null; revision: string | null } | null; message: string }>(
+      '/api/pdm/inspect',
+      post({ path }),
+    ),
   savePdm: (pdm: PdmSettings) => call<PdmSettings>('/api/settings/pdm', post(pdm)),
   saveLook: (look: string) => call<{ look: string }>('/api/settings/look', post({ look })),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
@@ -516,7 +528,7 @@ export const api = {
   profileBatchStart: (batch: ProfileBatchRequest, folder: string, replaceExisting: boolean) =>
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
   save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
-    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
+    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined })),
   /** The sheet as a DXF file's text. */
   exportDxf: (sheet: DrawingSheet) => callText('/api/drawing/dxf', post(sheet)),
   search: (q: string) => call<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`),

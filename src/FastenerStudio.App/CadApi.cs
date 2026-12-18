@@ -1,4 +1,5 @@
 using FastenerStudio.Core.Cad;
+using FastenerStudio.Core.Pdm;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.App;
@@ -52,7 +53,7 @@ internal static class CadApi
         api.MapGet("/cad/materials", async (CadWorker cad) => Results.Ok(await cad.Invoke(a => a.Materials())));
 
         // Never saves on its own: only this explicit call saves, and it asks before overwriting.
-        api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, UserSettingsStore store) =>
+        api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, PdmService pdm, UserSettingsStore store) =>
         {
             var fileName = request.FileName?.Trim() ?? "";
             if (fileName.Length == 0 || Path.GetFileName(fileName) != fileName || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
@@ -67,9 +68,65 @@ internal static class CadApi
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["Enter the full path of an existing folder, e.g. C:\\Fasteners"] });
             }
 
-            var result = await cad.Invoke(a => a.Save(request.DocumentTitle, Path.Combine(folder, fileName), request.Overwrite));
+            var path = Path.Combine(folder, fileName);
+            // PDM mode on (and not unticked in the Save box): the file goes through the vault.
+            PdmSession? session = null;
+            if (request.CheckIn != false)
+            {
+                session = pdm.Session(out var pdmProblem);
+                if (pdmProblem is not null)
+                {
+                    return Results.Ok(new CadSaveResult(CadSaveStatus.Failed, pdmProblem));
+                }
+            }
+
+            var vaultFile = session?.Begin(path);
+            if (vaultFile?.Blocked is { } blocked)
+            {
+                return Results.Ok(new CadSaveResult(CadSaveStatus.ReadOnly, blocked));
+            }
+
+            if (vaultFile is { Info.InVault: true } && !request.Overwrite)
+            {
+                return Results.Ok(new CadSaveResult(CadSaveStatus.Exists, $"{fileName} is already in the vault. Replace it to check it out and check the new one in."));
+            }
+
+            CadSaveResult result;
+            try
+            {
+                vaultFile?.BeforeSave();
+                result = await cad.Invoke(a => a.Save(request.DocumentTitle, path, request.Overwrite));
+            }
+            catch (VaultException ex)
+            {
+                return Results.Ok(new CadSaveResult(CadSaveStatus.Failed, $"Vault: {ex.Message}"));
+            }
+            catch
+            {
+                vaultFile?.Rollback();
+                throw;
+            }
+
+            if (result.Status != CadSaveStatus.Saved)
+            {
+                vaultFile?.Rollback();
+            }
+
             if (result.Status == CadSaveStatus.Saved)
             {
+                if (vaultFile is not null)
+                {
+                    try
+                    {
+                        vaultFile.Commit(BuiltParts.Find(request.DocumentTitle));
+                        result = result with { Message = $"{result.Message} Checked in to the vault." };
+                    }
+                    catch (VaultException ex)
+                    {
+                        result = result with { Message = $"{result.Message} But the vault check-in failed: {ex.Message} The file is left checked out." };
+                    }
+                }
+
                 var settings = store.Load();
                 store.Save(request.Bearing ? settings with { BearingFolder = folder } : settings with { OutputFolder = folder });
             }
@@ -94,4 +151,4 @@ internal static class CadApi
 internal sealed record CylinderRequest(double DiameterMm, double LengthMm);
 
 internal sealed record SaveRequest(string DocumentTitle, string? Folder, string? FileName, bool Overwrite = false,
-    bool Bearing = false);
+    bool Bearing = false, bool? CheckIn = null);

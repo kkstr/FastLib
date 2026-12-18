@@ -3,6 +3,7 @@ import type { FolderSetting, SaveResult } from './api'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 import { message } from './message'
+import { pdmState, usePdmState } from './pdmState'
 
 /** Explicit "Save as" for a built part. Never saves on its own; asks before overwriting. */
 export function SavePanel<T extends SaveResult>(props: {
@@ -13,7 +14,10 @@ export function SavePanel<T extends SaveResult>(props: {
   remembered: FolderSetting
   save: (folder: string, overwrite: boolean) => Promise<T>
   onSaved?: (result: T) => void
+  /** Whether PDM mode applies to this kind of file (weldment profiles are saved outside the vault flow). */
+  vault?: boolean
 }) {
+  const pdm = usePdmState()
   const [folder, setFolder] = useRememberedFolder(props.remembered)
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<SaveResult | null>(null)
@@ -48,6 +52,12 @@ export function SavePanel<T extends SaveResult>(props: {
       <button type="button" onClick={() => void save(false)} disabled={saving || saved || folder.trim() === ''}>
         {saving ? 'Saving…' : saved ? 'Saved' : `Save as ${props.fileName}`}
       </button>
+      {pdm.enabled && props.vault !== false && (
+        <label className="check">
+          <input type="checkbox" checked={pdm.checkIn} disabled={saved} onChange={(e) => pdmState.set({ checkIn: e.target.checked })} />
+          Check in to the vault (the folder must be inside it)
+        </label>
+      )}
       {outcome && <p className={`status ${saved ? 'ok' : 'bad'}`}>{outcome.message}</p>}
       {error && <p className="status bad" role="alert">{error}</p>}
     </div>
