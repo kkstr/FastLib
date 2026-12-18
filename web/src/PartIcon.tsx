@@ -302,6 +302,14 @@ const ICONS: Record<string, () => ReactNode> = {
       {detail('M2 18H30')}
     </>
   ),
+  'tool-joint': () => (
+    <>
+      {body('M5 3H27V9H5Z')}
+      {body('M7 9H25V17H7Z', 'pi-accent')}
+      {body('M7 17H25V23H7Z', 'pi-accent')}
+      {body('M13 9H19V29H13Z', 'pi-shade')}
+    </>
+  ),
   'tool-hole': () => (
     <>
       {body('M3 6H29V26H3Z')}

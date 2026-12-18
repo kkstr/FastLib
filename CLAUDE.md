@@ -497,6 +497,12 @@ reference/vba/                     original macros = the spec (read-only)
   take their expected figures from the standard's tables, not the program's. **Holes**: ISO 273 clearance (fine /
   medium / coarse = H12 / H13 / H14) for M1.6-M30 as tabulated by Albany County Fasteners (the owner should check them
   against their copy), the basic minor diameter D1 and the usual tap drill d - pitch (labelled common practice).
+  **Joint Check** (same day, `Tools/JointCheck`): stress area from the thread formula (checked against the published
+  M6-M12 areas), test load from the ISO 898-1 class's test stress (classes 4.6-12.9; figures from T R Fastenings'
+  table: the owner should check them), preload = a share of it, torque T = K F d, and the screw length needed (through
+  bolt: grip + washers + nut + 2 pitches; tapped: grip + washer + engagement 1 d steel / 1.5 d cast iron / 2 d
+  aluminium) rounded up to a standard length, with a stack diagram. The share (75 %), the nut factors and the length
+  rules are common practice and said so on the page. Not VDI 2230. Not yet checked by the owner.
   Core `Tools/`; App `ToolsApi`; web `ToolsPanel`. Not done: counterbores, j / JS-less asymmetric letters, a b t v x y z.
   **Not yet checked by the owner.**
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.

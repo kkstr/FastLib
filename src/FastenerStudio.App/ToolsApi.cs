@@ -30,8 +30,23 @@ internal static class ToolsApi
             }),
         }));
 
+        api.MapJoint();
+
         api.MapPost("/tools/holes", (HoleRequest request) =>
             HoleSizes.Answer(request.Size ?? "", request.Pitch) is { } answer ? Results.Ok(answer) : Results.NotFound());
+    }
+
+    private static void MapJoint(this RouteGroupBuilder api)
+    {
+        api.MapGet("/tools/joint", () => Results.Ok(new
+        {
+            sizes = HoleSizes.Sizes.Select(s => new { label = s.Label, coarse = s.CoarsePitch, fine = MetricData.FinePitches(s.Label) }),
+            classes = JointCheck.Classes.Select(c => new { id = c.Id, minTensile = c.MinTensile, proof = c.Proof, testStress = c.TestStress, note = c.Note }),
+            materials = JointCheck.TappedMaterials.Select(m => new { id = m.Id, label = m.Label, factor = m.Factor }),
+            friction = JointCheck.FrictionPresets.Select(f => new { label = f.Label, k = f.K }),
+        }));
+
+        api.MapPost("/tools/joint", (JointRequest request) => JointCheck.Evaluate(request));
     }
 
     private sealed record FitRequest(double Size, string? Hole, string? Shaft);

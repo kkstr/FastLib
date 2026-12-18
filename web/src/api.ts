@@ -236,6 +236,41 @@ export type FitResult = {
   kind: string
   notes: string[]
 }
+export type JointPage = {
+  sizes: { label: string; coarse: number; fine: number[] }[]
+  classes: { id: string; minTensile: number; proof: number; testStress: number; note: string }[]
+  materials: { id: string; label: string; factor: number }[]
+  friction: { label: string; k: number }[]
+}
+export type JointRequest = {
+  size: string
+  pitch?: number
+  classId: string
+  kind: 'nut' | 'tapped'
+  grip: number
+  washerUnderHead: boolean
+  washerUnderNut: boolean
+  material: string
+  utilisation: number
+  k: number
+}
+export type StackPart = { kind: string; label: string; thickness: number }
+export type JointResult = {
+  isValid: boolean
+  problems: string[]
+  size: string
+  pitch: number
+  stressArea: number
+  testLoad: number
+  preload: number
+  torque: number
+  requiredLength: number
+  standardLength: number | null
+  engagement: number
+  lines: { label: string; value: string }[]
+  stack: StackPart[]
+  warnings: string[]
+}
 export type HolesPage = { sizes: { label: string; coarse: number; fine: number[] }[] }
 export type HoleAnswer = {
   size: string
@@ -504,6 +539,8 @@ export const api = {
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
   fitsPage: () => call<FitsPage>('/api/tools/fits'),
   checkFit: (size: number, hole: string, shaft: string) => call<FitResult>('/api/tools/fits', post({ size, hole, shaft })),
+  jointPage: () => call<JointPage>('/api/tools/joint'),
+  checkJoint: (request: JointRequest) => call<JointResult>('/api/tools/joint', post(request)),
   holesPage: () => call<HolesPage>('/api/tools/holes'),
   holeSizes: (size: string, pitch?: number) => call<HoleAnswer>('/api/tools/holes', post({ size, pitch })),
   gearPage: () => call<GearPage>('/api/gears'),

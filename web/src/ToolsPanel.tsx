@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, type FitResult, type FitsPage, type HoleAnswer, type HolesPage } from './api'
+import { api, type FitResult, type FitsPage, type HoleAnswer, type HolesPage, type JointPage, type JointRequest, type JointResult } from './api'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { Group, Workspace } from './Workspace'
 
@@ -7,24 +7,32 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const um = (v: number) => `${v > 0 ? '+' : ''}${Number(v.toFixed(2))}`
 const mm = (v: number) => v.toFixed(3)
 
-type Tool = 'fit' | 'hole'
+type Tool = 'fit' | 'hole' | 'joint'
 
 /** Calculators that need no CAD system. Every figure comes from the program; this only asks and shows. */
 export function ToolsPanel(props: { active: boolean }) {
   const [tool, setTool] = useState<Tool>('fit')
   const [state, setState] = useState<FitState>({ size: '25', hole: 'H7', shaft: 'g6' })
   const { result, error } = useFit(state)
+  const [joint, setJoint] = useState<JointResult | null>(null)
+  const panel =
+    tool === 'fit' ? <FitControls state={state} setState={(next) => setState((s) => ({ ...s, ...next }))} result={result} error={error} />
+    : tool === 'hole' ? <HoleControls />
+    : <JointControls onResult={setJoint} />
   return (
-    <Workspace panel={tool === 'fit' ? <FitControls state={state} setState={(next) => setState((s) => ({ ...s, ...next }))} result={result} error={error} /> : <HoleControls />}>
+    <Workspace panel={panel}>
       <Ribbon active={props.active}>
         <RibbonGroup label="Fits">
           <RibbonButton icon="part:tool-fit" label="Limits & Fits" title="ISO 286 tolerances of a hole and shaft, and what the fit is" pressed={tool === 'fit'} onClick={() => setTool('fit')} />
+        </RibbonGroup>
+        <RibbonGroup label="Joints">
+          <RibbonButton icon="part:tool-joint" label="Joint Check" title="Preload, tightening torque and screw length for a bolted joint" pressed={tool === 'joint'} onClick={() => setTool('joint')} />
         </RibbonGroup>
         <RibbonGroup label="Holes">
           <RibbonButton icon="part:tool-hole" label="Holes" title="Clearance holes (ISO 273) and tapped hole sizes" pressed={tool === 'hole'} onClick={() => setTool('hole')} />
         </RibbonGroup>
       </Ribbon>
-      {tool === 'fit' ? <FitDiagram result={result} /> : <HoleHint />}
+      {tool === 'fit' ? <FitDiagram result={result} /> : tool === 'joint' ? <JointDiagram result={joint} /> : <HoleHint />}
     </Workspace>
   )
 }
@@ -128,7 +136,7 @@ function FitControls({ state, setState: setFit, result, error }: { state: FitSta
         <>
           <Group title={`${result.size} ${result.hole.designation}/${result.shaft.designation}`}>
             <p className="status idle"><strong>{result.kind}</strong></p>
-            <table>
+            <table className="tool-values">
               <tbody>
                 <tr><th scope="row">Hole {result.hole.designation}</th><td>{mm(result.holeMin)} to {mm(result.holeMax)} mm</td></tr>
                 <tr><th scope="row">&nbsp;&nbsp;deviations</th><td>{um(result.hole.lower)} / {um(result.hole.upper)} µm</td></tr>
@@ -242,7 +250,7 @@ function HoleControls() {
       {answer && (
         <>
           <Group title="Clearance hole (ISO 273)">
-            <table>
+            <table className="tool-values">
               <tbody>
                 <tr><th scope="row">Fine, H12</th><td>{note(answer.fine)}</td></tr>
                 <tr><th scope="row">Medium, H13</th><td>{note(answer.medium)}</td></tr>
@@ -251,7 +259,7 @@ function HoleControls() {
             </table>
           </Group>
           <Group title="Tapped hole">
-            <table>
+            <table className="tool-values">
               <tbody>
                 <tr><th scope="row">Minor diameter D1</th><td>{answer.minorDiameter.toFixed(3)} mm</td></tr>
                 <tr><th scope="row">Tap drill</th><td>{answer.tapDrill.toFixed(1)} mm</td></tr>
@@ -268,4 +276,212 @@ function HoleControls() {
 
 function HoleHint() {
   return <p className="status idle page-message">Clearance and tapped hole sizes for the thread chosen on the left.</p>
+}
+
+const JOINT_START: JointRequest = {
+  size: 'M8', classId: '8.8', kind: 'nut', grip: 20, washerUnderHead: true, washerUnderNut: true, material: 'steel', utilisation: 0.75, k: 0.2,
+}
+
+function JointControls({ onResult }: { onResult: (r: JointResult | null) => void }) {
+  const [page, setPage] = useState<JointPage | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [request, setRequest] = useState<JointRequest>(JOINT_START)
+  // What is typed in the boxes with a number: a half-typed one isn't sent
+  const [typed, setTyped] = useState({ grip: '20', share: '75', k: '0.2' })
+  const [result, setResult] = useState<JointResult | null>(null)
+  useEffect(() => {
+    api.jointPage().then(setPage, (e: unknown) => setLoadError(message(e)))
+  }, [])
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      api.checkJoint(request).then(
+        (r) => {
+          setResult(r)
+          onResult(r)
+        },
+        (e: unknown) => setLoadError(message(e)),
+      )
+    }, 150)
+    return () => clearTimeout(timer)
+  }, [request, onResult])
+  if (loadError && !page) return <p className="status bad page-message">{loadError}</p>
+  if (!page) return <p className="status idle page-message">Loading…</p>
+  const entry = page.sizes.find((s) => s.label === request.size)
+  const pitches = entry ? [entry.coarse, ...entry.fine] : []
+  const set = (next: Partial<JointRequest>) => setRequest((r) => ({ ...r, ...next }))
+  const number = (key: 'grip' | 'share' | 'k', text: string, apply: (v: number) => Partial<JointRequest>) => {
+    setTyped((t) => ({ ...t, [key]: text }))
+    const v = Number(text)
+    if (text.trim() !== '' && Number.isFinite(v)) set(apply(v))
+  }
+  const friction = page.friction.find((f) => f.k === request.k)
+  return (
+    <>
+      <Group title="Bolted joint">
+        <table className="gear-values">
+          <tbody>
+            <tr>
+              <th scope="row">Thread</th>
+              <td>
+                <select aria-label="Thread" value={request.size} onChange={(e) => set({ size: e.target.value, pitch: undefined })}>
+                  {page.sizes.map((s) => <option key={s.label} value={s.label}>{s.label}</option>)}
+                </select>
+              </td>
+              <td />
+            </tr>
+            <tr>
+              <th scope="row">Pitch</th>
+              <td>
+                <select aria-label="Pitch" value={request.pitch ?? entry?.coarse ?? ''} onChange={(e) => set({ pitch: Number(e.target.value) })}>
+                  {pitches.map((p, i) => <option key={p} value={p}>{p}{i === 0 ? ' (coarse)' : ''}</option>)}
+                </select>
+              </td>
+              <td>mm</td>
+            </tr>
+            <tr>
+              <th scope="row">Property class</th>
+              <td>
+                <select aria-label="Property class" value={request.classId} onChange={(e) => set({ classId: e.target.value })}>
+                  {page.classes.map((c) => <option key={c.id} value={c.id}>{c.id}</option>)}
+                </select>
+              </td>
+              <td />
+            </tr>
+            <tr>
+              <th scope="row">Joint</th>
+              <td>
+                <select aria-label="Joint" value={request.kind} onChange={(e) => set({ kind: e.target.value as 'nut' | 'tapped' })}>
+                  <option value="nut">Through bolt and nut</option>
+                  <option value="tapped">Screw into a tapped hole</option>
+                </select>
+              </td>
+              <td />
+            </tr>
+            <tr>
+              <th scope="row">Clamped parts</th>
+              <td><input aria-label="Clamped thickness" type="number" step="any" min="0" value={typed.grip} onChange={(e) => number('grip', e.target.value, (v) => ({ grip: v }))} /></td>
+              <td>mm</td>
+            </tr>
+            {request.kind === 'tapped' && (
+              <tr>
+                <th scope="row">Hole material</th>
+                <td>
+                  <select aria-label="Hole material" value={request.material} onChange={(e) => set({ material: e.target.value })}>
+                    {page.materials.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                  </select>
+                </td>
+                <td />
+              </tr>
+            )}
+            <tr>
+              <th scope="row">Washer, head</th>
+              <td><input aria-label="Washer under the head" type="checkbox" checked={request.washerUnderHead} onChange={(e) => set({ washerUnderHead: e.target.checked })} /></td>
+              <td />
+            </tr>
+            {request.kind === 'nut' && (
+              <tr>
+                <th scope="row">Washer, nut</th>
+                <td><input aria-label="Washer under the nut" type="checkbox" checked={request.washerUnderNut} onChange={(e) => set({ washerUnderNut: e.target.checked })} /></td>
+                <td />
+              </tr>
+            )}
+            <tr>
+              <th scope="row">Of test load</th>
+              <td><input aria-label="Share of the test load" type="number" step="any" min="0" max="100" value={typed.share} onChange={(e) => number('share', e.target.value, (v) => ({ utilisation: v / 100 }))} /></td>
+              <td>%</td>
+            </tr>
+            <tr>
+              <th scope="row">Friction</th>
+              <td>
+                <select aria-label="Friction preset" value={friction ? String(friction.k) : ''} onChange={(e) => {
+                  if (e.target.value === '') return
+                  setTyped((t) => ({ ...t, k: e.target.value }))
+                  set({ k: Number(e.target.value) })
+                }}>
+                  <option value="">Own value</option>
+                  {page.friction.map((f) => <option key={f.k} value={String(f.k)}>{f.label}</option>)}
+                </select>
+              </td>
+              <td />
+            </tr>
+            <tr>
+              <th scope="row">Nut factor K</th>
+              <td><input aria-label="Nut factor K" type="number" step="any" min="0" max="1" value={typed.k} onChange={(e) => number('k', e.target.value, (v) => ({ k: v }))} /></td>
+              <td />
+            </tr>
+          </tbody>
+        </table>
+      </Group>
+
+      {result && !result.isValid && (
+        <div className="status bad" role="alert">
+          <strong>✖ Can’t work this out</strong>
+          <ul>{result.problems.map((p) => <li key={p}>{p}</li>)}</ul>
+        </div>
+      )}
+      {result?.isValid && (
+        <>
+          <Group title={`${result.size} × ${result.pitch}, class ${request.classId}`}>
+            <table className="tool-values">
+              <tbody>
+                <tr><th scope="row">Stress area</th><td>{result.stressArea.toFixed(1)} mm²</td></tr>
+                <tr><th scope="row">Test load</th><td>{(result.testLoad / 1000).toFixed(2)} kN</td></tr>
+                <tr><th scope="row">Preload</th><td>{(result.preload / 1000).toFixed(2)} kN</td></tr>
+                <tr><th scope="row">Tightening torque</th><td>{result.torque.toFixed(1)} N·m</td></tr>
+              </tbody>
+            </table>
+          </Group>
+          <Group title="Screw length">
+            <table className="tool-values">
+              <tbody>
+                {result.lines.map((l) => <tr key={l.label}><th scope="row">{l.label}</th><td>{l.value}</td></tr>)}
+                <tr><th scope="row">Needed at least</th><td>{result.requiredLength.toFixed(1)} mm</td></tr>
+                <tr><th scope="row">Standard length</th><td>{result.standardLength === null ? 'none long enough' : `${result.standardLength} mm`}</td></tr>
+              </tbody>
+            </table>
+          </Group>
+          {result.warnings.map((w) => <p key={w} className="status warn">⚠ {w}</p>)}
+        </>
+      )}
+      <Group title="About these figures" closed>
+        <p className="hint">
+          Stress area is from the thread’s pitch and minor diameters (ISO 898-1); the test stresses are ISO 898-1’s for the class (as tabulated
+          by T R Fastenings: check against your copy). Torque is T = K F d. The nut factor, the share of the test load, the 2-pitch protrusion
+          and the engagement lengths (1 d steel, 1.5 d cast iron, 2 d aluminium) are common practice, not figures of a standard. This is a
+          starting point, not a joint analysis (VDI 2230).
+        </p>
+      </Group>
+    </>
+  )
+}
+
+/** The joint from under the head down, to scale: head, washers, clamped parts, nut or tapped engagement. */
+function JointDiagram({ result }: { result: JointResult | null }) {
+  if (!result?.isValid) return <p className="status idle page-message">Fill in the joint on the left.</p>
+  const length = result.standardLength ?? result.requiredLength
+  const top = 90
+  const bottom = 470
+  const scale = (bottom - top) / Math.max(length, result.requiredLength) * 0.85
+  const head = Math.min(60, Math.max(24, length * scale * 0.12))
+  const colours: Record<string, string> = { washer: '#b9c2cc', plates: '#9fb4d2', nut: '#d2b36a', protrusion: 'none', hole: '#9fb4d2' }
+  const layers = result.stack.map((s, i) => {
+    const before = result.stack.slice(0, i).reduce((sum, p) => sum + p.thickness, 0)
+    return { ...s, y: top + head + before * scale, h: s.thickness * scale }
+  })
+  const shankEnd = top + head + length * scale
+  const x = 250
+  return (
+    <svg className="tool-diagram" viewBox="0 0 720 520" role="img" aria-label="The joint to scale">
+      <text x={20} y={26}>{result.size} × {result.requiredLength.toFixed(1)} mm needed, {result.standardLength === null ? 'no standard length' : `${result.standardLength} mm standard`}</text>
+      <rect x={x - 60} y={top} width={120 + 120} height={head} fill="#cfd6de" stroke="#15191e" />
+      <text x={x + 190} y={top + head / 2 + 5}>Head</text>
+      {layers.map((l) => (
+        <g key={`${l.kind}${l.y}`}>
+          <rect x={x - 60} y={l.y} width={240} height={Math.max(l.h, 1)} fill={colours[l.kind] ?? '#ccc'} fillOpacity={l.kind === 'protrusion' ? 0 : 0.55} stroke={l.kind === 'protrusion' ? 'none' : '#15191e'} />
+          <text x={x + 190} y={l.y + Math.max(l.h, 14) / 2 + 4}>{l.label}, {l.thickness.toFixed(1)} mm</text>
+        </g>
+      ))}
+      <rect x={x + 30} y={top + head} width={60} height={Math.max(shankEnd - top - head, 1)} fill="#e4e8ec" stroke="#15191e" />
+    </svg>
+  )
 }
