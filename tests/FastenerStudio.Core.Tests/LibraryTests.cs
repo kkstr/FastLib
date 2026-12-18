@@ -5,41 +5,45 @@ namespace FastenerStudio.Core.Tests;
 
 public class LibraryTests
 {
+    private static readonly string Base = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "fastlib-lib-test"));
+
+    private static string P(params string[] parts) => Path.Combine([Base, .. parts]);
+
     [Fact]
     public void ProgramLibrary_SitsBesideTheProgram_WithDesignLibraryAndProfiles()
     {
-        var paths = LibraryPaths.InProgram(@"C:\Apps\FastLib");
-        Assert.Equal(@"C:\Apps\FastLib\FastLib Library", paths.Root);
-        Assert.Equal(@"C:\Apps\FastLib\FastLib Library\Design Library", paths.DesignLibrary);
-        Assert.Equal(@"C:\Apps\FastLib\FastLib Library\Weldment Profiles", paths.WeldmentProfiles);
+        var paths = LibraryPaths.InProgram(P("App"));
+        Assert.Equal(P("App", "FastLib Library"), paths.Root);
+        Assert.Equal(P("App", "FastLib Library", "Design Library"), paths.DesignLibrary);
+        Assert.Equal(P("App", "FastLib Library", "Weldment Profiles"), paths.WeldmentProfiles);
         Assert.All(paths.All, f => Assert.StartsWith(paths.Root, f, StringComparison.Ordinal));
     }
 
     [Fact]
     public void VaultLibrary_IsInsideTheVaultFolder()
     {
-        Assert.Equal(@"C:\Vault\FastLib Library", LibraryPaths.InVault(@"C:\Vault", null).Root);
-        Assert.Equal(@"C:\Vault\Library\Std", LibraryPaths.InVault(@"C:\Vault", @"Library\Std").Root);
-        Assert.Equal(@"C:\Vault\Lib", LibraryPaths.InVault(@"C:\Vault", @"C:\Vault\Lib").Root);
+        Assert.Equal(P("Vault", "FastLib Library"), LibraryPaths.InVault(P("Vault"), null).Root);
+        Assert.Equal(P("Vault", "Library", "Std"), LibraryPaths.InVault(P("Vault"), Path.Combine("Library", "Std")).Root);
+        Assert.Equal(P("Vault", "Lib"), LibraryPaths.InVault(P("Vault"), P("Vault", "Lib")).Root);
     }
 
     [Fact]
     public void Added_AppendsOnce_AndKeepsTheRestInOrder()
     {
-        IReadOnlyList<string> current = [@"C:\SW\design library", @"D:\Mine"];
-        var after = FileLocations.Added(current, @"C:\Lib\Design Library");
-        Assert.Equal([@"C:\SW\design library", @"D:\Mine", @"C:\Lib\Design Library"], after);
-        Assert.Equal(after, FileLocations.Added(after, @"c:\lib\design library\"));
+        IReadOnlyList<string> current = [P("SW", "design library"), P("Mine")];
+        var after = FileLocations.Added(current, P("Lib", "Design Library"));
+        Assert.Equal([P("SW", "design library"), P("Mine"), P("Lib", "Design Library")], after);
+        Assert.Equal(after, FileLocations.Added(after, P("LIB", "design library") + Path.DirectorySeparatorChar));
     }
 
     [Fact]
     public void Plan_ChangesOnlyWhatIsMissing()
     {
-        var paths = LibraryPaths.At(@"C:\Lib");
+        var paths = LibraryPaths.At(P("Lib"));
         var current = new Dictionary<string, IReadOnlyList<string>>
         {
-            [FileLocations.DesignLibrary] = [@"C:\SW\design library"],
-            [FileLocations.WeldmentProfiles] = [@"C:\SW\lang\weldment profiles", paths.WeldmentProfiles],
+            [FileLocations.DesignLibrary] = [P("SW", "design library")],
+            [FileLocations.WeldmentProfiles] = [P("SW", "weldment profiles"), paths.WeldmentProfiles],
         };
         var plan = FileLocations.Plan(paths, current);
         Assert.True(plan[0].Changes);
