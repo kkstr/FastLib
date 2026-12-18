@@ -495,28 +495,11 @@ reference/vba/                     original macros = the spec (read-only)
     brought to the front. SOLIDWORKS doesn't say what a macro did; a compile error returns false with no dialog.
   - Settings are the module's `Const` lines, checked before they go in (a value becomes code). The page sends an
     id and values, never code or paths. Don't add a way to run other files without asking the owner.
-- **Tools tab** (2026-12-18, owner: build the "best value" ideas in `docs/ideas.md`, first fit and hole tools): calculators
-  that need no CAD. **Limits & Fits**: ISO 286-1:1988 for sizes up to 500 mm, letters c d e f g h js k m n p r s u
-  (holes in capitals), grades IT1-IT18, the fit's kind and clearances, a tolerance-zone diagram. Data transcribed by
-  eye from tables 1-3 of the standard as printed in IS 919 Part 1:1993 (public, law.resource.org), cross-checked
-  against Wikipedia's IT table and the standard's own worked examples (K7 and S6 at 18-30 mm); holes follow the
-  standard's general rule from the shaft values (Δ = difference of neighbouring IT grades, 0 up to 3 mm). Tests
-  take their expected figures from the standard's tables, not the program's. **Holes**: ISO 273 clearance (fine /
-  medium / coarse = H12 / H13 / H14) for M1.6-M30 as tabulated by Albany County Fasteners (the owner should check them
-  against their copy), the basic minor diameter D1 and the usual tap drill d - pitch (labelled common practice).
-  **Joint Check** (same day, `Tools/JointCheck`): stress area from the thread formula (checked against the published
-  M6-M12 areas), test load from the ISO 898-1 class's test stress (classes 4.6-12.9; figures from T R Fastenings'
-  table: the owner should check them), preload = a share of it, torque T = K F d, and the screw length needed (through
-  bolt: grip + washers + nut + 2 pitches; tapped: grip + washer + engagement 1 d steel / 1.5 d cast iron / 2 d
-  aluminium) rounded up to a standard length, with a stack diagram. The share (75 %), the nut factors and the length
-  rules are common practice and said so on the page. Not VDI 2230. Not yet checked by the owner.
-  Core `Tools/`; App `ToolsApi`; web `ToolsPanel`. Not done: counterbores, j / JS-less asymmetric letters, a b t v x y z.
-  **Not yet checked by the owner.**
+- **Tools tab removed** (2026-12-18, owner: not very useful): Limits & Fits (ISO 286), Holes (ISO 273) and Joint Check were built (PRs #86, #87) and taken out again, with their tests, API and picture. They are in git history if ever wanted; don't re-add without the owner asking.
 - **Search** (2026-12-18, owner: workflow ideas): a box at the top right (Ctrl+K or "/") over every family. Core
   `Search/PartSearch`: words match a type's name, standard and common names ("allen", "grub", "nyloc", "csk"); a size
   is M8, M8x30, M8x1.25x30 or, for a pin, 6x30; every word must match and the size must exist for the type. A pick
-  opens the tab with the type, size, length and pitch chosen (`Jump` in `api.ts`; `FastenerPanel`, `MiscHardwarePage`
-  and `ToolsPanel` take a `jump` prop). Also finds circlips / O-rings / seals and the Tools. Not searched: bearings
+  opens the tab with the type, size, length and pitch chosen (`Jump` in `api.ts`; `FastenerPanel` and `MiscHardwarePage` take a `jump` prop). Also finds circlips / O-rings / seals. Not searched: bearings
   (their own lists), gears, profiles, macros. Add aliases in `PartSearch` with any new type.
 - **Own profile sizes** (2026-12-18, owner: workflow ideas; the macro's "Extra sizes CSV"): Weldments panel > "Your own
   sizes": Import CSV, Export catalogue (the format, with every shape's value order in comments), Remove my sizes. Core
@@ -545,5 +528,5 @@ reference/vba/                     original macros = the spec (read-only)
 - `docs/vba-porting-notes.md` - what each macro does, hard-won SOLIDWORKS API lessons, naming rules.
 - `docs/inventor-porting-notes.md` - Inventor API lessons and how it differs.
 - `docs/pdm-features.md` - the vault features planned for PDM mode (none built).
-- `docs/ideas.md` - approved ideas not yet started (fit and hole tools, joint checks, fastener scan first).
+- `docs/ideas.md` - approved ideas not yet started (fastener scan first).
 - `reference/vba/` - the macros (import-ready .bas modules + UserForm code). Treat as the spec.

@@ -108,7 +108,6 @@ api.MapMisc();
 api.MapGears();
 api.MapMacros();
 api.MapManage();
-api.MapTools();
 api.MapExport();
 
 api.MapFallback(() => Results.NotFound());

@@ -52,12 +52,10 @@ public class PartSearchTests
     }
 
     [Fact]
-    public void MiscHardwareAndToolsAreFoundByWords()
+    public void MiscHardwareIsFoundByWords()
     {
         Assert.Contains(PartSearch.Find("circlip"), r => r.Kind == "misc" && r.TypeId == "din471");
         Assert.Contains(PartSearch.Find("o-ring"), r => r.TypeId == "iso3601");
-        Assert.Contains(PartSearch.Find("torque"), r => r is { Kind: "tool", TypeId: "joint" });
-        Assert.Contains(PartSearch.Find("h7 tolerance"), r => r.TypeId == "fit");
     }
 
     [Theory]

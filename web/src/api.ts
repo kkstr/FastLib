@@ -231,8 +231,8 @@ export type BearingBuildResult = BuildResult & { fileName: string; featureTree: 
 export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string; internals?: boolean; seals?: boolean }
 
 export type SearchResult = {
-  kind: 'fastener' | 'misc' | 'tool'
-  page: 'bolts' | 'nuts' | 'misc' | 'tools'
+  kind: 'fastener' | 'misc'
+  page: 'bolts' | 'nuts' | 'misc'
   typeId: string
   title: string
   standard: string
@@ -243,78 +243,6 @@ export type SearchResult = {
 }
 /** Where a search sends the page: the tab, and what to choose on it. `seq` makes the same choice twice count twice. */
 export type Jump = SearchResult & { seq: number }
-export type FitsPage = {
-  holeLetters: string[]
-  shaftLetters: string[]
-  firstGrade: number
-  lastGrade: number
-  maxSize: number
-  common: { hole: string; shaft: string }[]
-}
-export type ToleranceZone = { designation: string; upper: number; lower: number; it: number }
-export type FitResult = {
-  isValid: boolean
-  problems: string[]
-  size: number
-  hole: ToleranceZone | null
-  shaft: ToleranceZone | null
-  holeMin: number
-  holeMax: number
-  shaftMin: number
-  shaftMax: number
-  minClearance: number
-  maxClearance: number
-  kind: string
-  notes: string[]
-}
-export type JointPage = {
-  sizes: { label: string; coarse: number; fine: number[] }[]
-  classes: { id: string; minTensile: number; proof: number; testStress: number; note: string }[]
-  materials: { id: string; label: string; factor: number }[]
-  friction: { label: string; k: number }[]
-}
-export type JointRequest = {
-  size: string
-  pitch?: number
-  classId: string
-  kind: 'nut' | 'tapped'
-  grip: number
-  washerUnderHead: boolean
-  washerUnderNut: boolean
-  material: string
-  utilisation: number
-  k: number
-}
-export type StackPart = { kind: string; label: string; thickness: number }
-export type JointResult = {
-  isValid: boolean
-  problems: string[]
-  size: string
-  pitch: number
-  stressArea: number
-  testLoad: number
-  preload: number
-  torque: number
-  requiredLength: number
-  standardLength: number | null
-  engagement: number
-  lines: { label: string; value: string }[]
-  stack: StackPart[]
-  warnings: string[]
-}
-export type HolesPage = { sizes: { label: string; coarse: number; fine: number[] }[] }
-export type HoleAnswer = {
-  size: string
-  diameter: number
-  pitch: number
-  fine: number | null
-  medium: number | null
-  coarse: number | null
-  minorDiameter: number
-  tapDrill: number
-  notes: string[]
-}
-
 /** A value a gear asks for: typed, or picked where there are choices. */
 export type GearField = { key: string; label: string; unit: string; default: number; choices?: { value: number; label: string }[] | null }
 
@@ -592,12 +520,6 @@ export const api = {
   /** The sheet as a DXF file's text. */
   exportDxf: (sheet: DrawingSheet) => callText('/api/drawing/dxf', post(sheet)),
   search: (q: string) => call<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`),
-  fitsPage: () => call<FitsPage>('/api/tools/fits'),
-  checkFit: (size: number, hole: string, shaft: string) => call<FitResult>('/api/tools/fits', post({ size, hole, shaft })),
-  jointPage: () => call<JointPage>('/api/tools/joint'),
-  checkJoint: (request: JointRequest) => call<JointResult>('/api/tools/joint', post(request)),
-  holesPage: () => call<HolesPage>('/api/tools/holes'),
-  holeSizes: (size: string, pitch?: number) => call<HoleAnswer>('/api/tools/holes', post({ size, pitch })),
   gearPage: () => call<GearPage>('/api/gears'),
   checkGear: (request: GearRequest) => call<Checked<GearEvaluation>>('/api/gears/check', post(request)),
   buildGear: (request: GearRequest) => call<BearingBuildResult>('/api/gears/build', post(request)),
