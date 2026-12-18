@@ -80,7 +80,7 @@ internal static class LibraryApi
                         a.SetFileLocation(change.Key, change.After);
                         return 0;
                     });
-                    notes.Add($"{change.Label}: added {paths.Root}.");
+                    notes.Add($"{change.Label}: added {change.After[^1]}.");
                 }
                 catch (CadException ex)
                 {
