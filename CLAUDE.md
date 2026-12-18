@@ -140,6 +140,10 @@ reference/vba/                     original macros = the spec (read-only)
   and Development have none of that. The exe icon is the ribbon's Hex Bolt picture (`App/app.ico`).
   The setup closes a running copy itself (`util:CloseApplication`, handled in `Desktop.cs`): this PC's policy stops
   Windows Installer doing it, and a silent upgrade left the old copy running.
+- 2026-12-18: **Starts with Windows, in the tray** (owner's request): the setup writes `HKCU\...\Run\FastLib` =
+  `"<exe>" --background`; `--background` runs as normal but leaves the page closed (a second `--background` start
+  does nothing). The tray menu's "Start with Windows" ticks / unticks the same value (`App/Desktop.cs`
+  `StartWithWindows`), so it also works for a copy that wasn't installed. An upgrade puts the value back.
 - 2026-12-17: **SOLIDWORKS mate references are named "Default" and hold only the circular seating edge**
   (not the macro's "Fastener" / "Shaft" / "Housing": a named one only mates to the same name, so nothing
   happened on a plate). One per part. Inventor keeps its named Insert iMates. A screw with a modelled thread
