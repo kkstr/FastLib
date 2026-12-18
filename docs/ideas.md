@@ -5,7 +5,8 @@ suggested order. Standards tables must come from the owner's copies of the stand
 
 ## Best value (suggested first)
 1. **Fit and hole tools**: ISO 286 fit calculator (H7/g6 etc. with limits), tapped-hole and clearance-hole sizes
-   (ISO 273), counterbores for socket head screws. A small tab, no CAD work.
+   (ISO 273), counterbores for socket head screws. A small tab, no CAD work. **Built 2026-12-18** (Tools tab: fits and
+   holes); counterbores are not done.
 2. **Joint checks**: torque and preload by grade and size, grip length against screw length, thread engagement;
    flag a bolt too short or too long for its stack. Extends the design checker from "is the part standard" to "is it
    used correctly".
