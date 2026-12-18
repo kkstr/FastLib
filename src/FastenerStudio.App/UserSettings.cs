@@ -5,7 +5,8 @@ namespace FastenerStudio.App;
 /// <summary>Per-user choices remembered between runs.</summary>
 public sealed record UserSettings(string? OutputFolder = null, string? BatchFolder = null, string? ProfileFolder = null,
     string? BearingFolder = null, string? Look = null, bool StartupDefaulted = false,
-    PdmSettings? Pdm = null, bool LibraryInProgram = false);
+    PdmSettings? Pdm = null, bool LibraryInProgram = false,
+    bool AutoSave = false);
 
 /// <summary>
 /// The PDM vault mode (the top bar's PDM menu). Only stored for now: none of the vault features exist yet, see

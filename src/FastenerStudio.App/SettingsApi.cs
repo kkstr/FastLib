@@ -40,6 +40,13 @@ internal static class SettingsApi
         });
 
         // How the page is dressed, remembered between runs. It says nothing about which CAD system builds.
+        // Save each new part into its folder as soon as it is built (never replaces a file that is already there).
+        api.MapPost("/settings/autosave", (AutoSaveRequest request, UserSettingsStore store) =>
+        {
+            store.Save(store.Load() with { AutoSave = request.Enabled });
+            return Results.Ok(new { enabled = request.Enabled });
+        });
+
         api.MapPost("/settings/look", (LookRequest request, UserSettingsStore store) =>
         {
             if (request.Look is not ("solidworks" or "inventor" or "nx"))
@@ -54,3 +61,5 @@ internal static class SettingsApi
 }
 
 internal sealed record LookRequest(string? Look);
+
+internal sealed record AutoSaveRequest(bool Enabled);

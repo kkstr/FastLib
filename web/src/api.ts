@@ -91,7 +91,7 @@ export type DrawingSheet = {
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
-export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean }
+export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean; autoSave: boolean }
 
 /** The settings that are folders to save files in. */
 export type FolderSetting = 'outputFolder' | 'batchFolder' | 'profileFolder' | 'bearingFolder'
@@ -511,6 +511,7 @@ export const api = {
       '/api/pdm/inspect',
       post({ path }),
     ),
+  setAutoSave: (enabled: boolean) => call<{ enabled: boolean }>('/api/settings/autosave', post({ enabled })),
   savePdm: (pdm: PdmSettings) => call<PdmSettings>('/api/settings/pdm', post(pdm)),
   saveLook: (look: string) => call<{ look: string }>('/api/settings/look', post({ look })),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
