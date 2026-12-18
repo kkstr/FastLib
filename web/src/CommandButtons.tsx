@@ -1,4 +1,4 @@
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useCad } from './cad'
 import { api, type DrawingSheet } from './api'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
@@ -46,10 +46,13 @@ export function CommandButtons(props: {
   onReset: () => void
   /** Leave out the batch command: this kind of part has no library to build. */
   noBatch?: boolean
+  /** Buttons that come first in the group (the bearing list's List and Drawing views). */
+  before?: ReactNode
 }) {
   const cad = useCad()
   return (
     <RibbonGroup label="Create">
+      {props.before}
       <RibbonButton
         icon="FEATURES_EXTRUDE_BOSS"
         label={props.building ? 'Building…' : 'Build Part'}

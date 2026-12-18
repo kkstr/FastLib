@@ -5,6 +5,7 @@ import { CheckTable } from './CheckTable'
 import { DrawingView } from './DrawingView'
 import { useCad } from './cad'
 import { useForCad } from './forCad'
+import { CommandButtons } from './CommandButtons'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { ScanResults } from './ScanResults'
@@ -95,6 +96,7 @@ export function CataloguePanel(props: {
   const [result, setResult] = useForCad<BearingBuildResult>()
   const [buildError, setBuildError] = useForCad<string>()
   const chosenRef = useRef('')
+  const panelRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     list.state().then(setCatalogue, (e: unknown) => setError(message(e)))
@@ -340,7 +342,7 @@ export function CataloguePanel(props: {
   )
 
   return (
-    <Workspace panel={panel}>
+    <Workspace panel={panel} panelRef={panelRef}>
       <Ribbon active={active}>
         {ribbonStart}
         <RibbonGroup label="Assembly">
@@ -353,18 +355,27 @@ export function CataloguePanel(props: {
             onClick={() => void scanAssembly()}
           />
         </RibbonGroup>
-        <RibbonGroup label="Create">
-          <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list" pressed={view === 'list'} onClick={() => setView('list')} />
-          <RibbonButton icon="DIMENSIONS_HORIZ" label="Drawing" title="Show the chosen bearing’s drawing" pressed={drawing} disabled={model === null} onClick={() => setView('drawing')} />
-          <RibbonButton
-            icon="FEATURES_EXTRUDE_BOSS"
-            label={props.busy === 'build' ? 'Building…' : 'Build Part'}
-            title="Build the chosen bearing as a new, unsaved part"
-            disabled={!canBuild}
-            onClick={() => void build()}
-          />
-          <RibbonButton icon="STANDARD_PRINT" label="Print" title="Print the drawing (or save it as PDF)" disabled={!drawing || model === null} onClick={() => window.print()} />
-        </RibbonGroup>
+        <CommandButtons
+          panel={panelRef}
+          canBuild={canBuild}
+          building={props.busy === 'build'}
+          canSave={result !== null}
+          canPrint={model !== null}
+          sheet={model?.sheet ?? null}
+          onBuild={() => void build()}
+          onReset={() => {
+            setTake(PAGE)
+            setFilters(EMPTY)
+            setView('list')
+          }}
+          noBatch
+          before={
+            <>
+            <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list" pressed={view === 'list'} onClick={() => setView('list')} />
+            <RibbonButton icon="DIMENSIONS_HORIZ" label="Drawing" title="Show the chosen bearing’s drawing" pressed={drawing} disabled={model === null} onClick={() => setView('drawing')} />
+            </>
+          }
+        />
       </Ribbon>
 
       {drawing && model && <DrawingView sheet={model.sheet} />}
