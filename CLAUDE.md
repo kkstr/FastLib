@@ -529,7 +529,7 @@ reference/vba/                     original macros = the spec (read-only)
 - **Export DXF** (2026-12-18, owner: workflow ideas): an "Export DXF" ribbon command on every part page saves the sheet
   on screen. Core `Drawing/DxfWriter`: ASCII release 12, mm, y up, one layer per line style (hidden and centre carry
   their line types), true lines / arcs / circles (SVG path data is parsed back: M L H V A Z), arrowheads as SOLID, TEXT
-  with alignment and rotation (height = 0.72 x the page's size; %%c %%d %%p codes, other non-ASCII transliterated).
+  always left-aligned from a start point worked out from an Arial width estimate (`DxfWriter.TextWidth`) and squeezed to 0.8 (group 41), because viewers ignore or mis-read the alignment point and draw wider fonts (owner's viewer overlapped title-block text and put centred values at their anchor) (height = 0.72 x the page's size; %%c %%d %%p codes, other non-ASCII transliterated).
   No hatching, no logo. App `ExportApi` (`POST /api/drawing/dxf` takes the sheet back); web `CommandButtons`. Read back
   with ezdxf (no audit errors) and drawn: arcs and text land where the page has them. PDF is not a server feature:
   Print > Save as PDF.

@@ -113,9 +113,12 @@ public class DxfTests
         var dxf = DxfWriter.Write(Sheet([], [new DrawingText(100, 50, "⌀12.5 ±0.1 90°", 5, "middle", 90)]));
         var text = Assert.Single(Entities(dxf, "TEXT"));
         Assert.Equal("%%c12.5 %%p0.1 90%%d", text[1][0]);
-        Assert.Equal(1, D(text, 72));
+        Assert.False(text.ContainsKey(72)); // always left-aligned: the start point is worked out
         Assert.Equal(270, D(text, 50)); // a clockwise quarter turn on screen is three quarters anticlockwise
-        Assert.Equal(247, D(text, 20));
+        Assert.Equal(100, D(text, 10), 6);
+        // centred on (100, 50) and turned a quarter clockwise: it starts half its width above that point on the page
+        Assert.Equal(247 + (DxfWriter.TextWidth("\u230012.5 \u00b10.1 90\u00b0", 5) / 2), D(text, 20), 6);
+        Assert.Equal(0.8, D(text, 41), 6);
         Assert.Equal(3.6, D(text, 40), 6);
     }
 
