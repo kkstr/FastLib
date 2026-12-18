@@ -134,20 +134,20 @@ export function LibraryDialog({ close }: { close: () => void }) {
       <p className="hint">
         {state?.inVault
           ? 'PDM mode is on: the library goes inside the vault’s local folder, so the parts are stored vault-side.'
-          : state?.nextToSolidWorks
-            ? 'FastLib keeps its own library beside SOLIDWORKS’ design library, in a folder of its own, so the default library is left alone.'
-            : 'FastLib keeps its own library in the program’s folder, apart from SOLIDWORKS’ default design library, so it is easy to copy or export.'}{' '}
-        Set up adds it to SOLIDWORKS’ lists; the default folders stay in them.
+          : state?.inProgram
+            ? 'FastLib keeps its own library in the program’s folder, apart from SOLIDWORKS’ own design library, so it is easy to copy or export.'
+            : 'FastLib keeps its own library beside SOLIDWORKS’ design library, in a folder of its own, so SOLIDWORKS’ default library is left alone.'}{' '}
+        Its Hardware Library folder is added to SOLIDWORKS’ Design Library list, and the default folders stay in it.
       </p>
       {state && !state.inVault && (
         <fieldset className="library-where" disabled={working || state.applied}>
           <label>
-            <input type="radio" name="library-where" checked={!state.nextToSolidWorks} onChange={() => void run(() => api.libraryLocation(false))} />
-            Next to the program (easy to copy or export)
+            <input type="radio" name="library-where" checked={!state.inProgram} onChange={() => void run(() => api.libraryLocation(false))} />
+            Next to SOLIDWORKS’ design library (in ProgramData, for this SOLIDWORKS version; needs write access there)
           </label>
           <label>
-            <input type="radio" name="library-where" checked={state.nextToSolidWorks} onChange={() => void run(() => api.libraryLocation(true))} />
-            Next to SOLIDWORKS’ design library (in ProgramData, for this SOLIDWORKS version; needs write access there)
+            <input type="radio" name="library-where" checked={state.inProgram} onChange={() => void run(() => api.libraryLocation(true))} />
+            Next to the program (easy to copy or export)
           </label>
         </fieldset>
       )}
