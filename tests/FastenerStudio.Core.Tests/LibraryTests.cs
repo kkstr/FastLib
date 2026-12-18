@@ -10,11 +10,11 @@ public class LibraryTests
     private static string P(params string[] parts) => Path.Combine([Base, .. parts]);
 
     [Fact]
-    public void ProgramLibrary_SitsBesideTheProgram_WithDesignLibraryAndProfiles()
+    public void ProgramLibrary_SitsBesideTheProgram_WithHardwareLibraryAndProfiles()
     {
         var paths = LibraryPaths.InProgram(P("App"));
         Assert.Equal(P("App", "FastLib Library"), paths.Root);
-        Assert.Equal(P("App", "FastLib Library", "Design Library"), paths.DesignLibrary);
+        Assert.Equal(P("App", "FastLib Library", "Hardware Library"), paths.HardwareLibrary);
         Assert.Equal(P("App", "FastLib Library", "Weldment Profiles"), paths.WeldmentProfiles);
         Assert.All(paths.All, f => Assert.StartsWith(paths.Root, f, StringComparison.Ordinal));
     }
@@ -47,7 +47,7 @@ public class LibraryTests
         };
         var plan = FileLocations.Plan(paths, current);
         Assert.True(plan[0].Changes);
-        Assert.Equal(paths.DesignLibrary, plan[0].After[^1]);
+        Assert.Equal(paths.HardwareLibrary, plan[0].After[^1]);
         Assert.False(plan[1].Changes);
     }
 

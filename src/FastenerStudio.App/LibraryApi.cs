@@ -18,7 +18,7 @@ internal static class LibraryApi
         api.MapGet("/library", async (CadWorker cad, UserSettingsStore store, PdmService pdm) =>
             Results.Ok(await StateAsync(cad, store, pdm, [])));
 
-        // Where the library goes when PDM mode is off: next to the program, or next to SOLIDWORKS' design library.
+        // Where the library goes when PDM mode is off: beside SOLIDWORKS' design library (the default), or next to the program.
         api.MapPost("/library/location", async (LibraryLocationRequest request, CadWorker cad, UserSettingsStore store, PdmService pdm) =>
         {
             if (LoadBackup(store) is not null)
@@ -26,7 +26,7 @@ internal static class LibraryApi
                 return Results.Problem(title: "Put the library back first", detail: "Set up has been run: put back the SOLIDWORKS lists before choosing another place.", statusCode: StatusCodes.Status409Conflict);
             }
 
-            store.Save(store.Load() with { LibraryNextToSolidWorks = request.NextToSolidWorks });
+            store.Save(store.Load() with { LibraryInProgram = request.InProgram });
             return Results.Ok(await StateAsync(cad, store, pdm, []));
         });
 
@@ -157,7 +157,7 @@ internal static class LibraryApi
     {
         if (!pdm.Enabled)
         {
-            if (!store.Load().LibraryNextToSolidWorks)
+            if (store.Load().LibraryInProgram)
             {
                 return (LibraryPaths.InProgram(AppContext.BaseDirectory), false, null);
             }
@@ -171,7 +171,7 @@ internal static class LibraryApi
             }
             catch (CadException ex)
             {
-                return (null, false, $"Next to SOLIDWORKS' design library needs SOLIDWORKS running to find it: {ex.Message}");
+                return (null, false, $"The library goes beside SOLIDWORKS' design library, which needs SOLIDWORKS running to find it (or choose \"Next to the program\"): {ex.Message}");
             }
         }
 
@@ -220,7 +220,7 @@ internal static class LibraryApi
         {
             root = paths?.Root,
             inVault,
-            nextToSolidWorks = store.Load().LibraryNextToSolidWorks,
+            inProgram = store.Load().LibraryInProgram,
             problem,
             applied = LoadBackup(store) is not null,
             folders = paths?.All.Select(f => new { path = f, exists = Directory.Exists(f) }),
@@ -258,7 +258,7 @@ internal static class LibraryApi
     }
 }
 
-internal sealed record LibraryLocationRequest(bool NextToSolidWorks);
+internal sealed record LibraryLocationRequest(bool InProgram);
 
 /// <summary>What Set up replaced, kept so Revert can put it back: the CAD lists as they were, and the save folders.</summary>
 internal sealed record LibraryBackup(string Root, Dictionary<string, string[]> Locations, Dictionary<string, string?> SaveFolders);

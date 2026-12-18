@@ -91,7 +91,7 @@ export type DrawingSheet = {
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
-export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryNextToSolidWorks: boolean }
+export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean }
 
 /** The settings that are folders to save files in. */
 export type FolderSetting = 'outputFolder' | 'batchFolder' | 'profileFolder' | 'bearingFolder'
@@ -501,7 +501,7 @@ export const api = {
   saveFolders: (folders: Partial<UserSettings>) => call<UserSettings>('/api/settings/folders', post(folders)),
   openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
   library: () => call<LibraryState>('/api/library'),
-  libraryLocation: (nextToSolidWorks: boolean) => call<LibraryState>('/api/library/location', post({ nextToSolidWorks })),
+  libraryLocation: (inProgram: boolean) => call<LibraryState>('/api/library/location', post({ inProgram })),
   libraryApply: () => call<LibraryState>('/api/library/apply', post({})),
   libraryRevert: () => call<LibraryState>('/api/library/revert', post({})),
   pickFolder: (which: FolderKind) => call<UserSettings>('/api/folders/pick', post({ which })),
@@ -569,8 +569,8 @@ export type FolderKind = 'data' | 'parts' | 'batch' | 'profiles' | 'bearings' | 
 export type LibraryState = {
   root: string | null
   inVault: boolean
-  /** The library goes beside SOLIDWORKS' design library instead of the program (PDM mode off). */
-  nextToSolidWorks: boolean
+  /** The library goes next to the program instead of beside SOLIDWORKS' design library (PDM mode off). */
+  inProgram: boolean
   problem: string | null
   /** Set up has been run and can be put back. */
   applied: boolean

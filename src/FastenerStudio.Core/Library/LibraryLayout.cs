@@ -6,9 +6,9 @@ namespace FastenerStudio.Core.Library;
 /// the vault's local folder, so the parts are stored vault-side.
 /// </summary>
 /// <param name="Root">The library's folder.</param>
-/// <param name="DesignLibrary">Added to SOLIDWORKS' Design Library locations; holds the parts below.</param>
+/// <param name="HardwareLibrary">Added to SOLIDWORKS' Design Library locations (and called "Hardware Library" so it isn't mistaken for SOLIDWORKS' own); holds the parts below.</param>
 /// <param name="WeldmentProfiles">Added to SOLIDWORKS' weldment profile locations (the page saves to <c>&lt;this&gt;\&lt;standard&gt;\&lt;type&gt;</c>).</param>
-public sealed record LibraryPaths(string Root, string DesignLibrary, string WeldmentProfiles, string Parts, string Batch, string Bearings)
+public sealed record LibraryPaths(string Root, string HardwareLibrary, string WeldmentProfiles, string Parts, string Batch, string Bearings)
 {
     /// <summary>The folder's name when none is chosen.</summary>
     public const string DefaultName = "FastLib Library";
@@ -16,9 +16,9 @@ public sealed record LibraryPaths(string Root, string DesignLibrary, string Weld
     public static LibraryPaths At(string root)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
-        var designLibrary = Path.Combine(root, "Design Library");
-        return new LibraryPaths(root, designLibrary, Path.Combine(root, "Weldment Profiles"),
-            Path.Combine(designLibrary, "Parts"), Path.Combine(designLibrary, "Batch"), Path.Combine(designLibrary, "Bearings"));
+        var hardware = Path.Combine(root, "Hardware Library");
+        return new LibraryPaths(root, hardware, Path.Combine(root, "Weldment Profiles"),
+            Path.Combine(hardware, "Parts"), Path.Combine(hardware, "Batch"), Path.Combine(hardware, "Bearings"));
     }
 
     /// <summary>The library next to the program.</summary>
@@ -41,7 +41,7 @@ public sealed record LibraryPaths(string Root, string DesignLibrary, string Weld
     }
 
     /// <summary>Every folder to make.</summary>
-    public IReadOnlyList<string> All => [Root, DesignLibrary, WeldmentProfiles, Parts, Batch, Bearings];
+    public IReadOnlyList<string> All => [Root, HardwareLibrary, WeldmentProfiles, Parts, Batch, Bearings];
 }
 
 /// <summary>A CAD system's list of folders for one purpose (the Design Library, the weldment profiles), and what it becomes.</summary>
@@ -88,7 +88,7 @@ public static class FileLocations
         IReadOnlyList<string> Now(string key) => current.TryGetValue(key, out var list) ? list : [];
         return
         [
-            new(DesignLibrary, "Design Library", Now(DesignLibrary), Added(Now(DesignLibrary), library.DesignLibrary)),
+            new(DesignLibrary, "Design Library", Now(DesignLibrary), Added(Now(DesignLibrary), library.HardwareLibrary)),
             new(WeldmentProfiles, "Weldment profiles", Now(WeldmentProfiles), Added(Now(WeldmentProfiles), library.WeldmentProfiles)),
         ];
     }
