@@ -27,7 +27,7 @@ public class NutTests
     {
         var e = Eval("iso4032", "M10");
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
-        Assert.Equal("NT_M10x1.5_8", e.FileStem);
+        Assert.Equal("NT_M10x1.5_8_H", e.FileStem);
         Assert.Equal("HEX NUT M10 - 8 - ISO 4032", e.Description);
         Assert.False(e.Properties.ContainsKey("Length"));
         var spec = Assert.IsType<NutSpec>(e.Spec);
@@ -39,7 +39,7 @@ public class NutTests
     public void Fine_thin_nut_uses_fine_standard()
     {
         var e = Eval("iso4035", "M12", pitch: 1.25, grade: "05");
-        Assert.Equal("NT_M12x1.25_05", e.FileStem);
+        Assert.Equal("NT_M12x1.25_05_TH", e.FileStem);
         Assert.Equal("HEX THIN NUT M12x1.25 - 05 - ISO 8675", e.Description);
         Assert.False(e.IsCustom);
     }
