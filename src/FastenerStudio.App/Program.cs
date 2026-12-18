@@ -48,7 +48,7 @@ if (instance is { IsFirst: false })
 var port = builder.Environment.IsDevelopment() ? 5136 : LocalPort.Usual();
 builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
 // Answer only to the names of this computer: stops a web site reaching the API through a DNS name of its own.
-builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localhost", "127.0.0.1"]);
+builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localhost", "127.0.0.1", Browser.Name]);
 
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<ICadAdapter, InventorAdapter>();
@@ -365,10 +365,11 @@ app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFi
 Thread? tray = null;
 app.Lifetime.ApplicationStarted.Register(() =>
 {
-    var url = app.Urls.FirstOrDefault();
-    app.Logger.LogInformation("FastLib listening on {Url}", url);
-    if (url is not null && instance is not null)
+    var listening = app.Urls.FirstOrDefault();
+    app.Logger.LogInformation("FastLib listening on {Url}", listening);
+    if (listening is not null && instance is not null)
     {
+        var url = Browser.Friendly(listening);
         instance.Publish(url);
         tray = TrayIcon.Start(url, app.Lifetime);
         if (!background)
