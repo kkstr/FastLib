@@ -64,6 +64,12 @@ public interface ICadAdapter
     /// <exception cref="CadException">The CAD system isn't running, refuses the change, or has no such list.</exception>
     void SetFileLocation(string key, IReadOnlyList<string> folders) => throw new CadException("file locations", $"{Name} has no file locations FastLib can set.");
 
+    /// <summary>Asks the CAD system to show files that were just saved in its libraries (SOLIDWORKS: the Design Library pane).
+    /// Never throws: a CAD system that can't, or a refresh that fails, just leaves the pane as it was.</summary>
+    void RefreshLibraries()
+    {
+    }
+
     /// <summary>A few useful materials from this CAD system's own library, for the page to offer (any other name
     /// can be typed).</summary>
     IReadOnlyList<CadMaterial> Materials() => [];

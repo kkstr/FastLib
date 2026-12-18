@@ -34,7 +34,11 @@ public sealed class BatchService
             _job = job;
         }
 
-        _ = Task.Run(() => job.RunAsync(work => cad.Invoke(work)));
+        _ = Task.Run(async () =>
+        {
+            await job.RunAsync(work => cad.Invoke(work));
+            await cad.RefreshLibraries(); // once, for the whole library
+        });
         return true;
     }
 

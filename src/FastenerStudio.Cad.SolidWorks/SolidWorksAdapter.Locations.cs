@@ -26,6 +26,23 @@ public sealed partial class SolidWorksAdapter
         return 0;
     });
 
+    // The Design Library pane lists its folders when it is opened; this asks the task pane to read them again.
+    public void RefreshLibraries()
+    {
+        try
+        {
+            Session("refresh libraries", () =>
+            {
+                Attach(startIfNotRunning: false)?.RefreshTaskpaneContent();
+                return 0;
+            });
+        }
+        catch (Exception ex) when (ex is CadException or System.Runtime.InteropServices.COMException)
+        {
+            // the pane stays as it was
+        }
+    }
+
     private static int Location(string key) => key switch
     {
         FileLocations.DesignLibrary => (int)swUserPreferenceStringValue_e.swFileLocationsDesignLibrary,

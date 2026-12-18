@@ -52,6 +52,23 @@ public sealed class CadWorker : IDisposable
 
     public bool SupportsMacros => _adapter.SupportsMacros;
 
+    /// <summary>Tells the CAD system its libraries have new files. Best effort.</summary>
+    public async Task RefreshLibraries()
+    {
+        try
+        {
+            await Invoke(a =>
+            {
+                a.RefreshLibraries();
+                return 0;
+            });
+        }
+        catch (CadException)
+        {
+            // nothing to refresh
+        }
+    }
+
     public IReadOnlyList<Core.Macros.NativeMacro> NativeMacros => _adapter.NativeMacros;
 
     public byte[]? Logo() => _adapter.Logo();
