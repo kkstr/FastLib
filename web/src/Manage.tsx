@@ -137,7 +137,7 @@ export function LibraryDialog({ close }: { close: () => void }) {
           : state?.inProgram
             ? 'FastLib keeps its own library in the program’s folder, apart from SOLIDWORKS’ own design library, so it is easy to copy or export.'
             : 'FastLib keeps its own library beside SOLIDWORKS’ design library, in a folder of its own, so SOLIDWORKS’ default library is left alone.'}{' '}
-        Its Hardware Library folder is added to SOLIDWORKS’ Design Library list, and the default folders stay in it.
+        Its FastLib folder is added to SOLIDWORKS’ Design Library list, and the default folders stay in it.
       </p>
       {state && !state.inVault && (
         <fieldset className="library-where" disabled={working || state.applied}>
