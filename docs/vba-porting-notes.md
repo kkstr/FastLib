@@ -161,7 +161,7 @@ iterations. They are the spec. This file records what they do and the lessons th
 
 ## Naming
 - Fastener file stem is a **short code** (BT bolt / screw of any kind, NT nut, FW washer, PN pin), size, **pitch always**,
-  length and grade: `BT_M10x1.5x50_8.8`. **Changed from the macro 2026-12-18 (owner)**: the macro started with the standard
+  length and grade: `BT_M10x1.5x50_8.8_HB` (a short type tag ends the name, so no two types share one). **Changed from the macro 2026-12-18 (owner)**: the macro started with the standard
   (`ISO4014_M10x1.5x50_8.8`); the standard was crowding the feature tree and is now in the Description property
   (`HEX HEAD BOLT M10 x 50 - 8.8 - ISO 4014`) and the Standard property. Files from the macro are not recognised as the
   same part. **Consequence**: parts of different standards with the same code, size, length and grade (a hex bolt and a

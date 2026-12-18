@@ -67,7 +67,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
 - File names follow the macros' scheme with one change (see `docs/vba-porting-notes.md`), always include the pitch. **Fasteners
   start with a short code, not the standard** (2026-12-18, owner: the feature tree was crowded): BT bolt / screw (every kind, incl.
   flange, socket, set screws), NT nut, FW washer, PN pin (`FastenerType.Prefix`); the standard is in the Description
-  (`... - 8.8 - ISO 4014`). Parts of different standards can share a name; the owner chose simple over unique.
+  (`... - 8.8 - ISO 4014`). **A short type tag ends the name, after the grade** (2026-12-18: 68 % of names were shared between types, e.g. a hex bolt, a socket head screw and a set screw of one size, length and grade; a vault holds one file of a name): `BT_M10x1.5x40_8.8_HB` (`FastenerType.Tag`: HS/HB hex screw/bolt, HSC/HBC grade C, FB flange bolt, SH socket head, CS countersunk, BH/BC button, SSF/SSN/SSD/SSC set screws; nuts H, TH, H2, HC, FL, NY; washers N, NC, S, L, XL; pins none, their grades differ). `FileNameTests` sweeps every type, size, length, pitch and grade and fails on any shared name: give a new type a tag.
 - Every value shown in the UI comes from the core (no standards data duplicated in TypeScript).
 - Keep this file up to date with decisions and the current stage. Details go in `docs/`.
 
