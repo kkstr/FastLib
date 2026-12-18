@@ -1233,3 +1233,9 @@ progress {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* what a macro did: a line or several, with a button to copy them */
+.macro-outcome p {
+  margin: 0 0 0.3rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

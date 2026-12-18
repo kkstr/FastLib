@@ -32,6 +32,22 @@ Lessons from `src/FastenerStudio.Cad.Inventor`, checked against Inventor Profess
   Description and Part Number.
 - Replacing a saved file makes Inventor keep the previous one in an `OldVersions` folder (its own setting).
 
+## Macros (ported from CodeStack's SOLIDWORKS library)
+Written in C# in `Macros/` and run by the adapter (`RunNativeMacro`), not as scripts. Settings are checked by
+`NativeMacro.Resolve` in the core; a macro says what it did (shown in the page) or throws `MacroException`.
+- Run with `SilentOperation` on. An imported STEP file (`Documents.Open`, then `SaveAs(path, true)`) stays open
+  after `Close(true)` on the object returned: find it again by `InternalName` and close that.
+- **DWG / DXF**: `TranslatorAddIn.SaveCopyAs` fails with E_INVALIDARG without an AutoCAD settings file;
+  `Document.SaveAs(path, true)` uses the settings in force. STEP, IGES, SAT, STL and PDF work through the
+  translators (PDF takes `Sheet_Range` / `Custom_Begin_Sheet` / `Custom_End_Sheet` for one sheet).
+- `Sheet.Name` has to be unique; a drawing's sheet names default to `Sheet:1`.
+- Static fields used by the macros' lists must come before the lists in their class (static initialisers run in
+  order): `InventorMacros.Units` is a property for that reason.
+- Interop interfaces don't derive from `Document` in C#: a `PartDocument` goes into a `Document` parameter
+  through `(Document)(object)x`, or use the active `Document` instead.
+- Tested against Inventor 2027.1 by building parts, assemblies and drawings and running each macro (see the
+  macro list in `InventorMacros`).
+
 ## Icons
 `Bin\InvAIRLookImages.dll` (the white and grey ribbon set) and `InvAIRLookColorImages.dll` are .NET
 assemblies holding one `.resources` blob of `.ico` files. `InventorIcons` reads the blob without loading

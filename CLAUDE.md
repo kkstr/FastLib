@@ -464,9 +464,16 @@ reference/vba/                     original macros = the spec (read-only)
   - Layout (2026-12-18, owner: not a list like the bearings; own headings in the ribbon, and a selector for Inventor
     and NX too): SOLIDWORKS / Inventor / NX at the start of the ribbon (follows the building system until picked),
     Run and Source, then a button per category. (Same day: not drop-downs) a category button lists its macros with
-    their details in the graphics area, the chosen one's description beside the list, its settings in the panel. **Inventor and NX have no macros**: their pages say so (CodeStack
-    is SOLIDWORKS only). Don't fill them from another source without the owner naming one. A new category needs its
-    picture in `PartIcon` (`macro-<name>`).
+    their details in the graphics area, the chosen one's description beside the list, its settings in the panel. A new category needs its picture in `PartIcon` (`macro-<name>`).
+  - **Inventor ports** (2026-12-18, owner: "port the macros to inventor"). I sorted the 91 that run by reading their
+    names and summaries: 64 have a direct Inventor counterpart, 22 need another approach (configurations -> model
+    states, cut lists -> Frame Generator / sheet metal, sheet formats -> title blocks), 5 have none (Large Design
+    Review marks, cosmetic thread upgrade, animation of configurations, scroll-into-view). Written as **C# in
+    `Cad.Inventor/Macros/`**, not scripts: type-checked at build, and each says what it did. Core: `NativeMacro` (what
+    it is, its settings, `Resolve` checks values); `ICadAdapter.NativeMacros` / `RunNativeMacro`; App: `/api/cad-macros`.
+    A port keeps the original's id, name, category and CodeStack link (`InventorMacros.Port`). The Macros tab runs
+    in the system picked on its ribbon, whichever one builds parts. NX has none. **Done so far: 25** (first batch),
+    each run against real parts, assemblies and drawings in Inventor 2027.1; the rest are still to do.
   - `tools/import-codestack.py <clone>` makes `Core/Macros/codestack/`; sources are copied unchanged. **Read new or
     changed macros before committing**: the program runs them.
   - Run = the source written as a `.swb` (plain text, one module) in a temporary folder, `RunMacro2`, SOLIDWORKS

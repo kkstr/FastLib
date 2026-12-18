@@ -169,7 +169,10 @@ under their MIT licence. A button on the ribbon for each category lists its macr
 them all): pick one, read how it is used, change its settings (a layer name, an output folder), and press **Run**: it works on whatever is open in
 SOLIDWORKS, and asks first if the macro deletes, saves, closes or prints. 91 run from here. The others need their
 own window, a class module or a Document Manager licence, or aren't VBA; they are greyed in the list, with the
-reason and a link to their page. Inventor and NX can be chosen on the ribbon, but have no macros yet.
+reason and a link to their page.
+
+Inventor has ports of some of them, written for its own object model (each says what it did when it
+finishes). They run in Inventor whichever system is building parts. NX has none yet.
 
 To bring the library up to date, clone `xarial/codestack` somewhere outside this repository, run
 `python -I tools/import-codestack.py <that folder>`, and read what changed before committing it.

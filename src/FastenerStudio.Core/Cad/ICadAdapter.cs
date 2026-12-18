@@ -42,6 +42,16 @@ public interface ICadAdapter
     /// <exception cref="CadException">The CAD system isn't running, or the macro didn't start.</exception>
     void RunMacro(string path, Action<nint> toFront) => throw new CadException("run macro", $"Macros can't be run in {Name}.");
 
+    /// <summary>Macros written for this CAD system, which the adapter runs itself (<see cref="RunNativeMacro"/>).</summary>
+    IReadOnlyList<Macros.NativeMacro> NativeMacros => [];
+
+    /// <summary>Runs one of <see cref="NativeMacros"/> on whatever is open, with its settings already checked
+    /// (<see cref="Macros.NativeMacro.Resolve"/>), and says what it did.</summary>
+    /// <param name="toFront">Called with the CAD system's window before the macro starts.</param>
+    /// <exception cref="CadException">The CAD system isn't running, or the macro couldn't do what it was asked.</exception>
+    string RunNativeMacro(string id, IReadOnlyDictionary<string, string> values, Action<nint> toFront) =>
+        throw new CadException("run macro", $"{Name} has no macros of its own.");
+
     /// <summary>Describes the components of the assembly in front, changing nothing.</summary>
     /// <exception cref="CadException">No assembly is in front, or this CAD system can't be read.</exception>
     AssemblyScan ScanAssembly() => throw new CadException("scan assembly", $"Scanning an assembly isn't available for {Name} yet.");
