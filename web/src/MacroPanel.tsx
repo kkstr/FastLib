@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Macro, type MacroDetail, type MacroLibrary, type MacroSetting } from './api'
+import { isOpen, type CadStatuses } from './backend'
 import type { Busy } from './busy'
 import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
@@ -52,6 +53,11 @@ function Setting({ setting, value, change }: { setting: MacroSetting; value: str
   )
 }
 
+const NONE: MacroLibrary = { macros: [] }
+
+/** Where a library's macros come from. */
+const credit = (library: MacroLibrary) => library.credit ?? `From CodeStack (Xarial, MIT licence), ${library.date ?? ''}`
+
 /** One macro in the list: its name, what it does, and what to know before picking it. */
 function Listed({ macro, chosen, choose }: { macro: Macro; chosen: boolean; choose: () => void }) {
   return (
@@ -68,9 +74,9 @@ function Listed({ macro, chosen, choose }: { macro: Macro; chosen: boolean; choo
 
 /** The macro library: a button on the ribbon for each category lists its macros; pick one to set what it asks
  * for and run it on what is open. */
-export function MacroPanel(props: { active: boolean; connected: boolean; busy: Busy; setBusy: (b: Busy) => void }) {
+export function MacroPanel(props: { active: boolean; statuses: CadStatuses; busy: Busy; setBusy: (b: Busy) => void }) {
   const cad = useCad()
-  const [library, setLibrary] = useState<MacroLibrary | null>(null)
+  const [libraries, setLibraries] = useState<Record<string, MacroLibrary>>({})
   const [error, setError] = useState<string | null>(null)
   // The system whose macros are shown; until one is picked, the one that builds
   const [picked, setPicked] = useState<string | null>(null)
@@ -83,9 +89,15 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
   const [showSource, setShowSource] = useState(false)
   const chosenRef = useRef('')
 
+  const system = SYSTEMS.find((s) => s.id === (picked ?? cad.id)) ?? SYSTEMS[0]
+  // SOLIDWORKS has CodeStack's own macros; Inventor has them ported; NX has none yet
+  const library = system.id === 'nx' ? NONE : (libraries[system.id] ?? null)
+
   useEffect(() => {
-    api.macros().then(setLibrary, (e: unknown) => setError(message(e)))
-  }, [])
+    if (system.id === 'nx' || libraries[system.id]) return
+    const load = system.id === 'solidworks' ? api.macros() : api.cadMacros(system.id)
+    load.then((l) => setLibraries((now) => ({ ...now, [system.id]: l })), (e: unknown) => setError(message(e)))
+  }, [system.id, libraries])
 
   const select = (id: string) => {
     if (chosenRef.current === id) return
@@ -94,12 +106,20 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
     setValues({})
     setOutcome(null)
     if (id === '') return
-    api.macro(id).then(
+    const fetched = system.id === 'solidworks' ? api.macro(id) : api.cadMacro(id, system.id)
+    fetched.then(
       (d) => {
         if (chosenRef.current === id) setDetail(d)
       },
       (e: unknown) => setError(message(e)),
     )
+  }
+
+  const pick = (id: string) => {
+    setPicked(id)
+    setGroup('')
+    setText('')
+    select('')
   }
 
   // A category's list; a macro chosen from another one is put down
@@ -109,17 +129,16 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
     if (detail?.macro.group !== name) select('')
   }
 
-  const system = SYSTEMS.find((s) => s.id === (picked ?? cad.id)) ?? SYSTEMS[0]
-  // The library is CodeStack's, which is all for SOLIDWORKS
-  const own = system.id === 'solidworks'
-  const macros = own ? (library?.macros ?? []) : []
+  const macros = library?.macros ?? []
   const looked = text.trim().toLowerCase()
   // A search looks through every category; without one, the chosen category is listed
   const listed = macros.filter((m) => (looked === '' ? m.group === group : `${m.name} ${m.summary}`.toLowerCase().includes(looked)))
 
-  const shown = own ? detail : null
+  const shown = detail
   const chosen = shown?.macro
-  const canRun = chosen !== undefined && chosen.blocked === null && cad.macros && props.connected && props.busy === null
+  // The macros run in the system they are shown for, whichever one builds parts
+  const isRunning = isOpen(props.statuses[system.id])
+  const canRun = chosen !== undefined && chosen.blocked === null && isRunning && props.busy === null
 
   const categories = [...new Set(macros.map((m) => m.group))].sort().map((name) => ({
     key: name,
@@ -135,15 +154,20 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
     const { macro } = shown
     if (
       macro.cautions.length > 0 &&
-      !window.confirm(`${macro.name}\n\nThis macro: ${macro.cautions.join(', ').toLowerCase()}.\nIt works on what is open in ${cad.name}, and not everything can be undone. Run it?`)
+      !window.confirm(`${macro.name}\n\nThis macro: ${macro.cautions.join(', ').toLowerCase()}.\nIt works on what is open in ${system.name}, and not everything can be undone. Run it?`)
     ) {
       return
     }
     props.setBusy('macro')
     setOutcome(null)
     try {
-      await api.runMacro(macro.id, values)
-      setOutcome({ ok: true, text: `${macro.name} has run. ${cad.name} doesn’t report what a macro did: check there.` })
+      if (system.id === 'solidworks') {
+        await api.runMacro(macro.id, values)
+        setOutcome({ ok: true, text: `${macro.name} has run. ${system.name} doesn’t report what a macro did: check there.` })
+      } else {
+        const done = await api.runCadMacro(macro.id, values, system.id)
+        setOutcome({ ok: true, text: done.report || `${macro.name} has run.` })
+      }
     } catch (e) {
       setOutcome({ ok: false, text: message(e) })
     } finally {
@@ -154,11 +178,11 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
   const panel = (
     <>
       {error && <p className="status bad" role="alert">{error}</p>}
-      {!own ? (
+      {library !== null && macros.length === 0 ? (
         <p className="status idle">There are no {system.name} macros yet.</p>
       ) : (
         <>
-          {!cad.macros && <p className="status idle">These are SOLIDWORKS macros: {cad.name} can’t run them.</p>}
+          {!isRunning && macros.length > 0 && <p className="status idle">{system.name} isn’t open. Open it to run these macros.</p>}
 
           <Group title="Find">
             <Field icon="NUMERICAL_PARAMETERS" label="Search">
@@ -166,7 +190,14 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
             </Field>
           </Group>
 
-          {outcome && <p className={`status ${outcome.ok ? 'ok' : 'bad'}`} role="status">{outcome.text}</p>}
+          {outcome && (
+            <div className={`status ${outcome.ok ? 'ok' : 'bad'} macro-outcome`} role="status">
+              <p>{outcome.text}</p>
+              {outcome.ok && outcome.text.includes('\n') && (
+                <button type="button" onClick={() => void navigator.clipboard.writeText(outcome.text)}>Copy</button>
+              )}
+            </div>
+          )}
 
           {shown && shown.macro.blocked === null && shown.settings.length > 0 && (
             <Group title="Settings">
@@ -189,7 +220,7 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
         <div className="rb-group rb-suppliers rb-systems" role="group" aria-label="CAD system">
           <div className="rb-row">
             {SYSTEMS.map((s) => (
-              <button key={s.id} type="button" className="rb-supplier" aria-pressed={s.id === system.id} onClick={() => setPicked(s.id)}>
+              <button key={s.id} type="button" className="rb-supplier" aria-pressed={s.id === system.id} onClick={() => pick(s.id)}>
                 {s.name}
               </button>
             ))}
@@ -197,7 +228,7 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
           <span className="rb-caption" aria-hidden="true">Macros for</span>
         </div>
         <RibbonGroup label="Macro">
-          <RibbonButton icon="FLYOUT_MACROS" label={props.busy === 'macro' ? 'Running…' : 'Run'} title={`Run the chosen macro in ${cad.name}`} disabled={!canRun} onClick={() => void run()} />
+          <RibbonButton icon="FLYOUT_MACROS" label={props.busy === 'macro' ? 'Running…' : 'Run'} title={`Run the chosen macro in ${system.name}`} disabled={!canRun} onClick={() => void run()} />
           <RibbonButton icon="STANDARD_OPEN" label="Source" title="Show the chosen macro’s code" pressed={showSource} disabled={!shown?.source} onClick={() => setShowSource((s) => !s)} />
         </RibbonGroup>
         {categories.length > 0 && (
@@ -208,15 +239,15 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
       </Ribbon>
 
       <div className="results">
-        {!own ? (
-          <p className="sheet-empty">There are no {system.name} macros yet. The library is CodeStack’s, which is written for SOLIDWORKS.</p>
+        {library !== null && macros.length === 0 ? (
+          <p className="sheet-empty">There are no {system.name} macros yet.</p>
         ) : library === null ? (
           <p className="sheet-empty">{error ?? 'Loading…'}</p>
         ) : looked === '' && group === '' ? (
           <p className="sheet-empty">
             Choose a category on the ribbon to list its macros.
             <br />
-            {macros.length} macros from CodeStack (Xarial, MIT licence), {library.date}.
+            {macros.length} macros. {credit(library)}.
           </p>
         ) : (
           <div className="macro-browse">
@@ -254,7 +285,7 @@ export function MacroPanel(props: { active: boolean; connected: boolean; busy: B
                     </>
                   )}
                   <p className="macro-where">
-                    From CodeStack (Xarial, MIT licence), {library.date} · <a href={chosen.url} target="_blank" rel="noreferrer">Open on codestack.net</a>
+                    {credit(library)} · <a href={chosen.url} target="_blank" rel="noreferrer">Open on codestack.net</a>
                   </p>
                 </article>
               )}

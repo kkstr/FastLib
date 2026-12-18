@@ -182,7 +182,7 @@ export default function App() {
             )}
             {opened.includes('macros') && (
               <div className="page" hidden={page !== 'macros'}>
-                <MacroPanel active={tab === 'macros'} connected={connected} busy={busy} setBusy={setBusy} />
+                <MacroPanel active={tab === 'macros'} statuses={backend.statuses} busy={busy} setBusy={setBusy} />
               </div>
             )}
             {opened.includes('bearings') && (
@@ -209,7 +209,7 @@ export default function App() {
             <button type="button" disabled={busy !== null} onClick={() => void connect()}>Connect {cad.name}</button>
           )}
           <span className="spacer" />
-          <span>{busy === 'build' ? 'Building…' : busy === 'scan' ? 'Scanning the assembly…' : busy === 'macro' ? `Running a macro in ${cad.name}: answer it there` : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
+          <span>{busy === 'build' ? 'Building…' : busy === 'scan' ? 'Scanning the assembly…' : busy === 'macro' ? 'Running a macro: answer it in the CAD system if it asks' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
           <span>{look === 'solidworks' ? 'MMGS' : 'mm'}</span>
         </footer>
       </div>

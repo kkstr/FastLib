@@ -52,6 +52,8 @@ public sealed class CadWorker : IDisposable
 
     public bool SupportsMacros => _adapter.SupportsMacros;
 
+    public IReadOnlyList<Core.Macros.NativeMacro> NativeMacros => _adapter.NativeMacros;
+
     public byte[]? Logo() => _adapter.Logo();
 
     /// <summary>A call is running or waiting.</summary>

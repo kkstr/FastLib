@@ -12,6 +12,8 @@ internal static class MacroApi
 {
     public static void MapMacros(this RouteGroupBuilder api)
     {
+        MapNativeMacros(api);
+
         api.MapGet("/macros", () => new { MacroLibrary.Date, macros = MacroLibrary.All });
 
         api.MapGet("/macros/{id}", (string id) => MacroLibrary.Find(id) is { } macro
@@ -64,6 +66,47 @@ internal static class MacroApi
                 {
                     // Still in use: the macro hasn't finished. Windows clears its temporary folder in time
                 }
+            }
+        });
+    }
+
+    /// <summary>The macros of the CAD system the request names, written for it and run by its adapter.</summary>
+    private static void MapNativeMacros(RouteGroupBuilder api)
+    {
+        api.MapGet("/cad-macros", (CadWorker cad) => new
+        {
+            credit = "Ported from CodeStack’s SOLIDWORKS macros (Xarial, MIT licence)",
+            macros = cad.NativeMacros.Select(m => m.Entry),
+        });
+
+        api.MapGet("/cad-macros/{id}", (string id, CadWorker cad) => cad.NativeMacros.FirstOrDefault(m => m.Entry.Id == id) is { } macro
+            ? Results.Ok(new { macro = macro.Entry, settings = macro.Settings, source = "" })
+            : Results.NotFound());
+
+        api.MapPost("/cad-macros/{id}/run", async (string id, MacroRunRequest request, CadWorker cad) =>
+        {
+            if (cad.NativeMacros.FirstOrDefault(m => m.Entry.Id == id) is not { } macro)
+            {
+                return Results.NotFound();
+            }
+
+            var (values, problems) = macro.Resolve(request.Values);
+            if (values is null)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["macro"] = [.. problems] });
+            }
+
+            try
+            {
+                var report = await cad.Invoke(a => a.RunNativeMacro(id, values, FolderPicker.Bring));
+                return Results.Ok(new { ran = true, report });
+            }
+            catch (CadException ex)
+            {
+                // What the macro couldn't do (nothing selected, the wrong document) reads better without the step
+                return ex.Step == "run macro"
+                    ? Results.Problem(title: macro.Entry.Name, detail: ex.Message, statusCode: StatusCodes.Status400BadRequest)
+                    : ApiSupport.CadProblem(ex);
             }
         });
     }

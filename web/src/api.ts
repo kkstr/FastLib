@@ -419,13 +419,18 @@ export type MacroSetting = {
   choices: string[]
 }
 
-export type MacroLibrary = { date: string; macros: Macro[] }
+export type MacroLibrary = { date?: string; credit?: string; macros: Macro[] }
 export type MacroDetail = { macro: Macro; settings: MacroSetting[]; source: string }
 
 export const api = {
   macros: () => call<MacroLibrary>('/api/macros'),
   macro: (id: string) => call<MacroDetail>(`/api/macros/${encodeURIComponent(id)}`),
-  runMacro: (id: string, values: Record<string, string>) => call<{ ran: boolean }>(`/api/macros/${encodeURIComponent(id)}/run`, post({ values })),
+  runMacro: (id: string, values: Record<string, string>) => call<{ ran: boolean }>(`/api/macros/${encodeURIComponent(id)}/run`, post({ values }), 'solidworks'),
+  /** The macros written for a CAD system, which runs them itself. */
+  cadMacros: (system: string) => call<MacroLibrary>('/api/cad-macros', undefined, system),
+  cadMacro: (id: string, system: string) => call<MacroDetail>(`/api/cad-macros/${encodeURIComponent(id)}`, undefined, system),
+  runCadMacro: (id: string, values: Record<string, string>, system: string) =>
+    call<{ ran: boolean; report: string }>(`/api/cad-macros/${encodeURIComponent(id)}/run`, post({ values }), system),
   systems: () => call<CadSystem[]>('/api/cad/systems'),
   materials: () => call<CadMaterial[]>('/api/cad/materials'),
   status: () => call<CadStatus>('/api/cad/status'),

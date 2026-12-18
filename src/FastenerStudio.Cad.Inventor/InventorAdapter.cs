@@ -19,7 +19,7 @@ namespace FastenerStudio.Cad.Inventor;
 /// origin work planes and share their end points, so nothing depends on snapping or screen selection.
 /// Nothing is saved automatically.
 /// </summary>
-public sealed class InventorAdapter : ICadAdapter
+public sealed partial class InventorAdapter : ICadAdapter
 {
     private const string ProgId = "Inventor.Application";
 
