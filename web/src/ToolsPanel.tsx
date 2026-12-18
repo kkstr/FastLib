@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, type FitResult, type FitsPage, type HoleAnswer, type HolesPage, type JointPage, type JointRequest, type JointResult } from './api'
+import { api, type FitResult, type Jump, type FitsPage, type HoleAnswer, type HolesPage, type JointPage, type JointRequest, type JointResult } from './api'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { Group, Workspace } from './Workspace'
 
@@ -10,8 +10,14 @@ const mm = (v: number) => v.toFixed(3)
 type Tool = 'fit' | 'hole' | 'joint'
 
 /** Calculators that need no CAD system. Every figure comes from the program; this only asks and shows. */
-export function ToolsPanel(props: { active: boolean }) {
+export function ToolsPanel(props: { active: boolean; jump?: Jump }) {
   const [tool, setTool] = useState<Tool>('fit')
+  // A search result names the tool to open
+  const [handled, setHandled] = useState(0)
+  if (props.jump && props.jump.seq !== handled) {
+    setHandled(props.jump.seq)
+    if (props.jump.typeId === 'fit' || props.jump.typeId === 'joint' || props.jump.typeId === 'hole') setTool(props.jump.typeId)
+  }
   const [state, setState] = useState<FitState>({ size: '25', hole: 'H7', shaft: 'g6' })
   const { result, error } = useFit(state)
   const [joint, setJoint] = useState<JointResult | null>(null)

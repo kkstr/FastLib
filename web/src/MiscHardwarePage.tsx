@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type FastenerType, type MiscPage } from './api'
+import { api, type FastenerType, type Jump, type MiscPage } from './api'
 import type { Batch } from './batch'
 import type { Busy } from './busy'
 import { FastenerPanel } from './FastenerPanel'
@@ -17,12 +17,15 @@ export function MiscHardwarePage(props: {
   busy: Busy
   setBusy: (b: Busy) => void
   batch: Batch
+  /** A part the search chose. */
+  jump?: Jump
 }) {
   const [view, setView] = useState<'misc' | 'pins'>('misc')
   // The pins page is loaded when first opened (on the pin asked for) and then kept.
   const [firstPin, setFirstPin] = useState<string | null>(null)
   const [hardware, setHardware] = useState<MiscPage['types']>([])
   const [pins, setPins] = useState<FastenerType[]>([])
+  const [handled, setHandled] = useState(0)
   const misc = useRef<TypeChooser>(null)
   const pinPage = useRef<TypeChooser>(null)
 
@@ -31,6 +34,23 @@ export function MiscHardwarePage(props: {
     api.miscPage().then((p) => setHardware(p.types), () => {})
     api.fastenerTypes().then((t) => setPins(t.filter((x) => x.group === 'Pins')), () => {})
   }, [])
+
+  // A search result: a circlip, O-ring or seal, or a pin (which opens its page when it isn't open yet)
+  const { jump, ...own } = props
+  if (jump && jump.seq !== handled) {
+    setHandled(jump.seq)
+    if (jump.kind === 'misc') {
+      setView('misc')
+    } else {
+      if (firstPin === null) setFirstPin(jump.typeId)
+      setView('pins')
+    }
+  }
+
+  // The circlip, O-ring or seal chosen: the misc page picks it once the view has changed
+  useEffect(() => {
+    if (jump?.kind === 'misc') misc.current?.choose(jump.typeId)
+  }, [jump])
 
   const pinButtons = (
     <RibbonGroup label="Pins">
@@ -63,11 +83,11 @@ export function MiscHardwarePage(props: {
   return (
     <>
       <div className="page" hidden={view !== 'misc'}>
-        <MiscPanel {...props} ref={misc} active={props.active && view === 'misc'} ribbonEnd={pinButtons} />
+        <MiscPanel {...own} ref={misc} active={props.active && view === 'misc'} ribbonEnd={pinButtons} />
       </div>
       {firstPin !== null && (
         <div className="page" hidden={view !== 'pins'}>
-          <FastenerPanel {...props} ref={pinPage} active={props.active && view === 'pins'} groups={['Pins']} startType={firstPin} startSize="6" ribbonStart={hardwareButtons} />
+          <FastenerPanel {...own} jump={jump?.kind === 'fastener' ? jump : undefined} ref={pinPage} active={props.active && view === 'pins'} groups={['Pins']} startType={firstPin} startSize="6" ribbonStart={hardwareButtons} />
         </div>
       )}
     </>

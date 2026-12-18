@@ -505,6 +505,12 @@ reference/vba/                     original macros = the spec (read-only)
   rules are common practice and said so on the page. Not VDI 2230. Not yet checked by the owner.
   Core `Tools/`; App `ToolsApi`; web `ToolsPanel`. Not done: counterbores, j / JS-less asymmetric letters, a b t v x y z.
   **Not yet checked by the owner.**
+- **Search** (2026-12-18, owner: workflow ideas): a box at the top right (Ctrl+K or "/") over every family. Core
+  `Search/PartSearch`: words match a type's name, standard and common names ("allen", "grub", "nyloc", "csk"); a size
+  is M8, M8x30, M8x1.25x30 or, for a pin, 6x30; every word must match and the size must exist for the type. A pick
+  opens the tab with the type, size, length and pitch chosen (`Jump` in `api.ts`; `FastenerPanel`, `MiscHardwarePage`
+  and `ToolsPanel` take a `jump` prop). Also finds circlips / O-rings / seals and the Tools. Not searched: bearings
+  (their own lists), gears, profiles, macros. Add aliases in `PartSearch` with any new type.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
