@@ -26,11 +26,11 @@ public class WasherTests
     {
         var e = Eval("iso7089", "M10");
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
-        Assert.Equal("FW_M10_200HV", e.FileStem);
+        Assert.Equal("FW_M10_200HV_N", e.FileStem);
         Assert.Equal("PLAIN WASHER M10 - 200 HV - ISO 7089", e.Description);
         Assert.False(e.Properties.ContainsKey("Pitch"));
         Assert.Equal((10.5, 20, 2), (e.Washer!.InsideDiameter, e.Washer.OutsideDiameter, e.Washer.Thickness));
-        Assert.Equal("FW_M10_A4", Eval("iso7093", "M10", "A4").FileStem);
+        Assert.Equal("FW_M10_A4_L", Eval("iso7093", "M10", "A4").FileStem);
         Assert.Equal("AISI 304", Eval("iso7089", "M10", "A2").Washer!.Material);
         Assert.Equal("100 HV", Eval("iso7094", "M10", "A2").Washer!.Grade); // not offered: usual one
     }

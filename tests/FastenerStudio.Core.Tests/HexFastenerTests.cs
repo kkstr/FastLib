@@ -35,7 +35,7 @@ public class HexFastenerTests
         var e = Eval("iso4014", "M10", 50);
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
         Assert.Equal("ISO 4014", e.Standard);
-        Assert.Equal("BT_M10x1.5x50_8.8", e.FileStem);
+        Assert.Equal("BT_M10x1.5x50_8.8_HB", e.FileStem);
         Assert.Equal("HEX HEAD BOLT M10 x 50 - 8.8 - ISO 4014", e.Description);
         Assert.False(e.IsCustom);
         Assert.Equal(26, e.Screw!.ThreadLength);
@@ -49,7 +49,7 @@ public class HexFastenerTests
     {
         var e = Eval("iso4017", "M10", 30, pitch: 1.25);
         Assert.Equal("ISO 8676", e.Standard);
-        Assert.Equal("BT_M10x1.25x30_8.8", e.FileStem);
+        Assert.Equal("BT_M10x1.25x30_8.8_HS", e.FileStem);
         Assert.Equal("HEX HEAD SCREW M10x1.25 x 30 - 8.8 - ISO 8676", e.Description);
         Assert.False(e.IsCustom);
     }
@@ -57,7 +57,7 @@ public class HexFastenerTests
     [Fact]
     public void Coarse_pitch_one_is_formatted_with_decimal()
     {
-        Assert.Equal("BT_M6x1.0x25_8.8", Eval("iso4017", "M6", 25).FileStem);
+        Assert.Equal("BT_M6x1.0x25_8.8_HS", Eval("iso4017", "M6", 25).FileStem);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public class HexFastenerTests
     {
         var e = Eval("iso4017", "M10", 30, pitch: 1.75);
         Assert.True(e.IsCustom);
-        Assert.Equal("BT_M10x1.75x30_8.8_CUSTOM", e.FileStem);
+        Assert.Equal("BT_M10x1.75x30_8.8_HS_CUSTOM", e.FileStem);
         Assert.Equal("Custom (based on ISO 8676)", e.Properties["Standard"]);
         Assert.EndsWith("(CUSTOM)", e.Description, StringComparison.Ordinal);
     }
@@ -85,7 +85,7 @@ public class HexFastenerTests
     {
         var e = Eval("iso4017", "M8", 20, grade: "A4-80", lh: true);
         Assert.Equal("AISI 316 Stainless Steel Sheet (SS)", e.Screw!.Material);
-        Assert.Equal("BT_M8x1.25x20_A4-80_LH", e.FileStem);
+        Assert.Equal("BT_M8x1.25x20_A4-80_HS_LH", e.FileStem);
         Assert.Equal("M8 LH", e.Properties["Thread"]);
     }
 
@@ -213,7 +213,7 @@ public class FlangeBoltTests
     {
         var e = Eval("M10", 50);
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
-        Assert.Equal("BT_M10x1.5x50_8.8", e.FileStem);
+        Assert.Equal("BT_M10x1.5x50_8.8_FB", e.FileStem);
         Assert.Equal("HEX FLANGE BOLT M10 x 50 - 8.8 - ISO 4162", e.Description);
         Assert.Equal(13, e.Screw!.AcrossFlats);
         Assert.Equal(20.8, e.Screw!.FlangeDiameter);

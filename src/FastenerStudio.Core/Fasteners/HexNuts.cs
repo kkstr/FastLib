@@ -198,12 +198,13 @@ public static class HexNuts
         return ((spec.AcrossFlats / Math.Sqrt(3)) - r0) * Math.Tan(spec.ChamferAngleDeg * Math.PI / 180);
     }
 
-    /// <summary>e.g. "NT_M10x1.5_8": pitch always shown, no length.</summary>
+    /// <summary>e.g. "NT_M10x1.5_8_H": pitch always shown, no length.</summary>
     public static string FileStem(NutSpec spec, bool isCustom)
     {
         ArgumentNullException.ThrowIfNull(spec);
         return spec.Type.Prefix
             + $"_{spec.Size.Label}x{HexFasteners.Fmt(spec.Pitch)}_{spec.Grade.Replace(" ", "", StringComparison.Ordinal)}"
+            + spec.Type.TagSuffix
             + (spec.LeftHand ? "_LH" : "")
             + (isCustom ? "_CUSTOM" : "");
     }

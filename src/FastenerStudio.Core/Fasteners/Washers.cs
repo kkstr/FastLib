@@ -40,7 +40,7 @@ public static class Washers
             || Differs(spec.Thickness, std.Thickness);
         var standard = type.CoarseStandard;
         var fileStem = type.Prefix
-            + $"_{size.Label}_{grade.Replace(" ", "", StringComparison.Ordinal)}" + (isCustom ? "_CUSTOM" : "");
+            + $"_{size.Label}_{grade.Replace(" ", "", StringComparison.Ordinal)}" + type.TagSuffix + (isCustom ? "_CUSTOM" : "");
         var description = $"{type.DescriptionName} {size.Label} - {grade} - {standard}" + (isCustom ? " (CUSTOM)" : "");
 
         var dimensions = new List<DimensionValue>

@@ -101,6 +101,42 @@ public sealed record FastenerType(
         _ => "BT",
     };
 
+    /// <summary>A short tag at the end of the file name (after the grade), so that types that would otherwise be named
+    /// alike stay apart: a hex bolt, a socket head screw and a set screw of one size, length and grade shared one name,
+    /// and a vault cannot hold two files of one name. Pins need none: their grades differ.</summary>
+    public string Tag => Tags.GetValueOrDefault(Id, "");
+
+    /// <summary>The tag as it is added to a file name: "_HB", or nothing.</summary>
+    public string TagSuffix => Tag.Length == 0 ? "" : "_" + Tag;
+
+    private static readonly Dictionary<string, string> Tags = new()
+    {
+        ["iso4017"] = "HS",
+        ["iso4014"] = "HB",
+        ["iso4018"] = "HSC",
+        ["iso4016"] = "HBC",
+        ["iso4162"] = "FB",
+        ["iso4762"] = "SH",
+        ["iso10642"] = "CS",
+        ["iso7380-1"] = "BH",
+        ["iso7380-2"] = "BC",
+        ["iso4026"] = "SSF",
+        ["iso4027"] = "SSN",
+        ["iso4028"] = "SSD",
+        ["iso4029"] = "SSC",
+        ["iso4032"] = "H",
+        ["iso4035"] = "TH",
+        ["iso4033"] = "H2",
+        ["iso4034"] = "HC",
+        ["iso4161"] = "FL",
+        ["iso7040"] = "NY",
+        ["iso7089"] = "N",
+        ["iso7090"] = "NC",
+        ["iso7092"] = "S",
+        ["iso7093"] = "L",
+        ["iso7094"] = "XL",
+    };
+
     /// <summary>For the ribbon button.</summary>
     public string ShortName => ShortNames.GetValueOrDefault(Id, Name);
 
