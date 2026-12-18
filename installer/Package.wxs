@@ -32,6 +32,9 @@
                 Description="Standard-part generator for CAD" Target="[INSTALLFOLDER]FastLib.exe" WorkingDirectory="INSTALLFOLDER" />
       <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="FastLib"
                 Description="Standard-part generator for CAD" Target="[INSTALLFOLDER]FastLib.exe" WorkingDirectory="INSTALLFOLDER" />
+      <!-- Starts with Windows, in the tray with no page opened (the tray menu's "Start with Windows" turns it off) -->
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="FastLib" Type="string"
+                     Value="&quot;[INSTALLFOLDER]FastLib.exe&quot; --background" />
       <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
     </Component>
 

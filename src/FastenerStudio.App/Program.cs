@@ -30,10 +30,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Run like a user there is one program: starting it again shows its page, instead of a second one out of sight
 var desktop = !builder.Environment.IsDevelopment() && !args.Contains("--no-browser");
+// --background (what Windows starts at sign-in): sit in the tray and leave the page closed until asked for
+var background = desktop && args.Contains("--background");
 using var instance = desktop ? new SingleInstance() : null;
 if (instance is { IsFirst: false })
 {
-    if (SingleInstance.RunningAddress() is { } running)
+    if (!background && SingleInstance.RunningAddress() is { } running)
     {
         Browser.Open(running);
     }
@@ -369,7 +371,10 @@ app.Lifetime.ApplicationStarted.Register(() =>
     {
         instance.Publish(url);
         tray = TrayIcon.Start(url, app.Lifetime);
-        Browser.Open(url);
+        if (!background)
+        {
+            Browser.Open(url);
+        }
     }
 });
 

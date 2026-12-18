@@ -16,6 +16,36 @@ internal static class Browser
     public static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
 }
 
+/// <summary>Whether Windows starts the program when its user signs in: a value in the per-user Run key, with
+/// <c>--background</c> so it comes up in the tray without opening the page. The setup writes the same value.</summary>
+internal static class StartWithWindows
+{
+    private const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string ValueName = "FastLib";
+
+    public static bool IsOn
+    {
+        get
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Key);
+            return key?.GetValue(ValueName) is string;
+        }
+    }
+
+    public static void Set(bool on)
+    {
+        using var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Key);
+        if (on && Environment.ProcessPath is { } exe)
+        {
+            key.SetValue(ValueName, $"\"{exe}\" --background");
+        }
+        else
+        {
+            key.DeleteValue(ValueName, false);
+        }
+    }
+}
+
 internal static class LocalPort
 {
     private const int Fixed = 5137;
@@ -114,6 +144,9 @@ internal static class TrayIcon
         using var picture = new Icon(stream, SystemInformation.SmallIconSize);
         using var menu = new ContextMenuStrip();
         menu.Items.Add("Open FastLib", null, (_, _) => Browser.Open(url));
+        var startup = new ToolStripMenuItem("Start with Windows") { Checked = StartWithWindows.IsOn, CheckOnClick = true };
+        startup.CheckedChanged += (_, _) => StartWithWindows.Set(startup.Checked);
+        menu.Items.Add(startup);
         menu.Items.Add("Exit", null, (_, _) => lifetime.StopApplication());
         using var icon = new NotifyIcon { Icon = picture, Text = "FastLib", ContextMenuStrip = menu, Visible = true };
         icon.MouseDoubleClick += (_, e) =>
