@@ -39,7 +39,7 @@ const COLUMNS: { key: CatalogueSort; label: string; title: string }[] = [
   { key: 'dynamic', label: 'C', title: 'Dynamic load rating, kN' },
   { key: 'static', label: 'C0', title: 'Static load rating, kN' },
   { key: 'speed', label: 'r/min', title: 'Limiting speed' },
-  { key: 'mass', label: 'kg', title: 'Mass' },
+  { key: 'mass', label: 'g', title: 'Mass, g' },
 ]
 
 const number = (text: string) => {
@@ -472,7 +472,7 @@ export function CataloguePanel(props: {
                       <td>{show(b.dynamic)}</td>
                       <td>{show(b.static)}</td>
                       <td>{show(b.speed)}</td>
-                      <td>{show(b.mass)}</td>
+                      <td>{show(b.mass === null ? null : Math.round(b.mass * 1e6) / 1e3)}</td>
                     </tr>
                   )
                 })}

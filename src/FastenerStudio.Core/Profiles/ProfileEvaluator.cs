@@ -357,7 +357,7 @@ public static partial class ProfileEvaluator
         list.Add(new("Area", Shown(s.Area, 2, inch)));
         if (mass is { } m)
         {
-            list.Add(new("MassPerMetre", Fmt(m) + " kg/m"));
+            list.Add(new("MassPerMetre", Math.Round(m * 1000).ToString("0", CultureInfo.InvariantCulture) + " g/m"));
             if (inch)
             {
                 list.Add(new("WeightPerFoot", Fmt(m * PoundsPerFootPerKilogramPerMetre) + " lb/ft"));

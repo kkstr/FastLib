@@ -202,6 +202,13 @@ public sealed partial class CatalogueIndex
 
             // NSK's columns say themselves which speed they are
             var label = _nsk && column.Unit == "r/min" ? column.Title : Label(sheet, column, reference);
+            // Every mass is shown in grams, as SOLIDWORKS' MMGS unit system does
+            if (column.Unit == "kg" && TableReader.Number(value) is { } kilograms)
+            {
+                figures.Add(new CatalogueFigure(label, column.Symbol, "g", Math.Round(kilograms * 1000, 3).ToString("0.###", CultureInfo.InvariantCulture)));
+                continue;
+            }
+
             figures.Add(new CatalogueFigure(label, column.Symbol, Unit(column.Unit), value));
         }
 
