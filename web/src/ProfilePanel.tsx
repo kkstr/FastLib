@@ -232,7 +232,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
             <RibbonButton key={r} icon={regionIcon(r)} label={r.split(' (')[0]} title={`${r} profiles`} pressed={r === type.region} onClick={() => changeType(types.find((t) => t.region === r)!.key)} />
           ))}
         </RibbonGroup>
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={current?.isValid === true && sheet !== null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={current?.isValid === true && sheet !== null} sheet={current?.isValid ? sheet : null} onBuild={() => void build()} onReset={reset} />
       </Ribbon>
       <DrawingView sheet={current?.isValid ? sheet : null} />
     </Workspace>

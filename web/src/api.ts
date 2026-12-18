@@ -399,6 +399,19 @@ async function call<T>(path: string, init?: RequestInit, system = cad): Promise<
   throw new ApiError(failed)
 }
 
+/** Like `call`, for an answer that is a file's text. */
+async function callText(path: string, init: RequestInit): Promise<string> {
+  let response: Response
+  try {
+    response = await fetch(path, init)
+  } catch {
+    throw new ApiError('The FastLib program is not running. Start it and reload this page.')
+  }
+  if (response.ok) return response.text()
+  const problem = (await response.json().catch(() => ({}))) as Problem & { error?: string }
+  throw new ApiError(problem.error ?? problem.title ?? `HTTP ${response.status}`)
+}
+
 const post = (body?: unknown): RequestInit => ({
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
@@ -550,6 +563,8 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
   save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
+  /** The sheet as a DXF file's text. */
+  exportDxf: (sheet: DrawingSheet) => callText('/api/drawing/dxf', post(sheet)),
   search: (q: string) => call<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`),
   fitsPage: () => call<FitsPage>('/api/tools/fits'),
   checkFit: (size: number, hole: string, shaft: string) => call<FitResult>('/api/tools/fits', post({ size, hole, shaft })),

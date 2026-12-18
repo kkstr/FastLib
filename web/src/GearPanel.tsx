@@ -185,7 +185,7 @@ export function GearPanel(props: { active: boolean; connected: boolean; busy: Bu
             ))}
           </RibbonGroup>
         ))}
-        <CommandButtons noBatch panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons noBatch panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} sheet={evaluation?.valid ? sheet : null} onBuild={() => void build()} onReset={reset} />
       </Ribbon>
       <DrawingView sheet={evaluation?.valid ? sheet : null} />
     </Workspace>

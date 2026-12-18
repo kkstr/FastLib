@@ -1,5 +1,6 @@
 import type { RefObject } from 'react'
 import { useCad } from './cad'
+import { api, type DrawingSheet } from './api'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
 /** Scrolls the PropertyManager to the Save or Batch box, opens it and, for Save, presses its button. */
@@ -14,6 +15,22 @@ function reveal(panel: HTMLElement | null, what: 'save' | 'batch') {
   else box.querySelector('input')?.focus()
 }
 
+/** The file name for a sheet: its drawing / part number, which the template puts at one place, else a plain word. */
+function sheetName(sheet: DrawingSheet): string {
+  const title = sheet.texts.find((t) => Math.abs(t.x - 42.2) < 0.01 && Math.abs(t.y - 22.6) < 0.01)?.text
+  return (title ?? 'drawing').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'drawing'
+}
+
+/** Hands the browser a file to save. */
+function download(text: string, name: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/dxf' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
 /** The commands every kind of part has. */
 export function CommandButtons(props: {
   panel: RefObject<HTMLElement | null>
@@ -23,6 +40,8 @@ export function CommandButtons(props: {
   canSave: boolean
   /** There is a drawing to print. */
   canPrint: boolean
+  /** The drawing shown, which can be exported; null while there is none. */
+  sheet?: DrawingSheet | null
   onBuild: () => void
   onReset: () => void
   /** Leave out the batch command: this kind of part has no library to build. */
@@ -43,6 +62,17 @@ export function CommandButtons(props: {
           { key: 'save', icon: 'STANDARD_SAVE', label: 'Save', title: 'Save the part just built', disabled: !props.canSave, onClick: () => reveal(props.panel.current, 'save') },
           ...(props.noBatch ? [] : [{ key: 'batch', icon: 'DRAWING_BATCH', label: 'Batch Library', title: 'Build and save many sizes', onClick: () => reveal(props.panel.current, 'batch') }]),
           { key: 'reset', icon: 'STANDARD_UNDO', label: 'Reset', title: 'Back to the default settings', onClick: props.onReset },
+          {
+            key: 'dxf',
+            icon: 'STANDARD_SAVE',
+            label: 'Export DXF',
+            title: 'Save the drawing as a DXF file',
+            disabled: !props.sheet,
+            onClick: () => {
+              const sheet = props.sheet
+              if (sheet) void api.exportDxf(sheet).then((text) => download(text, `${sheetName(sheet)}.dxf`)).catch(() => undefined)
+            },
+          },
           { key: 'print', icon: 'STANDARD_PRINT', label: 'Print', title: 'Print the drawing (or save it as PDF)', disabled: !props.canPrint, onClick: () => window.print() },
         ]}
       />
