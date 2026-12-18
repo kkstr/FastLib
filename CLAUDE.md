@@ -493,4 +493,5 @@ reference/vba/                     original macros = the spec (read-only)
 ## Where to read more
 - `docs/vba-porting-notes.md` - what each macro does, hard-won SOLIDWORKS API lessons, naming rules.
 - `docs/inventor-porting-notes.md` - Inventor API lessons and how it differs.
+- `docs/ideas.md` - approved ideas not yet started (fit and hole tools, joint checks, fastener scan first).
 - `reference/vba/` - the macros (import-ready .bas modules + UserForm code). Treat as the spec.
