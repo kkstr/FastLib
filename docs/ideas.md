@@ -26,7 +26,7 @@ suggested order. Standards tables must come from the owner's copies of the stand
 - Export the 2D sheet from the page: **DXF built 2026-12-18** (PDF stays Print > Save as PDF). Later: create a real CAD
   drawing from the part.
 - One file with configurations per type (the VBA macro's option; fewer files in PDM). Not ported.
-- Weldments: CSV import / export of own sizes (not ported from the macro).
+- Weldments: CSV import / export of own sizes: **built 2026-12-18**.
 
 ## Other
 - Inventor: modelled threads and bearing internals (gaps in the adapter).

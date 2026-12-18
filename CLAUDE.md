@@ -199,8 +199,8 @@ reference/vba/                     original macros = the spec (read-only)
   Every shape was built, saved and inserted as a structural member (volume = area x 100 mm).
   Core: `Profiles/`; the catalogue is `Profiles/catalogue.txt`, extracted from the macro (a test keeps them
   identical, so size changes are made in both). App: `ProfileApi`. Web: `ProfilePanel`.
-  **Not ported** (ask the owner if wanted): CSV import/export of own sizes, and the experimental
-  "one file per type with configurations" option.
+  **Not ported** (ask the owner if wanted): the experimental "one file per type with configurations" option.
+  (CSV import / export of own sizes was ported 2026-12-18, below.)
 - **Web page styled like SOLIDWORKS** (2026-12-16, owner's request): command ribbon, PropertyManager on the
   left (collapsible group boxes), graphics area, status bar.
   `web/src/Workspace.tsx` holds the shared pieces; new families use them.
@@ -511,6 +511,14 @@ reference/vba/                     original macros = the spec (read-only)
   opens the tab with the type, size, length and pitch chosen (`Jump` in `api.ts`; `FastenerPanel`, `MiscHardwarePage`
   and `ToolsPanel` take a `jump` prop). Also finds circlips / O-rings / seals and the Tools. Not searched: bearings
   (their own lists), gears, profiles, macros. Add aliases in `PartSearch` with any new type.
+- **Own profile sizes** (2026-12-18, owner: workflow ideas; the macro's "Extra sizes CSV"): Weldments panel > "Your own
+  sizes": Import CSV, Export catalogue (the format, with every shape's value order in comments), Remove my sizes. Core
+  `Profiles/ProfileCsv` (same format and rules as the macro: `#TYPE` lines, `;` lines with decimal commas, same label =
+  replace, bad lines skipped and the first reported) over `ProfileCatalogue.UseExtra`; `Types` is the built-in
+  catalogue plus those, `BuiltIn` the shipped one. App `ProfileExtras`: the page sends the file's text (never a path);
+  it is kept as `profiles-extra.csv` next to the settings and put in at start-up. A new region shows as its own
+  button. Checked end to end (a new RHS type built a valid evaluation, 8.59 kg/m for 100 x 50 x 4); not yet built in
+  SOLIDWORKS from a custom type.
 - **Export DXF** (2026-12-18, owner: workflow ideas): an "Export DXF" ribbon command on every part page saves the sheet
   on screen. Core `Drawing/DxfWriter`: ASCII release 12, mm, y up, one layer per line style (hidden and centre carry
   their line types), true lines / arcs / circles (SVG path data is parsed back: M L H V A Z), arrowheads as SOLID, TEXT

@@ -65,6 +65,7 @@ builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
+ProfileExtras.Load(app.Services.GetRequiredService<UserSettingsStore>());
 
 // Changes only from this program's own page: another site may send a form here, but the browser marks it with
 // that site's origin.
