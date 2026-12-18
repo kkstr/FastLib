@@ -45,6 +45,14 @@ Written in C# in `Macros/` and run by the adapter (`RunNativeMacro`), not as scr
   order): `InventorMacros.Units` is a property for that reason.
 - Interop interfaces don't derive from `Document` in C#: a `PartDocument` goes into a `Document` parameter
   through `(Document)(object)x`, or use the active `Document` instead.
+- E_INVALIDARG comes back as `ArgumentException`, not `COMException`: catch both where a call may be refused.
+- Browser folders: `BrowserNode.Delete()` does nothing useful on a folder; use `((BrowserFolder)node.NativeObject).Delete()`.
+  A folder can't be put in the `SelectSet`, so a macro that acts on one takes its name. An item's own `Delete()`
+  (through `child.NativeObject`) removes it from its folder.
+- `Face / SurfaceBody / PartFeature.AppearanceSourceType` can't be set to "as material" (E_INVALIDARG on every one in
+  Inventor 2027.1), so CodeStack's "Remove color" has no port yet.
+- Drawing layers: `StylesManager.Layers` lists them, `Layer.Copy(name)` makes one; notes, dimensions and sketch
+  entities carry a `Layer`. Dimensions are made with `Sheet.CreateGeometryIntent(curve, PointIntentEnum)`.
 - Tested against Inventor 2027.1 by building parts, assemblies and drawings and running each macro (see the
   macro list in `InventorMacros`).
 

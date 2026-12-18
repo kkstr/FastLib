@@ -86,6 +86,10 @@ internal static class InventorMacros
         .. AssemblyMacros.All,
         .. DrawingMacros.All,
         .. FileMacros.All,
+        .. SketchMacros.All,
+        .. SelectionMacros.All,
+        .. ParameterMacros.All,
+        .. DrawingDataMacros.All,
     ];
 
     public static InventorMacro? Find(string id) => All.FirstOrDefault(m => m.Info.Entry.Id == id);
@@ -111,6 +115,15 @@ internal static class InventorMacros
     public const string DeletesThings = "Deletes things";
     public const string WritesFiles = "Saves or writes files";
     public const string ClosesDocuments = "Closes documents";
+
+    /// <summary>Centimetres (Inventor's unit) a length in the unit chosen makes.</summary>
+    public static double ToCm(double value, string unit) => unit switch
+    {
+        "mm" => value / 10,
+        "m" => value * 100,
+        "in" => value * 2.54,
+        _ => value,
+    };
 
     /// <summary>Millimetres a length in Inventor's centimetres makes, in the unit chosen.</summary>
     public static double FromCm(double cm, string unit) => unit switch
