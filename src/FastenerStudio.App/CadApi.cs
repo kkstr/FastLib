@@ -114,6 +114,7 @@ internal static class CadApi
 
             if (result.Status == CadSaveStatus.Saved)
             {
+                await cad.RefreshLibraries();
                 if (vaultFile is not null)
                 {
                     try
