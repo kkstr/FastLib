@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { activity } from './activity'
-import { api, type BuildResult, type CadSystem, type FolderKind, type ManageInfo, type UserSettings } from './api'
+import { api, type BuildResult, type CadSystem, type FolderKind, type FolderSetting, type ManageInfo, type UserSettings } from './api'
 import type { Backend } from './backend'
 import type { Busy } from './busy'
 import { useCad } from './cad'
@@ -23,7 +23,7 @@ function Dialog(props: { title: string; close: () => void; className?: string; c
   )
 }
 
-const FOLDERS: { key: keyof Omit<UserSettings, 'look'>; kind: FolderKind; label: string }[] = [
+const FOLDERS: { key: FolderSetting; kind: FolderKind; label: string }[] = [
   { key: 'outputFolder', kind: 'parts', label: 'Parts' },
   { key: 'batchFolder', kind: 'batch', label: 'Batch libraries' },
   { key: 'profileFolder', kind: 'profiles', label: 'Weldment profiles' },

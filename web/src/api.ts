@@ -90,7 +90,25 @@ export type DrawingSheet = {
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
-export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null }
+export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null }
+
+/** The settings that are folders to save files in. */
+export type FolderSetting = 'outputFolder' | 'batchFolder' | 'profileFolder' | 'bearingFolder'
+
+/** The PDM vault mode and the names it needs. Only stored: the vault features are not built yet. */
+export type PdmSettings = {
+  enabled: boolean
+  vaultName: string | null
+  vaultRoot: string | null
+  libraryFolder: string | null
+  checkInComment: string | null
+  partNumberVariable: string | null
+  descriptionVariable: string | null
+  materialVariable: string | null
+  standardVariable: string | null
+  stateStandard: string | null
+  stateCustom: string | null
+}
 
 export type ProfileType = { key: string; region: string; label: string; standard: string; unit: 'mm' | 'in'; sizes: string[] }
 
@@ -549,6 +567,7 @@ export const api = {
   saveFolders: (folders: Partial<UserSettings>) => call<UserSettings>('/api/settings/folders', post(folders)),
   openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
   pickFolder: (which: FolderKind) => call<UserSettings>('/api/folders/pick', post({ which })),
+  savePdm: (pdm: PdmSettings) => call<PdmSettings>('/api/settings/pdm', post(pdm)),
   saveLook: (look: string) => call<{ look: string }>('/api/settings/look', post({ look })),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
   batchStart: (batch: BatchRequest, folder: string, replaceExisting: boolean) =>

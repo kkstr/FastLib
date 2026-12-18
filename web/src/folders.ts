@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, type UserSettings } from './api'
+import { api, type FolderSetting, type UserSettings } from './api'
 
 const CHANGED = 'fastlib-folders'
 
@@ -7,7 +7,7 @@ const CHANGED = 'fastlib-folders'
 export const foldersChanged = (settings: UserSettings) => window.dispatchEvent(new CustomEvent(CHANGED, { detail: settings }))
 
 /** A folder box, filled with the folder last used for its kind of file. */
-export function useRememberedFolder(key: keyof UserSettings) {
+export function useRememberedFolder(key: FolderSetting) {
   const [folder, setFolder] = useState('')
   useEffect(() => {
     api.settings().then(

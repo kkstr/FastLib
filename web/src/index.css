@@ -1125,6 +1125,63 @@ progress {
 .title-bar .title-list small {
   color: var(--muted);
 }
+.title-list:has(> .pdm-list) {
+  max-width: none;
+}
+.pdm-list {
+  width: 22rem;
+  max-height: 75vh;
+  overflow-y: auto;
+  padding: 4px 6px;
+}
+.title-bar .title-list .pdm-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 4px;
+  font-weight: 600;
+}
+.pdm-note {
+  margin: 4px 0 6px;
+  color: var(--muted);
+}
+.pdm-form fieldset {
+  margin: 0 0 6px;
+  padding: 4px 6px 6px;
+  border: 1px solid var(--line);
+}
+.pdm-form legend {
+  padding: 0 4px;
+  color: var(--muted);
+}
+.pdm-form label {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+.pdm-form input[type='text'] {
+  min-width: 0;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  color: inherit;
+  font-size: 12px;
+}
+.pdm-form > button {
+  width: 100%;
+  justify-content: center;
+}
+.pdm-list details {
+  margin-top: 6px;
+}
+.pdm-list ul {
+  margin: 4px 0 0;
+  padding-left: 1.1rem;
+}
 .cad-question {
   width: 17rem;
   border: 2px solid #e09200;

@@ -522,6 +522,12 @@ reference/vba/                     original macros = the spec (read-only)
   it is kept as `profiles-extra.csv` next to the settings and put in at start-up. A new region shows as its own
   button. Checked end to end (a new RHS type built a valid evaluation, 8.59 kg/m for 100 x 50 x 4); not yet built in
   SOLIDWORKS from a custom type.
+- **PDM mode** (2026-12-18, owner: vault features need extra config that is redundant without a vault): a "PDM Off / On"
+  menu in the top bar (`web/src/PdmMenu.tsx`, beside Appearance). On, it shows the vault settings (vault name, local
+  folder, library folder, check-in comment, card variable names, states) saved in `settings.json` (`UserSettings.Pdm`,
+  `POST /api/settings/pdm`); off, nothing about a vault shows. **Only the switch and the settings exist**: the
+  planned features are listed in `docs/pdm-features.md` and none is built or reads the settings. Wait for the owner
+  before building any.
 - **Export DXF** (2026-12-18, owner: workflow ideas): an "Export DXF" ribbon command on every part page saves the sheet
   on screen. Core `Drawing/DxfWriter`: ASCII release 12, mm, y up, one layer per line style (hidden and centre carry
   their line types), true lines / arcs / circles (SVG path data is parsed back: M L H V A Z), arrowheads as SOLID, TEXT
@@ -534,5 +540,6 @@ reference/vba/                     original macros = the spec (read-only)
 ## Where to read more
 - `docs/vba-porting-notes.md` - what each macro does, hard-won SOLIDWORKS API lessons, naming rules.
 - `docs/inventor-porting-notes.md` - Inventor API lessons and how it differs.
+- `docs/pdm-features.md` - the vault features planned for PDM mode (none built).
 - `docs/ideas.md` - approved ideas not yet started (fit and hole tools, joint checks, fastener scan first).
 - `reference/vba/` - the macros (import-ready .bas modules + UserForm code). Treat as the spec.
