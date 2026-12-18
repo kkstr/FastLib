@@ -42,8 +42,8 @@ const FIELDS: { title: string; fields: { key: Text; label: string; placeholder: 
     title: 'Vault',
     fields: [
       { key: 'vaultName', label: 'Vault name', placeholder: 'As shown in PDM' },
-      { key: 'vaultRoot', label: 'Vault local folder', placeholder: 'C:\\Vault' },
-      { key: 'libraryFolder', label: 'Library folder in the vault', placeholder: 'Library\\Fasteners' },
+      { key: 'vaultRoot', label: 'Vault local folder', placeholder: 'Left empty, Test connection fills it in' },
+      { key: 'libraryFolder', label: 'Library folder in the vault', placeholder: 'FastLib Library (inside the vault folder)' },
       { key: 'checkInComment', label: 'Check-in comment', placeholder: 'FastLib batch' },
     ],
   },
@@ -66,7 +66,7 @@ const FIELDS: { title: string; fields: { key: Text; label: string; placeholder: 
 ]
 
 /** Logs in with the saved settings, and looks at one file: both read-only, for checking the setup. */
-function PdmCheck() {
+function PdmCheck({ onSettings }: { onSettings: (p: PdmSettings) => void }) {
   const [path, setPath] = useState('')
   const [text, setText] = useState<{ ok: boolean; text: string } | null>(null)
   const [working, setWorking] = useState(false)
@@ -85,6 +85,8 @@ function PdmCheck() {
   const test = () =>
     run(async () => {
       const r = await api.pdmTest()
+      // the vault's folder is filled in when it was left empty
+      void api.settings().then((s) => s.pdm && onSettings(s.pdm), () => undefined)
       return { ok: r.connected, text: r.connected && r.root ? `${r.message} Vault folder: ${r.root}` : r.message }
     })
   const inspect = () =>
@@ -204,8 +206,8 @@ export function PdmMenu() {
                 Not yet tried against a real vault: test in a vault that isn't your production one first. Save the
                 settings, then test the connection.
               </p>
-              <PdmForm pdm={pdm} onSaved={setPdm} />
-              <PdmCheck />
+              <PdmForm key={pdm.vaultRoot ?? ''} pdm={pdm} onSaved={setPdm} />
+              <PdmCheck onSettings={setPdm} />
               <details>
                 <summary>What PDM mode does</summary>
                 <ul>

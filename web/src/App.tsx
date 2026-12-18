@@ -12,7 +12,7 @@ import { LookMenu } from './LookMenu'
 import { PdmMenu } from './PdmMenu'
 import { MacroPanel } from './MacroPanel'
 import { useCopyReport } from './copyReport'
-import { DiagnosticsDialog, FoldersDialog } from './Manage'
+import { DiagnosticsDialog, FoldersDialog, LibraryDialog } from './Manage'
 import { MiscHardwarePage } from './MiscHardwarePage'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
@@ -53,7 +53,7 @@ export default function App() {
   const [opened, setOpened] = useState<Page[]>([page])
   // The part the search last chose, for the page it opens
   const [jump, setJump] = useState<Jump | null>(null)
-  const [dialog, setDialog] = useState<'folders' | 'diagnostics' | null>(null)
+  const [dialog, setDialog] = useState<'folders' | 'library' | 'diagnostics' | null>(null)
   const [systems, setSystems] = useState<CadSystem[]>([])
   // What the page is dressed as, remembered between runs (null until it is read). It says nothing about
   // which CAD system builds: that is the backend's.
@@ -116,7 +116,7 @@ export default function App() {
   }, [cad.id, connected])
   const panel = { connected, busy, setBusy, batch }
 
-  const toggle = (which: 'folders' | 'diagnostics') => setDialog((d) => (d === which ? null : which))
+  const toggle = (which: 'folders' | 'library' | 'diagnostics') => setDialog((d) => (d === which ? null : which))
   const close = () => setDialog(null)
 
   if (look === null) return null // a moment, rather than showing one look and then another
@@ -155,6 +155,7 @@ export default function App() {
                 <RibbonButton icon="STANDARD_REBUILD" title={connected ? status?.message : undefined} label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : `Connect ${cad.name}`} disabled={busy !== null || connected} onClick={() => void connect()} />
                 <RibbonStack commands={[
                   { key: 'folders', icon: 'STANDARD_OPTIONS', label: 'Save Folders', title: 'Where each kind of file is saved', pressed: dialog === 'folders', onClick: () => toggle('folders') },
+                  { key: 'library', icon: 'STANDARD_OPEN', label: 'Library Set-up', title: 'Make FastLibâ€™s own library folder and add it to SOLIDWORKSâ€™ Design Library and weldment profile lists', pressed: dialog === 'library', onClick: () => toggle('library') },
                   { key: 'data', icon: 'STANDARD_OPEN', label: 'Data Folder', title: 'Open the folder with the program’s settings', onClick: () => void api.openFolder('data').catch((e: unknown) => window.alert(message(e))) },
                   { key: 'help', icon: 'STANDARD_HELP', label: 'Help', title: 'Read about the program (opens GitHub)', onClick: () => window.open(HELP, '_blank', 'noopener,noreferrer') },
                   { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', title: 'What the program finds here, this session’s builds, and a test part', pressed: dialog === 'diagnostics', onClick: () => toggle('diagnostics') },
@@ -202,6 +203,7 @@ export default function App() {
             )}
           </RibbonSlot>
           {dialog === 'folders' && <FoldersDialog close={close} />}
+          {dialog === 'library' && <LibraryDialog close={close} />}
           {dialog === 'diagnostics' && (
             <DiagnosticsDialog close={close} systems={systems} backend={backend} look={look} connected={connected} busy={busy} setBusy={setBusy} copy={copy} copied={copied} />
           )}

@@ -47,20 +47,30 @@ internal sealed class PdmService(UserSettingsStore store) : IDisposable
         return new PdmSession(_vault, config);
     }
 
-    /// <summary>Logs in with the saved settings and says how it went.</summary>
+    /// <summary>
+    /// Logs in with the saved vault name and says how it went. A vault folder left empty is filled in from the vault
+    /// itself (its local view's folder), which is the auto-configure part.
+    /// </summary>
     public VaultStatus Test()
     {
-        if (store.Load().Pdm is not { } settings || Config(settings) is not { } config)
+        if (store.Load().Pdm is not { } settings || string.IsNullOrWhiteSpace(settings.VaultName))
         {
-            return new VaultStatus(false, "Set the vault name and the vault's local folder first.");
+            return new VaultStatus(false, "Set the vault name first.");
         }
 
         try
         {
-            var status = _vault.Connect(config.VaultName);
-            return status with { Message = Directory.Exists(config.VaultRoot)
-                ? status.Message
-                : $"{status.Message} But the local folder {config.VaultRoot} does not exist here." };
+            var status = _vault.Connect(settings.VaultName.Trim());
+            if (string.IsNullOrWhiteSpace(settings.VaultRoot) && !string.IsNullOrWhiteSpace(status.Root))
+            {
+                store.Save(store.Load() with { Pdm = settings with { VaultRoot = status.Root } });
+                return status with { Message = $"{status.Message} The vault's local folder was filled in." };
+            }
+
+            var root = settings.VaultRoot!.Trim().Trim('"');
+            return Directory.Exists(root)
+                ? status
+                : status with { Message = $"{status.Message} But the local folder {root} does not exist here." };
         }
         catch (VaultException ex)
         {

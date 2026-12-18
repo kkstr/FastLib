@@ -56,6 +56,14 @@ public interface ICadAdapter
     /// <exception cref="CadException">No assembly is in front, or this CAD system can't be read.</exception>
     AssemblyScan ScanAssembly() => throw new CadException("scan assembly", $"Scanning an assembly isn't available for {Name} yet.");
 
+    /// <summary>The folders this CAD system searches for one purpose (see <see cref="Library.FileLocations"/>' keys).</summary>
+    /// <exception cref="CadException">The CAD system isn't running, or has no such list.</exception>
+    IReadOnlyList<string> GetFileLocation(string key) => throw new CadException("file locations", $"{Name} has no file locations FastLib can set.");
+
+    /// <summary>Replaces one of those lists. Changes only that list.</summary>
+    /// <exception cref="CadException">The CAD system isn't running, refuses the change, or has no such list.</exception>
+    void SetFileLocation(string key, IReadOnlyList<string> folders) => throw new CadException("file locations", $"{Name} has no file locations FastLib can set.");
+
     /// <summary>A few useful materials from this CAD system's own library, for the page to offer (any other name
     /// can be typed).</summary>
     IReadOnlyList<CadMaterial> Materials() => [];

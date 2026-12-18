@@ -500,6 +500,9 @@ export const api = {
   manage: () => call<ManageInfo>('/api/manage'),
   saveFolders: (folders: Partial<UserSettings>) => call<UserSettings>('/api/settings/folders', post(folders)),
   openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
+  library: () => call<LibraryState>('/api/library'),
+  libraryApply: () => call<LibraryState>('/api/library/apply', post({})),
+  libraryRevert: () => call<LibraryState>('/api/library/revert', post({})),
   pickFolder: (which: FolderKind) => call<UserSettings>('/api/folders/pick', post({ which })),
   pdmTest: () => call<{ connected: boolean; message: string; vault: string | null; root: string | null }>('/api/pdm/test', post({})),
   pdmInspect: (path: string) =>
@@ -559,7 +562,21 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/bearings/batch/start', post({ batch, folder, replaceExisting })),
 }
 
-export type FolderKind = 'data' | 'parts' | 'batch' | 'profiles' | 'bearings'
+export type FolderKind = 'data' | 'parts' | 'batch' | 'profiles' | 'bearings' | 'library'
+
+/** The library set-up: where it goes, what SOLIDWORKS' lists become, and the save folders. */
+export type LibraryState = {
+  root: string | null
+  inVault: boolean
+  problem: string | null
+  /** Set up has been run and can be put back. */
+  applied: boolean
+  folders: { path: string; exists: boolean }[] | null
+  saveFolders: { label: string; current: string | null; after: string }[] | null
+  locations: { key: string; label: string; current: string[]; after: string[]; changes: boolean }[] | null
+  locationsNote: string | null
+  notes: string[]
+}
 export type ManageInfo = {
   version: string | null
   runtime: string

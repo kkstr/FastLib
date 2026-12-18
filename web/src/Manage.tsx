@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { activity } from './activity'
-import { api, type BuildResult, type CadSystem, type FolderKind, type FolderSetting, type ManageInfo, type UserSettings } from './api'
+import { api, type BuildResult, type CadSystem, type FolderKind, type FolderSetting, type LibraryState, type ManageInfo, type UserSettings } from './api'
 import type { Backend } from './backend'
 import type { Busy } from './busy'
 import { useCad } from './cad'
@@ -95,6 +95,80 @@ export function FoldersDialog({ close }: { close: () => void }) {
         <button type="submit" className="primary" disabled={saved === null}>Save folders</button>
       </form>
       {outcome && <p className={`status ${outcome.ok ? 'ok' : 'bad'}`} role="status">{outcome.text}</p>}
+    </Dialog>
+  )
+}
+
+/**
+ * Auto configure: FastLib's own library folder (next to the program, or in the PDM vault), added to SOLIDWORKS' Design
+ * Library and weldment profile locations beside the defaults, and the save folders pointed at it. Shows what would
+ * change; Revert puts the lists and the save folders back as they were.
+ */
+export function LibraryDialog({ close }: { close: () => void }) {
+  const [state, setState] = useState<LibraryState | null>(null)
+  const [working, setWorking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    api.library().then(setState, (e: unknown) => setError(message(e)))
+  }, [])
+
+  const run = async (job: () => Promise<LibraryState>, ask?: string) => {
+    if (ask && !window.confirm(ask)) return
+    setWorking(true)
+    setError(null)
+    try {
+      const next = await job()
+      setState(next)
+      void api.settings().then(foldersChanged, () => undefined)
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  const change = state?.locations?.filter((l) => l.changes).length ?? 0
+  return (
+    <Dialog title="Library set-up" close={close} className="folders-dialog">
+      <p className="hint">
+        {state?.inVault
+          ? 'PDM mode is on: the library goes inside the vaultâ€™s local folder, so the parts are stored vault-side.'
+          : 'FastLib keeps its own library in the programâ€™s folder, apart from SOLIDWORKSâ€™ default design library, so it is easy to copy or export.'}{' '}
+        Set up adds it to SOLIDWORKSâ€™ lists; the default folders stay in them.
+      </p>
+      {state?.problem && <p className="status bad" role="alert">{state.problem}</p>}
+      {state?.root && (
+        <>
+          <p className="library-root" title={state.root}>{state.root}</p>
+          <table>
+            <tbody>
+              {state.saveFolders?.map((f) => (
+                <tr key={f.label}>
+                  <th>{f.label} saved in</th>
+                  <td title={f.after}>{f.after}{f.current && f.current !== f.after ? ` (now ${f.current})` : ''}</td>
+                </tr>
+              ))}
+              {state.locations?.map((l) => (
+                <tr key={l.key}>
+                  <th>SOLIDWORKS {l.label}</th>
+                  <td>{l.changes ? `${l.current.length} folder(s) now, the library is added` : 'the library is already in the list'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {state.locationsNote && <p className="hint">SOLIDWORKS: {state.locationsNote}</p>}
+        </>
+      )}
+      <div className="library-buttons">
+        <button type="button" className="primary" disabled={working || !state?.root} onClick={() => void run(api.libraryApply, `Create ${state?.root} and set it up?${change > 0 ? '\n\nSOLIDWORKSâ€™ file locations are changed (a backup is kept, Put back restores them).' : ''}`)}>
+          {state?.applied ? 'Set up again' : 'Set up'}
+        </button>
+        <button type="button" disabled={working || !state?.applied} onClick={() => void run(api.libraryRevert, 'Put the SOLIDWORKS lists and the save folders back as they were? The library folder and its files stay.')}>Put back</button>
+        <button type="button" disabled={!state?.folders?.[0]?.exists} onClick={() => void api.openFolder('library').catch((e: unknown) => setError(message(e)))}>Open folder</button>
+      </div>
+      {state?.notes.map((n) => <p key={n} className="status idle">{n}</p>)}
+      {error && <p className="status bad" role="alert">{error}</p>}
     </Dialog>
   )
 }

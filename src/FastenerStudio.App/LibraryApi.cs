@@ -1,0 +1,234 @@
+using System.Text.Json;
+using FastenerStudio.Core.Cad;
+using FastenerStudio.Core.Library;
+
+namespace FastenerStudio.App;
+
+/// <summary>
+/// "Auto configure": FastLib's own library folder (in the program's folder, or in the PDM vault when PDM mode is on),
+/// added to SOLIDWORKS' Design Library and weldment profile locations without touching what is there, with the save
+/// folders pointed at it. Everything changed is written to a backup first, so Revert puts it back exactly.
+/// </summary>
+internal static class LibraryApi
+{
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    public static void MapLibrary(this RouteGroupBuilder api)
+    {
+        api.MapGet("/library", async (CadWorker cad, UserSettingsStore store, PdmService pdm) =>
+            Results.Ok(await StateAsync(cad, store, pdm, [])));
+
+        api.MapPost("/library/apply", async (CadWorker cad, UserSettingsStore store, PdmService pdm) =>
+        {
+            var notes = new List<string>();
+            var (paths, _, problem) = Where(store, pdm);
+            if (paths is null)
+            {
+                return Results.Problem(title: "Can't set up the library", detail: problem, statusCode: StatusCodes.Status409Conflict);
+            }
+
+            try
+            {
+                foreach (var folder in paths.All)
+                {
+                    Directory.CreateDirectory(folder);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return Results.Problem(title: "Can't set up the library", statusCode: StatusCodes.Status409Conflict,
+                    detail: $"The folder {paths.Root} can't be created ({ex.Message}). Install FastLib where you can write, or use the PDM vault.");
+            }
+
+            var backup = LoadBackup(store) ?? new LibraryBackup(paths.Root, [], []);
+            var settings = store.Load();
+
+            // The save folders: only the first run remembers the originals.
+            var now = new Dictionary<string, string?>
+            {
+                ["parts"] = settings.OutputFolder, ["batch"] = settings.BatchFolder,
+                ["profiles"] = settings.ProfileFolder, ["bearings"] = settings.BearingFolder,
+            };
+            foreach (var (key, value) in now)
+            {
+                backup.SaveFolders.TryAdd(key, value);
+            }
+
+            // SOLIDWORKS: each list gets the library added at its end. Skipped, with a reason, if it can't be read.
+            var changes = new List<FileLocationChange>();
+            try
+            {
+                changes = [.. FileLocations.Plan(paths, await ReadLocations(cad))];
+                foreach (var change in changes.Where(c => c.Changes))
+                {
+                    backup.Locations.TryAdd(change.Key, [.. change.Current]);
+                }
+            }
+            catch (CadException ex)
+            {
+                notes.Add($"SOLIDWORKS paths not added: {ex.Message} Start SOLIDWORKS and press Set up again.");
+            }
+
+            SaveBackup(store, backup);
+            store.Save(settings with { OutputFolder = paths.Parts, BatchFolder = paths.Batch, ProfileFolder = paths.WeldmentProfiles, BearingFolder = paths.Bearings });
+            foreach (var change in changes.Where(c => c.Changes))
+            {
+                try
+                {
+                    await cad.Invoke(a =>
+                    {
+                        a.SetFileLocation(change.Key, change.After);
+                        return 0;
+                    });
+                    notes.Add($"{change.Label}: added {paths.Root}.");
+                }
+                catch (CadException ex)
+                {
+                    notes.Add($"{change.Label} not changed: {ex.Message}");
+                }
+            }
+
+            return Results.Ok(await StateAsync(cad, store, pdm, notes));
+        });
+
+        api.MapPost("/library/revert", async (CadWorker cad, UserSettingsStore store, PdmService pdm) =>
+        {
+            var notes = new List<string>();
+            if (LoadBackup(store) is not { } backup)
+            {
+                return Results.Problem(title: "Nothing to put back", detail: "Set up has not been run, or was already reverted.", statusCode: StatusCodes.Status409Conflict);
+            }
+
+            var settings = store.Load();
+            string? Was(string key, string? current) => backup.SaveFolders.TryGetValue(key, out var value) ? value : current;
+            store.Save(settings with
+            {
+                OutputFolder = Was("parts", settings.OutputFolder), BatchFolder = Was("batch", settings.BatchFolder),
+                ProfileFolder = Was("profiles", settings.ProfileFolder), BearingFolder = Was("bearings", settings.BearingFolder),
+            });
+            backup.SaveFolders.Clear();
+
+            foreach (var (key, original) in backup.Locations.ToList())
+            {
+                try
+                {
+                    await cad.Invoke(a =>
+                    {
+                        a.SetFileLocation(key, original);
+                        return 0;
+                    });
+                    backup.Locations.Remove(key);
+                    notes.Add($"{key}: put back.");
+                }
+                catch (CadException ex)
+                {
+                    notes.Add($"{key} not put back: {ex.Message} Start SOLIDWORKS and press Put back again.");
+                }
+            }
+
+            if (backup.Locations.Count == 0)
+            {
+                File.Delete(BackupPath(store));
+            }
+            else
+            {
+                SaveBackup(store, backup);
+            }
+
+            notes.Add("The library folder and its files are left where they are.");
+            return Results.Ok(await StateAsync(cad, store, pdm, notes));
+        });
+    }
+
+    /// <summary>Where the library goes, and why not if it can't.</summary>
+    internal static (LibraryPaths? Paths, bool InVault, string? Problem) Where(UserSettingsStore store, PdmService pdm)
+    {
+        if (!pdm.Enabled)
+        {
+            return (LibraryPaths.InProgram(AppContext.BaseDirectory), false, null);
+        }
+
+        if (pdm.Session(out var problem) is not { } session)
+        {
+            return (null, true, problem);
+        }
+
+        var paths = LibraryPaths.InVault(session.Config.VaultRoot, store.Load().Pdm?.LibraryFolder);
+        return session.IsInsideVault(Path.Combine(paths.Root, "x"))
+            ? (paths, true, null)
+            : (null, true, $"The library folder ({paths.Root}) is not inside the vault's folder ({session.Config.VaultRoot}).");
+    }
+
+    private static async Task<Dictionary<string, IReadOnlyList<string>>> ReadLocations(CadWorker cad)
+    {
+        var current = new Dictionary<string, IReadOnlyList<string>>();
+        foreach (var key in (string[])[FileLocations.DesignLibrary, FileLocations.WeldmentProfiles])
+        {
+            current[key] = await cad.Invoke(a => a.GetFileLocation(key));
+        }
+
+        return current;
+    }
+
+    private static async Task<object> StateAsync(CadWorker cad, UserSettingsStore store, PdmService pdm, List<string> notes)
+    {
+        var (paths, inVault, problem) = Where(store, pdm);
+        object? locations = null;
+        string? locationsNote = null;
+        if (paths is not null)
+        {
+            try
+            {
+                locations = FileLocations.Plan(paths, await ReadLocations(cad))
+                    .Select(c => new { c.Key, c.Label, c.Current, c.After, c.Changes }).ToList();
+            }
+            catch (CadException ex)
+            {
+                locationsNote = ex.Message;
+            }
+        }
+
+        var settings = store.Load();
+        return new
+        {
+            root = paths?.Root,
+            inVault,
+            problem,
+            applied = LoadBackup(store) is not null,
+            folders = paths?.All.Select(f => new { path = f, exists = Directory.Exists(f) }),
+            saveFolders = paths is null ? null : new[]
+            {
+                new { label = "Parts", current = settings.OutputFolder, after = paths.Parts },
+                new { label = "Batch libraries", current = settings.BatchFolder, after = paths.Batch },
+                new { label = "Weldment profiles", current = settings.ProfileFolder, after = paths.WeldmentProfiles },
+                new { label = "Bearings", current = settings.BearingFolder, after = paths.Bearings },
+            },
+            locations,
+            locationsNote,
+            notes,
+        };
+    }
+
+    private static string BackupPath(UserSettingsStore store) => Path.Combine(store.Folder, "library-backup.json");
+
+    private static LibraryBackup? LoadBackup(UserSettingsStore store)
+    {
+        try
+        {
+            return File.Exists(BackupPath(store)) ? JsonSerializer.Deserialize<LibraryBackup>(File.ReadAllText(BackupPath(store))) : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static void SaveBackup(UserSettingsStore store, LibraryBackup backup)
+    {
+        Directory.CreateDirectory(store.Folder);
+        File.WriteAllText(BackupPath(store), JsonSerializer.Serialize(backup, Json));
+    }
+}
+
+/// <summary>What Set up replaced, kept so Revert can put it back: the CAD lists as they were, and the save folders.</summary>
+internal sealed record LibraryBackup(string Root, Dictionary<string, string[]> Locations, Dictionary<string, string?> SaveFolders);

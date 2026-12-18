@@ -102,12 +102,13 @@ internal static class ManageApi
         });
 
         // Only the program's own folders, chosen by name: the page never says which path to open.
-        api.MapPost("/folders/open", async (OpenFolderRequest request, UserSettingsStore store) =>
+        api.MapPost("/folders/open", async (OpenFolderRequest request, UserSettingsStore store, PdmService pdm) =>
         {
             var settings = store.Load();
             var folder = request.Which switch
             {
                 "data" => store.Folder,
+                "library" => LibraryApi.Where(store, pdm).Paths?.Root,
                 "parts" => settings.OutputFolder,
                 "batch" => settings.BatchFolder,
                 "profiles" => settings.ProfileFolder,
