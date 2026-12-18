@@ -9,7 +9,7 @@ suggested order. Standards tables must come from the owner's copies of the stand
    holes); counterbores are not done.
 2. **Joint checks**: torque and preload by grade and size, grip length against screw length, thread engagement;
    flag a bolt too short or too long for its stack. Extends the design checker from "is the part standard" to "is it
-   used correctly".
+   used correctly". **Built 2026-12-18** as Tools > Joint Check (a calculator; not yet tied to a built part).
 3. **Assembly scan for fasteners**: like the bearing scan; BOM with standard, size, grade, mass, finish; flags
    non-standard parts and missing properties. Reuses `Cad/AssemblyScan`. Needs the owner's PDM property names.
 
