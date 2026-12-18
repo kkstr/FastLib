@@ -170,6 +170,33 @@ public static class DxfWriter
         w.Pair(6, lineType);
     }
 
+    /// <summary>CAD fonts (txt, romans) run wider than the page's Arial at the same height: this squeezes them to match.</summary>
+    private const double CadFontWidthFactor = 0.8;
+
+    // Arial's advance widths in 1/1000 em for ASCII 32..126
+    private static readonly short[] ArialWidths =
+    [
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+        556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+        1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+        667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+        333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+        556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+    ];
+
+    /// <summary>How wide the page draws a text (Arial, <paramref name="size"/> mm), to place it as the page does.</summary>
+    public static double TextWidth(string text, double size, bool bold = false)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        double units = 0;
+        foreach (var c in text)
+        {
+            units += c is >= ' ' and <= '~' ? ArialWidths[c - ' '] : c == '\u2300' ? 778 : 556;
+        }
+
+        return units / 1000 * size * (bold ? 1.06 : 1);
+    }
+
     private static void Text(Writer w, DrawingText t, double height)
     {
         if (string.IsNullOrWhiteSpace(t.Text))
@@ -177,10 +204,16 @@ public static class DxfWriter
             return;
         }
 
+        // Always written left-aligned, from a start point worked out here: viewers differ in how they treat the
+        // alignment point, and in the width of their font, so the text is placed where the page's own text is
+        // (by its estimated width in the page's font) and squeezed to a typical CAD font's width.
+        var width = TextWidth(t.Text, t.Size, t.Bold);
+        var back = t.Anchor switch { "middle" => width / 2, "end" => width, _ => 0 };
+        var turn = t.Rotate * Math.PI / 180;
         var rotation = Normalise(-t.Rotate);
         w.Pair(0, "TEXT");
         w.Pair(8, TextLayer);
-        w.Point(t.X, height - t.Y);
+        w.Point(t.X - (back * Math.Cos(turn)), height - (t.Y - (back * Math.Sin(turn))));
         w.Pair(40, t.Size * TextCapHeight);
         w.Pair(1, Encode(t.Text));
         if (rotation != 0)
@@ -188,13 +221,7 @@ public static class DxfWriter
             w.Pair(50, rotation);
         }
 
-        var align = t.Anchor switch { "middle" => 1, "end" => 2, _ => 0 };
-        if (align != 0)
-        {
-            w.Pair(72, align);
-            w.Point(t.X, height - t.Y, 1);
-        }
-
+        w.Pair(41, CadFontWidthFactor);
         w.Pair(7, "STANDARD");
     }
 
