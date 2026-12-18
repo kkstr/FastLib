@@ -371,14 +371,15 @@ export function CataloguePanel(props: {
           noBatch
           before={
             <>
-            <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list" pressed={view === 'list'} onClick={() => setView('list')} />
-            <RibbonButton icon="DIMENSIONS_HORIZ" label="Drawing" title="Show the chosen bearing’s drawing" pressed={drawing} disabled={model === null} onClick={() => setView('drawing')} />
+            <RibbonButton icon="CONFIGURATION_TABLE" label="List" title="Show the list, with the chosen bearing’s drawing beside it" pressed={view === 'list'} onClick={() => setView('list')} />
+            <RibbonButton icon="DIMENSIONS_HORIZ" label="Maximise Drawing" title="Fill the window with the chosen bearing’s drawing (press again to see the list beside it)" pressed={drawing} disabled={model === null} onClick={() => setView(drawing ? 'list' : 'drawing')} />
             </>
           }
         />
       </Ribbon>
 
-      {drawing && model && <DrawingView sheet={model.sheet} />}
+      {/* the list and the chosen bearing's drawing side by side; the ribbon's Maximise Drawing gives the drawing the whole window */}
+      <div className={`catalogue-view${model !== null && !drawing ? ' split' : ''}${drawing && model !== null ? ' maximised' : ''}`}>
       <div className="results" hidden={drawing && model !== null}>
         {view === 'scan' && scan ? (
           <ScanResults list={list} scan={scan} chosen={detail?.bearing} select={select} listSize={listSize} />
@@ -435,6 +436,12 @@ export function CataloguePanel(props: {
             )}
           </>
         )}
+      </div>
+      {model && (
+        <div className="split-drawing">
+          <DrawingView sheet={model.sheet} />
+        </div>
+      )}
       </div>
     </Workspace>
   )
