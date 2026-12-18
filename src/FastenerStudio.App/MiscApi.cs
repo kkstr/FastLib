@@ -1,7 +1,6 @@
 using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Drawing;
 using FastenerStudio.Core.Misc;
-using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.App;
 
@@ -39,25 +38,7 @@ internal static class MiscApi
             }
 
             var recipe = MiscRecipe.Build(evaluation);
-            try
-            {
-                var result = await cad.Invoke(a => a.Build(recipe));
-                var checks = recipe.Expected is not null && result.Measured is not null
-                    ? GeometryCheck.Compare(recipe.Expected, result.Measured)
-                    : [];
-                return Results.Ok(new
-                {
-                    document = result.DocumentTitle,
-                    fileName = evaluation.FileStem + cad.PartExtension,
-                    checks,
-                    warnings = result.Warnings,
-                    featureTree = result.FeatureTree,
-                });
-            }
-            catch (CadException ex)
-            {
-                return ApiSupport.CadProblem(ex);
-            }
+            return await ApiSupport.BuildPart(cad, recipe);
         });
 
         api.MapPost("/misc/batch/plan", (MiscPlanRequest request, CadWorker cad) =>

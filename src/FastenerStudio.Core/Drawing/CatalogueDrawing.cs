@@ -9,8 +9,6 @@ namespace FastenerStudio.Core.Drawing;
 /// catalogue says about it.</summary>
 public static partial class CatalogueDrawingSheet
 {
-    private static readonly (string Symbol, string Words)[] Ratings = [("C", "DYNAMIC"), ("C0", "STATIC")];
-
     public static DrawingSheet Build(CatalogueDetail detail, CatalogueModel model)
     {
         ArgumentNullException.ThrowIfNull(detail);

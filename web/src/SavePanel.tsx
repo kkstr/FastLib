@@ -2,8 +2,7 @@ import { useState } from 'react'
 import type { FolderSetting, SaveResult } from './api'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 /** Explicit "Save as" for a built part. Never saves on its own; asks before overwriting. */
 export function SavePanel<T extends SaveResult>(props: {

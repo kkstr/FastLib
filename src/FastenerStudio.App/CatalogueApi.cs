@@ -2,7 +2,6 @@ using FastenerStudio.Core.Bearings;
 using FastenerStudio.Core.Bearings.Catalogue;
 using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Drawing;
-using FastenerStudio.Core.Recipes;
 using Microsoft.AspNetCore.Http.Features;
 
 namespace FastenerStudio.App;
@@ -124,25 +123,7 @@ internal static class CatalogueApi
                     return Results.NotFound();
                 }
 
-                try
-                {
-                    var result = await cad.Invoke(a => a.Build(model.Recipe));
-                    var checks = model.Recipe.Expected is not null && result.Measured is not null
-                        ? GeometryCheck.Compare(model.Recipe.Expected, result.Measured)
-                        : [];
-                    return Results.Ok(new
-                    {
-                        document = result.DocumentTitle,
-                        fileName = model.Recipe.FileStem + cad.PartExtension,
-                        checks,
-                        warnings = result.Warnings,
-                        featureTree = result.FeatureTree,
-                    });
-                }
-                catch (CadException ex)
-                {
-                    return ApiSupport.CadProblem(ex);
-                }
+                return await ApiSupport.BuildPart(cad, model.Recipe);
             });
     }
 }

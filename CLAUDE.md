@@ -122,6 +122,9 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.
+- Server routes live in one `*Api.cs` per area (`CadApi`, `FastenerApi`, `ProfileApi`, ...), mapped from `Program.cs`, which
+  only hosts. Every part build goes through `ApiSupport.BuildPart` (build, geometry check, warnings, feature tree): don't
+  copy that sequence into a new family. In the page, an error's text comes from `web/src/message.ts`.
 - Every `<option>` needs an explicit `value`: without one the browser collapses repeated spaces and the
   server no longer recognises names such as `DN50  60.3 x 4.5`.
 

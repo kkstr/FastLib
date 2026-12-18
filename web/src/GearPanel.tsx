@@ -11,8 +11,7 @@ import { MaterialField } from './MaterialField'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import { DesignChecker, Group, Workspace } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 const defaults: GearRequest = { typeId: 'spur' }
 

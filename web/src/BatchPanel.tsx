@@ -6,8 +6,7 @@ import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 /** Generates a library of the chosen type with the current settings. The batch runs in the program, so
  * reloading the page shows it still running. */

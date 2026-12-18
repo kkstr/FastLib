@@ -8,8 +8,7 @@ import { CheckTable } from './CheckTable'
 import { foldersChanged } from './folders'
 import { useForCad } from './forCad'
 import { capabilities, statusText } from './report'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 function Dialog(props: { title: string; close: () => void; className?: string; children: ReactNode }) {
   return (

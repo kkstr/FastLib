@@ -2,7 +2,6 @@ using System.Globalization;
 using FastenerStudio.Core.Bearings;
 using FastenerStudio.Core.Cad;
 using FastenerStudio.Core.Drawing;
-using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.App;
 
@@ -47,27 +46,9 @@ internal static class BearingApi
             }
 
             var recipe = BearingRecipe.Build(evaluation, cad.SupportsBearingInternals);
-            try
-            {
-                var result = await cad.Invoke(a => a.Build(recipe));
-                var checks = recipe.Expected is not null && result.Measured is not null
-                    ? GeometryCheck.Compare(recipe.Expected, result.Measured)
-                    : [];
-                return Results.Ok(new
-                {
-                    document = result.DocumentTitle,
-                    fileName = evaluation.FileStem + cad.PartExtension,
-                    checks,
-                    warnings = evaluation.Internals && !cad.SupportsBearingInternals
-                        ? [.. result.Warnings, $"Balls or rollers and the cage can’t be built in {cad.AdapterName} yet: rings and seals only."]
-                        : result.Warnings,
-                    featureTree = result.FeatureTree,
-                });
-            }
-            catch (CadException ex)
-            {
-                return ApiSupport.CadProblem(ex);
-            }
+            return await ApiSupport.BuildPart(cad, recipe, warnings => evaluation.Internals && !cad.SupportsBearingInternals
+                ? [.. warnings, $"Balls or rollers and the cage can’t be built in {cad.AdapterName} yet: rings and seals only."]
+                : warnings);
         });
 
         api.MapPost("/bearings/batch/plan", (BearingPlanRequest request, CadWorker cad) =>

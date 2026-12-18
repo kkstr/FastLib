@@ -23,8 +23,7 @@ import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import type { TypeChooser } from './typeChooser'
 import { DesignChecker, Field, Group, Workspace } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 /** The ribbon's picture for a type, by its group. */
 /** The common types get a large button; the rest of their group sit beside them as small ones. */

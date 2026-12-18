@@ -1,0 +1,56 @@
+
+namespace FastenerStudio.App;
+
+/// <summary>What the program remembers between runs.</summary>
+internal static class SettingsApi
+{
+    public static void MapSettings(this RouteGroupBuilder api)
+    {
+        api.MapGet("/settings", (UserSettingsStore store) => store.Load());
+
+        // The PDM mode and what it needs to know about the vault. Kept only: no feature reads it yet.
+        api.MapPost("/settings/pdm", (PdmSettings request, UserSettingsStore store) =>
+        {
+            string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            var pdm = request with
+            {
+                VaultName = Clean(request.VaultName),
+                VaultRoot = Clean(request.VaultRoot),
+                LibraryFolder = Clean(request.LibraryFolder),
+                CheckInComment = Clean(request.CheckInComment),
+                PartNumberVariable = Clean(request.PartNumberVariable),
+                DescriptionVariable = Clean(request.DescriptionVariable),
+                MaterialVariable = Clean(request.MaterialVariable),
+                StandardVariable = Clean(request.StandardVariable),
+                StateStandard = Clean(request.StateStandard),
+                StateCustom = Clean(request.StateCustom),
+            };
+            string?[] texts =
+            [
+                pdm.VaultName, pdm.VaultRoot, pdm.LibraryFolder, pdm.CheckInComment, pdm.PartNumberVariable,
+                pdm.DescriptionVariable, pdm.MaterialVariable, pdm.StandardVariable, pdm.StateStandard, pdm.StateCustom,
+            ];
+            if (texts.Any(t => t is not null && (t.Length > 260 || t.Any(char.IsControl))))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["pdm"] = ["A value is too long or has control characters."] });
+            }
+
+            store.Save(store.Load() with { Pdm = pdm });
+            return Results.Ok(pdm);
+        });
+
+        // How the page is dressed, remembered between runs. It says nothing about which CAD system builds.
+        api.MapPost("/settings/look", (LookRequest request, UserSettingsStore store) =>
+        {
+            if (request.Look is not ("solidworks" or "inventor" or "nx"))
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["look"] = ["Not a look of this page."] });
+            }
+
+            store.Save(store.Load() with { Look = request.Look });
+            return Results.Ok(new { look = request.Look });
+        });
+    }
+}
+
+internal sealed record LookRequest(string? Look);

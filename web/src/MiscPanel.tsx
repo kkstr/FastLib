@@ -15,8 +15,7 @@ import { Ribbon } from './Ribbon'
 import { SavePanel } from './SavePanel'
 import type { TypeChooser } from './typeChooser'
 import { DesignChecker, Field, Group, Workspace } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 // SOLIDWORKS commands that look most like each part
 const defaults: MiscRequest = { typeId: 'din471', size: '20' }

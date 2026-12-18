@@ -6,8 +6,7 @@ import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 /** A range of standard sizes of one type, in the material chosen above. */
 export function MiscBatchPanel(props: { type: MiscType; request: MiscRequest; connected: boolean; busy: Busy; batch: Batch }) {
