@@ -122,7 +122,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
   `-Everything` releases the setup with SKF's figures and the CAD artwork. **The owner chose this for the public
   v0.2.0** (2026-12-17), knowing those companies could have it taken down. Don't use `-Everything` for another
   release without the owner saying so. `data/` itself is still never committed.
-  Since NSK's catalogue was added, `-Everything` would publish NSK's figures too, which that choice didn't cover.
+  **v0.3.1 was also released with `-Everything`** (2026-12-18, owner: "add the skf and nsk csv like v2.0 and release again"), so it carries SKF's and NSK's figures and the CAD artwork; v0.3.0 (public) stays up. NSK's PDF is marked no-copy and the owner knows it could be taken down. Still ask before using `-Everything` for any later release.
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.
