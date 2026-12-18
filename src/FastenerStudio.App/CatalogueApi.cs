@@ -25,6 +25,37 @@ internal static class CatalogueApi
             ? (detail, model)
             : null;
 
+    /// <summary>What the page shows for one bearing: kept, because working it out takes about a tenth of a second and
+    /// the page asks for the bearings either side as well, so cycling down the list is instant.</summary>
+    private sealed record ModelViewResult(string Stem, bool Envelope, IReadOnlyList<string> Notes, DrawingSheet Sheet);
+
+    private const int KeptViews = 400;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, ModelViewResult> Views = new();
+
+    private static ModelViewResult? ModelView(CatalogueIndex? catalogue, string supplier, int table, int row, int index, CatalogueOptions options)
+    {
+        // The index itself is part of the key, so a catalogue read again never answers from the old one
+        var key = $"{supplier} {System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(catalogue)} {table} {row} {index} {options.Internals} {options.Seals}";
+        if (Views.TryGetValue(key, out var kept))
+        {
+            return kept;
+        }
+
+        if (Model(catalogue, table, row, index, options) is not var (detail, model))
+        {
+            return null;
+        }
+
+        var view = new ModelViewResult(model.Recipe.FileStem ?? "", model.Envelope, model.Notes, CatalogueDrawingSheet.Build(detail, model));
+        if (Views.Count >= KeptViews)
+        {
+            Views.Clear();
+        }
+
+        Views[key] = view;
+        return view;
+    }
+
     public static void MapCatalogue(this RouteGroupBuilder api)
     {
         var standard = new Lazy<StandardList>(() => new("nsk"));
@@ -76,14 +107,14 @@ internal static class CatalogueApi
         // What building it would make: the drawing, the file name and what the model leaves out.
         api.MapGet("/{supplier:regex(^(skf|nsk)$)}/bearings/{table:int}/{row:int}/{index:int}/model",
             (string supplier, int table, int row, int index, bool? internals, bool? seals, CatalogueStore store, CadWorker cad) =>
-                Model(store.Index(supplier), table, row, index, new(internals == true, seals == true)) is not var (detail, model)
+                ModelView(store.Index(supplier), supplier, table, row, index, new(internals == true, seals == true)) is not { } view
                     ? Results.NotFound()
                     : Results.Ok(new
                     {
-                        fileName = model.Recipe.FileStem + cad.PartExtension,
-                        model.Envelope,
-                        model.Notes,
-                        sheet = CatalogueDrawingSheet.Build(detail, model),
+                        fileName = view.Stem + cad.PartExtension,
+                        view.Envelope,
+                        view.Notes,
+                        view.Sheet,
                     }));
 
         // Which of the open assembly's components are this supplier's bearings. Reads only.
