@@ -354,14 +354,14 @@ public static class HexFasteners
     public static string Description(ILengthSpec spec, bool isCustom)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        return $"{spec.Type.DescriptionName} {ThreadCallout(spec)} x {FmtLen(spec.Length)} - {spec.Grade}" + (isCustom ? " (CUSTOM)" : "");
+        return $"{spec.Type.DescriptionName} {ThreadCallout(spec)} x {FmtLen(spec.Length)} - {spec.Grade} - {StandardName(spec)}" + (isCustom ? " (CUSTOM)" : "");
     }
 
-    /// <summary>e.g. "ISO4014_M10x1.5x50_8.8": pitch always shown.</summary>
+    /// <summary>e.g. "BT_M10x1.5x50_8.8": the short code, not the standard; pitch always shown.</summary>
     public static string FileStem(ILengthSpec spec, bool isCustom)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        return StandardName(spec).Replace(" ", "", StringComparison.Ordinal)
+        return spec.Type.Prefix
             + $"_{spec.Size.Label}x{Fmt(spec.Pitch)}x{FmtLen(spec.Length)}_{spec.Grade.Replace(" ", "", StringComparison.Ordinal)}"
             + (spec.LeftHand ? "_LH" : "")
             + (isCustom ? "_CUSTOM" : "");

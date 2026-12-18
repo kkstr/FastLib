@@ -61,8 +61,8 @@ public sealed class BatchTests : IDisposable
     {
         var item = BatchItem.For(FastenerCatalog.Evaluate(new FastenerRequest("iso4017", "M10", ThreadMode: ThreadMode.Cosmetic)));
 
-        Assert.Equal("ISO4017_M10x1.5x40_8.8.ipt", item.WithExtension(".ipt").FileName);
-        Assert.Equal("ISO4017_M10x1.5x40_8.8.SLDPRT", item.FileName);
+        Assert.Equal("BT_M10x1.5x40_8.8.ipt", item.WithExtension(".ipt").FileName);
+        Assert.Equal("BT_M10x1.5x40_8.8.SLDPRT", item.FileName);
         Assert.Equal("", (item with { FileName = "" }).WithExtension(".ipt").FileName);
     }
 
@@ -71,8 +71,8 @@ public sealed class BatchTests : IDisposable
     {
         var items = BatchPlanner.Plan(Request("iso4017", "M5", "M6"));
         // 2d to 10d in standard lengths: M5 10..50, M6 12..60
-        Assert.Equal(["ISO4017_M5x0.8x10_8.8.SLDPRT", "ISO4017_M5x0.8x12_8.8.SLDPRT"], items.Take(2).Select(i => i.Label));
-        Assert.Equal("ISO4017_M6x1.0x60_8.8.SLDPRT", items[^1].Label);
+        Assert.Equal(["BT_M5x0.8x10_8.8.SLDPRT", "BT_M5x0.8x12_8.8.SLDPRT"], items.Take(2).Select(i => i.Label));
+        Assert.Equal("BT_M6x1.0x60_8.8.SLDPRT", items[^1].Label);
         Assert.Equal(10 + 11, items.Count);
         Assert.All(items, i => Assert.True(i.IsValid));
         // the template's own pitch, length and overrides are not used
@@ -86,7 +86,7 @@ public sealed class BatchTests : IDisposable
         var plain = BatchPlanner.Plan(Request("iso4032", "M10", "M10"));
         var fine = BatchPlanner.Plan(Request("iso4032", "M10", "M10", fine: true));
         Assert.Single(plain);
-        Assert.Equal(["ISO4032_M10x1.5_8.SLDPRT", "ISO8673_M10x1.25_8.SLDPRT", "ISO8673_M10x1.0_8.SLDPRT"],
+        Assert.Equal(["NT_M10x1.5_8.SLDPRT", "NT_M10x1.25_8.SLDPRT", "NT_M10x1.0_8.SLDPRT"],
             fine.Select(i => i.Label));
         Assert.Single(BatchPlanner.Plan(Request("iso4161", "M10", "M10", fine: true)));
     }

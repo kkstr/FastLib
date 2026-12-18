@@ -36,9 +36,9 @@ public static class Pins
 
         var isCustom = HexFasteners.Differs(chamfer, standardChamfer);
         var standard = type.CoarseStandard;
-        var fileStem = standard.Replace(" ", "", StringComparison.Ordinal)
+        var fileStem = type.Prefix
             + $"_{size.Label}x{HexFasteners.FmtLen(length)}_{grade.Replace(" ", "", StringComparison.Ordinal)}" + (isCustom ? "_CUSTOM" : "");
-        var description = $"{type.DescriptionName} {size.Label} x {HexFasteners.FmtLen(length)} - {grade}" + (isCustom ? " (CUSTOM)" : "");
+        var description = $"{type.DescriptionName} {size.Label} x {HexFasteners.FmtLen(length)} - {grade} - {standard}" + (isCustom ? " (CUSTOM)" : "");
 
         var dimensions = new List<DimensionValue>
         {

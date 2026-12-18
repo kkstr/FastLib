@@ -28,8 +28,8 @@ public class SocketScrewTests
     {
         var e = Eval("iso4762", "M10", 50, ThreadMode.Modelled);
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
-        Assert.Equal("ISO4762_M10x1.5x50_12.9", e.FileStem);
-        Assert.Equal("SOCKET HEAD CAP SCREW M10 x 50 - 12.9", e.Description);
+        Assert.Equal("BT_M10x1.5x50_12.9", e.FileStem);
+        Assert.Equal("SOCKET HEAD CAP SCREW M10 x 50 - 12.9 - ISO 4762", e.Description);
         var s = e.Socket!;
         Assert.Equal((16, 10, 8, 5), (s.HeadDiameter, s.HeadHeight, s.SocketAcrossFlats, s.SocketDepth));
         Assert.Equal(32, s.ThreadLength); // 2d + 12

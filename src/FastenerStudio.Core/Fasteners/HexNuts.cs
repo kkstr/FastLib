@@ -52,7 +52,7 @@ public static class HexNuts
         var problems = Validate(spec);
         var standard = HexFasteners.StandardName(spec);
         var fileStem = FileStem(spec, isCustom);
-        var description = $"{type.DescriptionName} {HexFasteners.ThreadCallout(spec)} - {grade}" + (isCustom ? " (CUSTOM)" : "");
+        var description = $"{type.DescriptionName} {HexFasteners.ThreadCallout(spec)} - {grade} - {HexFasteners.StandardName(spec)}" + (isCustom ? " (CUSTOM)" : "");
 
         var dimensions = new List<DimensionValue>
         {
@@ -198,11 +198,11 @@ public static class HexNuts
         return ((spec.AcrossFlats / Math.Sqrt(3)) - r0) * Math.Tan(spec.ChamferAngleDeg * Math.PI / 180);
     }
 
-    /// <summary>e.g. "ISO4032_M10x1.5_8": pitch always shown, no length.</summary>
+    /// <summary>e.g. "NT_M10x1.5_8": pitch always shown, no length.</summary>
     public static string FileStem(NutSpec spec, bool isCustom)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        return HexFasteners.StandardName(spec).Replace(" ", "", StringComparison.Ordinal)
+        return spec.Type.Prefix
             + $"_{spec.Size.Label}x{HexFasteners.Fmt(spec.Pitch)}_{spec.Grade.Replace(" ", "", StringComparison.Ordinal)}"
             + (spec.LeftHand ? "_LH" : "")
             + (isCustom ? "_CUSTOM" : "");

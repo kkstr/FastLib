@@ -39,9 +39,9 @@ public static class Washers
         var isCustom = Differs(spec.InsideDiameter, std.InsideDiameter) || Differs(spec.OutsideDiameter, std.OutsideDiameter)
             || Differs(spec.Thickness, std.Thickness);
         var standard = type.CoarseStandard;
-        var fileStem = standard.Replace(" ", "", StringComparison.Ordinal)
+        var fileStem = type.Prefix
             + $"_{size.Label}_{grade.Replace(" ", "", StringComparison.Ordinal)}" + (isCustom ? "_CUSTOM" : "");
-        var description = $"{type.DescriptionName} {size.Label} - {grade}" + (isCustom ? " (CUSTOM)" : "");
+        var description = $"{type.DescriptionName} {size.Label} - {grade} - {standard}" + (isCustom ? " (CUSTOM)" : "");
 
         var dimensions = new List<DimensionValue>
         {

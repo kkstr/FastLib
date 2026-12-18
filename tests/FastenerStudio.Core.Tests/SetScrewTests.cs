@@ -26,8 +26,8 @@ public class SetScrewTests
     {
         var e = Eval("iso4026", "M6", 10, ThreadMode.Cosmetic);
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
-        Assert.Equal("ISO4026_M6x1.0x10_45H", e.FileStem);
-        Assert.Equal("SET SCREW FLAT POINT M6 x 10 - 45H", e.Description);
+        Assert.Equal("BT_M6x1.0x10_45H", e.FileStem);
+        Assert.Equal("SET SCREW FLAT POINT M6 x 10 - 45H - ISO 4026", e.Description);
         Assert.False(e.Properties.ContainsKey("ThreadLength"));
         Assert.Equal((3, 2, 4), (e.Set!.SocketAcrossFlats, e.Set.SocketDepth, e.Set.PointDiameter));
         Assert.Equal(1, e.Set.PointLength, 6);                                     // (6 - 4) / 2

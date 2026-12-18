@@ -91,6 +91,16 @@ public sealed record FastenerType(
     /// this type, not as a second type.</summary>
     public string? HardenedId { get; init; }
 
+    /// <summary>The short code that starts the part's name (owner 2026-12-18, instead of the standard, which is in the
+    /// description): BT for any bolt or screw, NT nuts, FW washers, PN pins.</summary>
+    public string Prefix => Family switch
+    {
+        FastenerFamily.HexNut or FastenerFamily.HexFlangeNut or FastenerFamily.NylocNut => "NT",
+        FastenerFamily.Washer => "FW",
+        FastenerFamily.DowelPin => "PN",
+        _ => "BT",
+    };
+
     /// <summary>For the ribbon button.</summary>
     public string ShortName => ShortNames.GetValueOrDefault(Id, Name);
 
