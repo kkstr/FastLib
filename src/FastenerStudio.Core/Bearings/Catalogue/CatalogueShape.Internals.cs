@@ -46,6 +46,7 @@ public static partial class CatalogueShape
             (7, "7.2") => Needles(detail, work, ri, ro, h, true),
             (7, "7.3") or (7, "7.4") => Needles(detail, work, ri, ro, h, false),
             (11, _) => ThrustRollers(detail, work, ri, ro, h),
+            (12, _) => ThrustNeedles(detail, work, ri, ro, h),
             (13, _) => ThrustBarrels(work, h),
             (14, _) => Balls(detail, work, ri, ro, h, section == "14.2" ? 2 : 1, ElementSteel),
             (15, _) or (16, _) => RollerNeedles(detail, work),
@@ -722,6 +723,36 @@ public static partial class CatalogueShape
         AddPockets(operations, "", Cylinder("Pocket", length + (0.03 * dw), 0.515 * dw, null), 0, rp, 90, count, band);
         AddElements(operations, "Cylinder Roller", "Cylinder Rollers",
             Cylinder("Cylinder Roller", length, dw / 2, ElementSteel), 0, rp, 90, count);
+        return true;
+    }
+
+    /// <summary>A needle roller and cage thrust assembly: needles lying outwards from the axis in a flat cage; the
+    /// needle diameter is Dw, the cage is as thick as the assembly (B).</summary>
+    private static bool ThrustNeedles(
+        CatalogueDetail detail, List<RecipeOperation> operations, double ri, double ro, double h)
+    {
+        // The flanged type's table gives no needle diameter: three quarters of the thickness
+        var dw = Figure(detail, "Dw") ?? (1.5 * h);
+        var (from, to) = ((Figure(detail, "Ea min") / 2) ?? ri + (0.1 * (ro - ri)), (Figure(detail, "Eb max") / 2) ?? ro - (0.1 * (ro - ri)));
+        var rp = (from + to) / 2;
+        var length = 0.9 * (to - from);
+        var count = Around(rp - (length / 2), 1.3 * dw);
+        if (!(dw > 0.3 && dw < 2 * h && length > 1.2 * dw && rp - (length / 2) > ri && rp + (length / 2) < ro && count >= 3))
+        {
+            return false;
+        }
+
+        if (Body(operations, "Bearing Envelope") is { } envelope)
+        {
+            operations.Remove(envelope);
+        }
+
+        // Thinner than a needle, so the pockets cut through; the cage fills the bore to the outside, as the assembly does
+        var half = Math.Min(h, 0.45 * dw);
+        var band = new CageBand(-half, half, ri, ro);
+        operations.Add(band.Profile("Cage", CageBrass));
+        AddPockets(operations, "", Cylinder("Pocket", length + (0.03 * dw), 0.515 * dw, null), 0, rp, 90, count, band);
+        AddElements(operations, "Needle", "Needles", Cylinder("Needle", length, dw / 2, ElementSteel), 0, rp, 90, count);
         return true;
     }
 

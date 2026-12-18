@@ -24,7 +24,7 @@ public static partial class CatalogueShape
     private static readonly int[] TwoRings = [1, 3, 4, 6, 9, 10, 18, 20, 21];
 
     // Sections of those chapters that are something else: an oil sealed unit, insert bearings, bearings on sleeves
-    private static readonly string[] NotTwoRings = ["1.2", "4.2", "4.3", "9.2", "9.3", "10.2", "10.3", "18.2", "18.3"];
+    private static readonly string[] NotTwoRings = ["4.2", "4.3", "9.2", "9.3", "10.2", "10.3", "18.2", "18.3"];
 
     private static readonly SeparateBody RingSteel = new(null, 0.75, 0.76, 0.78);
     private static readonly SeparateBody Shield = new(null, 0.55, 0.57, 0.60);
@@ -54,11 +54,17 @@ public static partial class CatalogueShape
         {
             "5.1" or "5.2" or "5.3" or "5.4" => ThrustBall(detail, ri, ro, h, operations, notes),
             "8.1" or "8.2" => Tapered(detail, ri, ro, h, operations, notes) ? new Mates(-h, ri, h, ro) : null,
-            "8.4" or "8.5" => basic is null ? null : Pair(detail, basic, ri, ro, h, options?.Internals == true, operations, notes),
+            "8.3" => FlangedTapered(detail, ri, ro, h, operations, notes),
+            "8.4" or "8.5" or "8.6" => basic is null ? null : Pair(detail, basic, ri, ro, h, options?.Internals == true, operations, notes),
+            "8.7" or "8.8" => DoubleRow(detail, ri, ro, h, options?.Internals == true, operations, notes),
             "4.2" or "9.2" or "9.3" or "10.2" or "10.3" => basic is null ? null : OnSleeve(detail, basic, ri, operations, notes),
-            "2.1" or "2.2" or "2.3" or "2.4" or "2.5" or "2.6" or "2.9" or "18.2" => Insert(detail, ri, ro, operations, notes),
+            "2.1" or "2.2" or "2.3" or "2.4" or "2.5" or "2.6" or "2.7" or "2.9" or "18.2" => Insert(detail, ri, ro, operations, notes),
+            "4.3" => Insert(detail, ri, ro, operations, notes, sphered: false),
             "7.2" => Needle(detail, ri, ro, h, true, operations, notes),
-            "7.3" or "7.4" => Needle(detail, ri, ro, h, false, operations, notes),
+            "7.3" or "7.4" or "7.5" or "7.6" => Needle(detail, ri, ro, h, false, operations, notes),
+            "7.7" => Needle(detail, ri, ro, h, false, operations, notes, "The angular contact ball bearing half and the needles are not modelled: the inner ring is drawn over the full width."),
+            "7.8" or "7.9" or "7.10" => NeedleThrust(detail, ri, ro, h, operations, notes),
+            "17.1" => Encoder(detail, ri, ro, h, corner, operations, notes),
             "7.11" => NeedleInnerRing(detail, ri, ro, h, operations),
             "11.1" => RollerThrust(detail, ri, ro, h, operations, notes),
             "13.1" => SphericalThrust(detail, ri, ro, h, operations, notes),
@@ -78,12 +84,16 @@ public static partial class CatalogueShape
 
             notes.Add("Balls or rollers and the cage are not modelled.");
             shaped = true;
+            if (bearing.Section == "1.2")
+            {
+                OilSeal(detail, ri, width, h, operations, notes);
+            }
         }
 
         // The insides come from the bearing on its own where the unit is one on a sleeve
         var onSleeve = bearing.Section is "4.2" or "9.2" or "9.3" or "10.2" or "10.3";
         var source = onSleeve && basic is not null ? basic : detail;
-        if (shaped && options?.Internals == true && bearing.Section is not ("8.4" or "8.5"))
+        if (shaped && options?.Internals == true && bearing.Section is not ("8.4" or "8.5" or "8.6" or "8.7" or "8.8"))
         {
             var (inside, outer, half) = onSleeve && basic?.Bearing is { Bore: { } b, Outside: { } o, Width: { } w }
                 ? (b / 2, o / 2, w / 2) : (ri, ro, h);
@@ -91,10 +101,16 @@ public static partial class CatalogueShape
         }
 
         // A needle and cage assembly is nothing but its insides
-        if (!shaped && options?.Internals == true && bearing.Section == "7.1"
+        if (!shaped && options?.Internals == true && bearing.Section is "7.1" or "12.1" or "12.2"
             && AddInternals(detail, ri, ro, h, operations, notes))
         {
             shaped = true;
+            // A thrust cage is thinner than the table's B: it seats on its own faces
+            if (bearing.Section is "12.1" or "12.2" && Body(operations, "Cage") is { } cage)
+            {
+                var face = cage.Points.Min(p => p.Z);
+                mates = new Mates(face, ri, face, ro);
+            }
         }
 
         // After the insides, which want the rings' faces whole
@@ -363,7 +379,7 @@ public static partial class CatalogueShape
         if (Figure(detail, "B") is not { } coneWidth
             || Figure(detail, "C") is not { } cupWidth || e is not (> 0 and < 2)
             // A cone can be a little wider than the whole bearing: its front face then stands out past the cup
-            || !(rib > ri && rib < ro && coneWidth > 0 && coneWidth <= 2.3 * h && cupWidth > 0 && cupWidth <= 2 * h))
+            || !(rib > ri && rib < ro && coneWidth > 0 && coneWidth <= 2.8 * h && cupWidth > 0 && cupWidth <= 2 * h))
         {
             return false;
         }
@@ -386,7 +402,15 @@ public static partial class CatalogueShape
         var lip = Math.Min(small + (0.06 * span), Cup(Math.Max(end, front)) - (0.05 * span));
         if (!(small > ri + (0.04 * span) && big < Cup(start) && lip > small && cupBack > ri))
         {
-            return false;
+            // A thick cone with a thin wall under its rib (the big double row ones): the raceway steps and falls by
+            // a share of the wall instead
+            big = rib - Math.Min(0.1 * span, 0.25 * (rib - ri));
+            small = big - Math.Min(0.6 * slope * (stop - start), 0.4 * (big - ri));
+            lip = Math.Min(small + (0.06 * span), Cup(Math.Max(end, front)) - (0.05 * span));
+            if (!(small > ri + (0.04 * span) && big < Cup(start) && lip > small && cupBack > ri))
+            {
+                return false;
+            }
         }
 
         var bore = Math.Clamp(Figure(detail, "r1,2 min") ?? 0, 0, 0.45 * Math.Min(rib - ri, start + h));

@@ -205,7 +205,7 @@ public sealed partial class CatalogueIndex
             // Every mass is shown in grams, as SOLIDWORKS' MMGS unit system does
             if (column.Unit == "kg" && TableReader.Number(value) is { } kilograms)
             {
-                figures.Add(new CatalogueFigure(label, column.Symbol, "g", Math.Round(kilograms * 1000, 3).ToString("0.###", CultureInfo.InvariantCulture)));
+                figures.Add(new CatalogueFigure(label, column.Symbol, "g", Math.Round(kilograms * 1000, 3).ToString("#,##0.###", Spaced)));
                 continue;
             }
 
@@ -215,6 +215,9 @@ public sealed partial class CatalogueIndex
         return new CatalogueDetail(item, sheet.Title, line.Page, figures,
             [.. _items.Where(i => i.Table == table && i.Row == row && i.Index != index)], Supplier);
     }
+
+    // The catalogue prints 2 685 kN, so a mass in grams is grouped the same way
+    private static readonly NumberFormatInfo Spaced = new() { NumberGroupSeparator = " " };
 
     private static string Unit(string unit) => unit is "–" or "-" ? "" : unit;
 
@@ -294,7 +297,7 @@ public sealed partial class CatalogueIndex
         var section = detail.Bearing.Section switch
         {
             "4.2" => "4.1",
-            "8.4" or "8.5" => "8.1",
+            "8.4" or "8.5" or "8.6" => "8.1",
             "9.2" or "9.3" => "9.1",
             "10.2" or "10.3" => "10.1",
             _ => null,
@@ -305,7 +308,8 @@ public sealed partial class CatalogueIndex
         }
 
         var name = CatalogueShape.BasicDesignation(detail.Bearing.Designation);
-        var found = _items.FirstOrDefault(i => i.Section == section && i.Designation == name);
+        var found = _items.FirstOrDefault(i => i.Section == section && i.Designation == name)
+            ?? (section == "8.1" ? _items.FirstOrDefault(i => i.Section == "8.2" && i.Designation == name) : null);
         return found is null ? null : Detail(found.Table, found.Row, found.Index);
     }
 

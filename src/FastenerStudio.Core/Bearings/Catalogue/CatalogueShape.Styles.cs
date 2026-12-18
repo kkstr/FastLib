@@ -14,7 +14,7 @@ public static partial class CatalogueShape
     /// </summary>
     private static Mates? Insert(
         CatalogueDetail detail, double ri, double ro,
-        List<RecipeOperation> operations, List<string> notes)
+        List<RecipeOperation> operations, List<string> notes, bool sphered = true)
     {
         var total = Figure(detail, "B1");
         var side = Figure(detail, "s1");
@@ -26,7 +26,7 @@ public static partial class CatalogueShape
             return null;
         }
 
-        var rim = Math.Sqrt((ro * ro) - (c * c / 4));
+        var rim = sphered ? Math.Sqrt((ro * ro) - (c * c / 4)) : ro;
         var bore = shoulder + (0.5 * (rim - shoulder));
         if (!(bore > shoulder && bore < rim - (0.02 * ro)))
         {
@@ -40,10 +40,15 @@ public static partial class CatalogueShape
         operations.Add(Section("Inner Ring", low, high, ri, shoulder, new(corner, corner, 0, 0), null, RingSteel));
         operations.Add(new RevolveProfile("Outer Ring",
             [new(-c / 2, bore), new(c / 2, bore), new(c / 2, rim), new(-c / 2, rim)],
-            Arcs: [new(2, new(0, ro))], Body: RingSteel));
+            Arcs: sphered ? [new(2, new(0, ro))] : null, Body: RingSteel));
         var (back, thick) = (0.06 * c, 0.1 * c);
         foreach (var (name, from) in new[] { ("Seal Back", (-c / 2) + back), ("Seal Front", (c / 2) - back - thick) })
         {
+            if (!sphered && detail.Bearing.Closure == "open")
+            {
+                break;
+            }
+
             operations.Add(new RevolveProfile(name,
                 [new(from, shoulder), new(from + thick, shoulder), new(from + thick, bore), new(from, bore)], Body: Seal));
         }
@@ -54,7 +59,14 @@ public static partial class CatalogueShape
                 [new(high, ri), new(reach, ri), new(reach, collar), new(high, collar)], Body: SnapRingSteel));
         }
 
-        notes.Add("The grub screws, the seals' shape and the outer ring's inside are not in the catalogue: they are left out or in proportion.");
+        notes.Add(sphered
+            ? "The grub screws, the seals' shape and the outer ring's inside are not in the catalogue: they are left out or in proportion."
+            : "The outer ring's inside and the ring's corners are not in the catalogue: they are drawn in proportion.");
+        if (detail.Bearing.Section == "2.7")
+        {
+            notes.Add("The adapter sleeve, its taper and its nut are not modelled: the inner ring is drawn with the shaft's bore.");
+        }
+
         notes.Add("Balls and the cage are not modelled.");
         return new Mates(low, ri, c / 2, rim);
     }
@@ -134,7 +146,7 @@ public static partial class CatalogueShape
     /// ring if it has one.</summary>
     private static Mates? Needle(
         CatalogueDetail detail, double ri, double ro, double h, bool drawnCup,
-        List<RecipeOperation> operations, List<string> notes)
+        List<RecipeOperation> operations, List<string> notes, string? extra = null)
     {
         var ringed = Figure(detail, "F") is not null;
         var (under, over, lip) = NeedleSizes(detail, ri, ro, h, drawnCup);
@@ -165,7 +177,7 @@ public static partial class CatalogueShape
         }
 
         notes.Add("The ring's wall and flanges are not in the catalogue: they are drawn in proportion.");
-        notes.Add("The needles and cage are not modelled.");
+        notes.Add(extra ?? "The needles and cage are not modelled.");
         return new Mates(-h, ri, -h, ro);
     }
 
@@ -277,12 +289,19 @@ public static partial class CatalogueShape
     /// with a spacer where they stand apart.</summary>
     private static Mates? Pair(
         CatalogueDetail detail, CatalogueDetail basic, double ri, double ro, double h, bool internals,
-        List<RecipeOperation> operations, List<string> notes)
+        List<RecipeOperation> operations, List<string> notes, PairKind? forced = null)
     {
-        if (basic.Bearing.Width is not { } single || !(single > 0 && single <= h + 1e-6))
+        // A single bearing's overall width can be a little more than half the set's (its cone stands out past the cup)
+        if (basic.Bearing.Width is not { } alone || !(alone > 0))
         {
             return null;
         }
+
+        var single = Math.Min(alone, h);
+
+        var designation = detail.Bearing.Designation;
+        var faceToFace = forced is { } f ? f == PairKind.FaceToFace : designation.Contains("DF", StringComparison.Ordinal);
+        var tandem = forced is { } t ? t == PairKind.Tandem : designation.Contains("/DT", StringComparison.Ordinal);
 
         var one = new List<RecipeOperation>();
         if (!Tapered(basic, ri, ro, single / 2, one, []))
@@ -291,12 +310,11 @@ public static partial class CatalogueShape
         }
 
         var inside = internals && AddInternals(basic, ri, ro, single / 2, one, notes);
-        var faceToFace = detail.Bearing.Designation.Contains("/DF", StringComparison.Ordinal);
         var shift = h - (single / 2);
         foreach (var (side, centre) in new[] { ("Left", -shift), ("Right", shift) })
         {
             // Back to back the cups' back faces meet in the middle; face to face they point outwards
-            var mirrored = (side == "Right") != faceToFace;
+            var mirrored = !tandem && (side == "Right") != faceToFace;
             foreach (var op in one)
             {
                 if (op is RevolveProfile p && !p.Name.StartsWith("Cage", StringComparison.Ordinal))
@@ -345,6 +363,122 @@ public static partial class CatalogueShape
         return new Mates(-h, ri, h, ro);
     }
 
+    private enum PairKind { BackToBack, FaceToFace, Tandem }
+
+    /// <summary>A double row tapered roller bearing (TDO: one cup, two cones; TDI: one cone, two cups) as two single
+    /// rows side by side, each half the overall width T. The table prints no width for one row's cup, so it is half of C
+    /// (TDO) or half of T (TDI); the cone is half of B or of T.</summary>
+    private static Mates? DoubleRow(
+        CatalogueDetail detail, double ri, double ro, double h, bool internals,
+        List<RecipeOperation> operations, List<string> notes)
+    {
+        var tdo = detail.Bearing.Section == "8.7";
+        var overall = 2 * h;
+        var cone = (tdo ? overall : Figure(detail, "B") ?? overall) / 2;
+        var cup = (tdo ? Figure(detail, "C") / 2 : null) ?? overall / 2;
+        string Text(double v) => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+        var figures = detail.Figures.Where(f => !(f.Symbol is "B" or "C" && f.Unit is "mm" or "mm/in."))
+            .Concat([new CatalogueFigure("Width", "B", "mm", Text(cone)), new CatalogueFigure("C", "C", "mm", Text(cup))]).ToList();
+        var row = detail with { Bearing = detail.Bearing with { Section = "8.1", Width = overall / 2 }, Figures = figures };
+        var found = Pair(detail, row, ri, ro, h, internals, operations, notes, tdo ? PairKind.FaceToFace : PairKind.BackToBack);
+        if (found is not null)
+        {
+            notes.Add(tdo
+                ? "The two rows are drawn as two cones in one cup's place: the cup is split at the middle and the cone width is half of T."
+                : "The two rows are drawn as two cups on one cone's place: the cone is split at the middle and the cup width is half of T.");
+        }
+
+        return found;
+    }
+
+    /// <summary>A single row tapered roller bearing with a flange on the cup's wide face (D1 across it, C1 thick).</summary>
+    private static Mates? FlangedTapered(
+        CatalogueDetail detail, double ri, double ro, double h,
+        List<RecipeOperation> operations, List<string> notes)
+    {
+        if (!Tapered(detail, ri, ro, h, operations, notes))
+        {
+            return null;
+        }
+
+        var cup = operations.OfType<RevolveProfile>().First(p => p.Name == "Cup");
+        if (Figure(detail, "D1") / 2 is not { } flange || Figure(detail, "C1") is not { } thick || !(flange > ro && thick > 0 && thick < h))
+        {
+            notes.Add("The table doesn't give this flange's size, so it is left out.");
+            return new Mates(-h, ri, h, ro);
+        }
+
+        // The cup's points: front inside, back inside, then the outside corner(s) and the front outside
+        var front = cup.Points[0].Z;
+        var back = cup.Points[1];
+        var points = new List<ProfilePoint>
+        {
+            cup.Points[0], back, new(h, flange), new(h - thick, flange), new(h - thick, ro), new(front, ro),
+        };
+        operations[operations.IndexOf(cup)] = new RevolveProfile("Cup", points, Body: RingSteel);
+        return new Mates(-h, ri, h - thick, ro);
+    }
+
+    /// <summary>A needle roller bearing with a thrust bearing built in at one end: the outer ring is a shell open
+    /// to the thrust end, where the shaft washer sits flush. The thrust part's height is C2 or C1.</summary>
+    private static Mates? NeedleThrust(
+        CatalogueDetail detail, double ri, double ro, double h,
+        List<RecipeOperation> operations, List<string> notes)
+    {
+        var thrust = Figure(detail, "C2") ?? Figure(detail, "C1");
+        var under = ri;
+        var wall = 0.45 * (ro - under);
+        var lip = Math.Min(0.1 * 2 * h, 0.3 * h);
+        if (thrust is not (> 0 and var high) || !(high < 1.2 * h && wall > 0 && ro - wall > under + 0.2))
+        {
+            return null;
+        }
+
+        var inner = ro - wall;
+        var bore = under + (0.08 * (ro - under));
+        operations.Add(new RevolveProfile("Outer Ring",
+            [new(-h, bore), new(-h, ro), new(h, ro), new(h, inner), new(-h + lip, inner), new(-h + lip, bore)], Body: RingSteel));
+        operations.Add(new RevolveProfile("Thrust Washer",
+            [new(h - high, under), new(h, under), new(h, inner - 0.05), new(h - high, inner - 0.05)], Body: SnapRingSteel));
+        notes.Add("The ring's wall, the shaft washer's thickness and the needles, balls or rollers and their cage are not in the catalogue: they are drawn in proportion or left out.");
+        return new Mates(-h, ri, -h, ro);
+    }
+
+    /// <summary>A bearing with a sensor unit on one face: the ring bearing and the sensor ring over the outer face, up to B1 overall.</summary>
+    private static Mates? Encoder(
+        CatalogueDetail detail, double ri, double ro, double h, double corner,
+        List<RecipeOperation> operations, List<string> notes)
+    {
+        var mates = Rings(detail, ri, ro, h, corner, operations, notes);
+        var overall = Figure(detail, "B1");
+        if (Figure(detail, "D1") / 2 is { } from && Figure(detail, "D2") / 2 is { } to && overall is { } total && total > 2 * h && from < to && to < ro)
+        {
+            operations.Add(new RevolveProfile("Sensor Ring",
+                [new(h, from), new(-h + total, from), new(-h + total, to), new(h, to)], Body: Seal));
+            notes.Add("The sensor unit is drawn as a plain ring: its shape and its cable are not in the catalogue.");
+        }
+        else
+        {
+            notes.Add("The sensor unit is not modelled.");
+        }
+
+        notes.Add("Balls and the cage are not modelled.");
+        return mates is { } flange ? new Mates(-h, ri, -h + flange, ro) : new Mates(-h, ri, -h, ro);
+    }
+
+    /// <summary>The oil seal unit's ring on the face of an ICOS bearing, up to its overall length C.</summary>
+    private static void OilSeal(
+        CatalogueDetail detail, double ri, double width, double h, List<RecipeOperation> operations, List<string> notes)
+    {
+        var total = Figure(detail, "C");
+        if (Figure(detail, "d1") / 2 is { } from && Figure(detail, "D2") / 2 is { } to && total is { } c && c > width && from < to)
+        {
+            operations.Add(new RevolveProfile("Oil Seal Unit",
+                [new(h, from), new(-h + c, from), new(-h + c, to), new(h, to)], Body: Seal));
+            notes.Add("The oil seal unit is drawn as a plain ring: its shape is not in the catalogue.");
+        }
+    }
+
     private static PatternedRevolve Placed(PatternedRevolve pattern, string side, double centre, bool mirrored)
     {
         var flip = mirrored ? -1 : 1;
@@ -367,9 +501,13 @@ public static partial class CatalogueShape
     public static string BasicDesignation(string designation)
     {
         ArgumentNullException.ThrowIfNull(designation);
-        return PairSuffix().Replace(designation, "").Trim();
+        return PairSuffix().Replace(WidthCode().Replace(designation, ""), "").Trim();
     }
 
-    [GeneratedRegex(@"(T[\d.]+)?/D[FB].*$")]
+    // The width of a set in tenths of a millimetre or so, e.g. the T41.5 in 32008T41.5 X/DB
+    [GeneratedRegex(@"(?<=\d)T[\d.]+(?=[\s/]|$)")]
+    private static partial Regex WidthCode();
+
+    [GeneratedRegex(@"/L\d+BD[FBT].*$|/D[FBT].*$")]
     private static partial Regex PairSuffix();
 }
