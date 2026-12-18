@@ -115,14 +115,8 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
   new release, and never change the `UpgradeCode`. Built where `data/skf-catalogue.csv` or `data/nsk-catalogue.csv`
   exists, it holds SKF's / NSK's figures: in-house only. **For a public release use `-Public`** (-> `publish\public\`; figures and debug
   data with local paths left out, and checked). Unsigned.
-- Release: `installer\release.ps1` (owner's request, 2026-12-17): from a clean, pushed `main` it builds the public
-  setup and creates the GitHub release `v<Version>`; it refuses a version already released. Run it only when the
-  owner asks for a release. GitHub Actions can't build the setup (no interop DLLs). The setup carries the licences
-  of what it bundles (`licences\`); add any new dependency's there.
-  `-Everything` releases the setup with SKF's figures and the CAD artwork. **The owner chose this for the public
-  v0.2.0** (2026-12-17), knowing those companies could have it taken down. Don't use `-Everything` for another
-  release without the owner saying so. `data/` itself is still never committed.
-  **v0.3.1 was also released with `-Everything`** (2026-12-18, owner: "add the skf and nsk csv like v2.0 and release again"), so it carries SKF's and NSK's figures and the CAD artwork; v0.3.0 (public) stays up. NSK's PDF is marked no-copy and the owner knows it could be taken down. Still ask before using `-Everything` for any later release.
+- Release: `installer\release.ps1` (owner's request, 2026-12-17): from a clean, pushed `main` it builds the setup and creates the GitHub release `v<Version>`; it refuses a version already released. Run it only when the owner asks for a release. GitHub Actions can't build the setup (no interop DLLs). The setup carries the licences of what it bundles (`licences\`); add any new dependency's there.
+  **Releases include SKF's and NSK's catalogue figures and the CAD systems' artwork by default** (owner, 2026-12-18: "make the nsk skf and cad artwork included by default for all future releases"; v0.2.0, v0.3.1 and v0.3.2 were made so). The owner knows those companies could have it taken down (NSK's PDF is marked no-copy). `-Public` is the opt-out (-> `publish\public\`; figures and debug data with local paths left out, and checked). `data/` itself is still never committed, so a release can only be built on a PC that has `data/skf-catalogue.csv`, `data/nsk-catalogue.csv` and `data/art`. Unsigned.
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
 - Web: `npm run lint`, `npm run build` in `web/`.
