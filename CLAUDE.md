@@ -504,7 +504,7 @@ reference/vba/                     original macros = the spec (read-only)
   `Search/PartSearch`: words match a type's name, standard and common names ("allen", "grub", "nyloc", "csk"); a size
   is M8, M8x30, M8x1.25x30 or, for a pin, 6x30; every word must match and the size must exist for the type. A pick
   opens the tab with the type, size, length and pitch chosen (`Jump` in `api.ts`; `FastenerPanel` and `MiscHardwarePage` take a `jump` prop). Also finds circlips / O-rings / seals. Not searched: bearings
-  (their own lists), gears, profiles, macros. Add aliases in `PartSearch` with any new type.
+  (their own lists), gears, profiles, macros. Add aliases in `PartSearch` with any new type. The route is `App/SearchApi.cs` (`GET /api/search`); it was lost for a day (v0.3.0 / v0.3.1) when the Tools tab's file that held it was deleted, so check what a file maps before removing it.
 - **Own profile sizes** (2026-12-18, owner: workflow ideas; the macro's "Extra sizes CSV"): Weldments panel > "Your own
   sizes": Import CSV, Export catalogue (the format, with every shape's value order in comments), Remove my sizes. Core
   `Profiles/ProfileCsv` (same format and rules as the macro: `#TYPE` lines, `;` lines with decimal commas, same label =
