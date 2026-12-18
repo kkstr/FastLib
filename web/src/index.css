@@ -1338,3 +1338,17 @@ progress {
   grid-column: 1 / -1;
   margin: 0;
 }
+.library-root {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.folders-dialog td {
+  overflow-wrap: anywhere;
+}
+.library-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}

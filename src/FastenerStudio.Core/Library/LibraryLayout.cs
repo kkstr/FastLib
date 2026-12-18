@@ -1,0 +1,78 @@
+namespace FastenerStudio.Core.Library;
+
+/// <summary>
+/// The folder FastLib keeps its own library in, kept apart from SOLIDWORKS' default design library and weldment
+/// profile folders. By default it sits in the program's folder (easy to copy or export); with a PDM vault it sits in
+/// the vault's local folder, so the parts are stored vault-side.
+/// </summary>
+/// <param name="Root">The library's folder.</param>
+/// <param name="DesignLibrary">Added to SOLIDWORKS' Design Library locations; holds the parts below.</param>
+/// <param name="WeldmentProfiles">Added to SOLIDWORKS' weldment profile locations (the page saves to <c>&lt;this&gt;\&lt;standard&gt;\&lt;type&gt;</c>).</param>
+public sealed record LibraryPaths(string Root, string DesignLibrary, string WeldmentProfiles, string Parts, string Batch, string Bearings)
+{
+    /// <summary>The folder's name when none is chosen.</summary>
+    public const string DefaultName = "FastLib Library";
+
+    public static LibraryPaths At(string root)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        var designLibrary = Path.Combine(root, "Design Library");
+        return new LibraryPaths(root, designLibrary, Path.Combine(root, "Weldment Profiles"),
+            Path.Combine(designLibrary, "Parts"), Path.Combine(designLibrary, "Batch"), Path.Combine(designLibrary, "Bearings"));
+    }
+
+    /// <summary>The library next to the program.</summary>
+    public static LibraryPaths InProgram(string programFolder) => At(Path.Combine(programFolder, DefaultName));
+
+    /// <summary>The library inside the vault's local folder; <paramref name="folder"/> is relative to it (or a path already inside it).</summary>
+    public static LibraryPaths InVault(string vaultRoot, string? folder)
+    {
+        var name = string.IsNullOrWhiteSpace(folder) ? DefaultName : folder.Trim().Trim('"');
+        return At(Path.IsPathRooted(name) ? name : Path.Combine(vaultRoot, name));
+    }
+
+    /// <summary>Every folder to make.</summary>
+    public IReadOnlyList<string> All => [Root, DesignLibrary, WeldmentProfiles, Parts, Batch, Bearings];
+}
+
+/// <summary>A CAD system's list of folders for one purpose (the Design Library, the weldment profiles), and what it becomes.</summary>
+/// <param name="Key">One of <see cref="FileLocations"/>' keys.</param>
+public sealed record FileLocationChange(string Key, string Label, IReadOnlyList<string> Current, IReadOnlyList<string> After)
+{
+    public bool Changes => !Current.SequenceEqual(After, StringComparer.OrdinalIgnoreCase);
+}
+
+public static class FileLocations
+{
+    public const string DesignLibrary = "design-library";
+    public const string WeldmentProfiles = "weldment-profiles";
+
+    /// <summary>A CAD system keeps a list as one text with ';' between the folders.</summary>
+    public static IReadOnlyList<string> Split(string? text) =>
+        [.. (text ?? "").Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)];
+
+    public static string Join(IEnumerable<string> folders) => string.Join(';', folders);
+
+    /// <summary>The list with the folder at its end: unless it is already there, and nothing else touched or reordered.</summary>
+    public static IReadOnlyList<string> Added(IReadOnlyList<string> current, string folder)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        static string Bare(string path) => Path.TrimEndingDirectorySeparator(path.Trim());
+        return current.Any(c => string.Equals(Bare(c), Bare(folder), StringComparison.OrdinalIgnoreCase))
+            ? current
+            : [.. current, folder];
+    }
+
+    /// <summary>What each list becomes once the library is added.</summary>
+    public static IReadOnlyList<FileLocationChange> Plan(LibraryPaths library, IReadOnlyDictionary<string, IReadOnlyList<string>> current)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(current);
+        IReadOnlyList<string> Now(string key) => current.TryGetValue(key, out var list) ? list : [];
+        return
+        [
+            new(DesignLibrary, "Design Library", Now(DesignLibrary), Added(Now(DesignLibrary), library.DesignLibrary)),
+            new(WeldmentProfiles, "Weldment profiles", Now(WeldmentProfiles), Added(Now(WeldmentProfiles), library.WeldmentProfiles)),
+        ];
+    }
+}

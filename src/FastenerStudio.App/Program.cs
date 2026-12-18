@@ -102,6 +102,7 @@ api.MapCad();
 api.MapArt();
 api.MapSettings();
 api.MapPdm();
+api.MapLibrary();
 api.MapFasteners();
 api.MapProfiles();
 api.MapBearings();
