@@ -280,3 +280,23 @@
     padding: 0;
   }
 }
+
+/* the catalogue's list beside its drawing: the dialog docks flush beside the list, so nothing floats over the drawing */
+[data-look='nx'] .catalogue-view {
+  left: 300px;
+}
+[data-look='nx'] .catalogue-view .results {
+  left: 0;
+}
+[data-look='nx'] .catalogue-view.maximised {
+  left: 0;
+}
+[data-look='nx'] .catalogue-view.split .sheet,
+[data-look='nx'] .catalogue-view.split .sheet-empty {
+  padding: 0.5rem;
+}
+@media (max-width: 900px) {
+  [data-look='nx'] .catalogue-view {
+    left: 0;
+  }
+}
