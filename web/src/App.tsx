@@ -155,7 +155,7 @@ export default function App() {
                 <RibbonButton icon="STANDARD_REBUILD" title={connected ? status?.message : undefined} label={busy === 'connect' ? 'Starting…' : connected ? 'Connected' : `Connect ${cad.name}`} disabled={busy !== null || connected} onClick={() => void connect()} />
                 <RibbonStack commands={[
                   { key: 'folders', icon: 'STANDARD_OPTIONS', label: 'Save Folders', title: 'Where each kind of file is saved', pressed: dialog === 'folders', onClick: () => toggle('folders') },
-                  { key: 'library', icon: 'STANDARD_OPEN', label: 'Library Set-up', title: 'Make FastLibâ€™s own library folder and add it to SOLIDWORKSâ€™ Design Library and weldment profile lists', pressed: dialog === 'library', onClick: () => toggle('library') },
+                  { key: 'library', icon: 'STANDARD_OPEN', label: 'Library Set-up', title: 'Make FastLib’s own library folder and add it to SOLIDWORKS’ Design Library and weldment profile lists', pressed: dialog === 'library', onClick: () => toggle('library') },
                   { key: 'data', icon: 'STANDARD_OPEN', label: 'Data Folder', title: 'Open the folder with the program’s settings', onClick: () => void api.openFolder('data').catch((e: unknown) => window.alert(message(e))) },
                   { key: 'help', icon: 'STANDARD_HELP', label: 'Help', title: 'Read about the program (opens GitHub)', onClick: () => window.open(HELP, '_blank', 'noopener,noreferrer') },
                   { key: 'diagnostics', icon: 'TOOLS_CHECK', label: 'Diagnostics', title: 'What the program finds here, this session’s builds, and a test part', pressed: dialog === 'diagnostics', onClick: () => toggle('diagnostics') },

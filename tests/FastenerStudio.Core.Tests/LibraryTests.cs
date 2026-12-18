@@ -59,3 +59,26 @@ public class LibraryTests
         Assert.Empty(FileLocations.Split(null));
     }
 }
+
+public class LibraryBesideSolidWorksTests
+{
+    private static readonly string Base = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "fastlib-sw-test"));
+
+    [Fact]
+    public void NextTo_PutsTheLibraryInTheSameParent()
+    {
+        var own = Path.Combine(Base, "SOLIDWORKS 2026", "Design Library");
+        var paths = LibraryPaths.NextTo(own + Path.DirectorySeparatorChar);
+        Assert.Equal(Path.Combine(Base, "SOLIDWORKS 2026", "FastLib Library"), paths.Root);
+    }
+
+    [Fact]
+    public void Default_TakesTheEntryNamedDesignLibrary()
+    {
+        var deck = Path.Combine(Base, "Deck");
+        var own = Path.Combine(Base, "SW", "design library");
+        Assert.Equal(own, FileLocations.Default([deck, own]));
+        Assert.Equal(deck, FileLocations.Default([deck]));
+        Assert.Null(FileLocations.Default([]));
+    }
+}
