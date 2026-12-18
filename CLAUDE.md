@@ -428,9 +428,7 @@ reference/vba/                     original macros = the spec (read-only)
     and inner rings, cylindrical (B, exact) and spherical roller thrust, sleeve units and matched tapered
     pairs. A sleeve unit or pair takes its figures from the basic bearing's own line
     (`CatalogueIndex.Basic`). Sleeves are plain, without nut or taper.
-  - Still boundary rings (454): needle cage assemblies (that is their real outside), combined needle
-    bearings (7.5-7.10), needle thrust, double row / flanged / tandem tapered, ICOS, ConCentra on sleeve
-    (2.7), 4.3, encoder units. Also open: the snap ring gap.
+  - **No catalogue bearing is only a boundary ring any more** (2026-12-18, owner: "some bearings are still only envelope"; built and API-verified in SOLIDWORKS, 0 of 8 276 SKF and 0 of 3 889 NSK). Added: double row tapered 8.7 / 8.8 (two single rows side by side, `DoubleRow` over `Pair`; the cone or cup width is half of B, C or T, said in the notes), matched pairs 8.4-8.6 (the basic bearing's name is found through the T-width code and /L4BDF, /DT tandem), flanged tapered 8.3 (`FlangedTapered`), alignment and combined needle bearings 7.5-7.10 (`Needle` for 7.5-7.7, `NeedleThrust`: shell with the shaft washer at one end), needle thrust cages 12.1 / 12.2 (needles and cage with the internals option; **without it they are still the boundary ring**, which is that assembly's outside), ICOS 1.2 (oil seal ring), encoder units 17.1 (sensor ring), insert bearings on a sleeve 2.7 and extended inner ring 4.3 (`Insert`). All are in proportion where the table is silent, and say so. Two bearings with no width in the table (AXK 0414 TN, AXK 0515 TN) can't be built at all. Also open: the snap ring gap.
   - **Build options** (2026-12-17; owner: internal geometry and seals, an educated estimate representative of
     the outside, plus catalogue notes on the drawing). **Built and API-verified**, not yet checked by the owner.
     - Both ticked by default (owner, 2026-12-17). `CatalogueOptions(Internals, Seals)`; `CatalogueShape.Internals/.Seals/.Faces.cs`.

@@ -266,6 +266,96 @@ public class CatalogueShapeTests
     public void FindsTheBasicDesignation(string set, string basic) =>
         Assert.Equal(basic, CatalogueShape.BasicDesignation(set));
 
+    [Theory]
+    [InlineData("32008T41.5 X/DB", "32008 X")]
+    [InlineData("32038 X/L4BDF", "32038 X")]
+    [InlineData("T7FC 045T62/DTC10", "T7FC 045")]
+    [InlineData("32260/DF", "32260")]
+    public void FindsTheBasicDesignationOfEverySetKind(string set, string basic) =>
+        Assert.Equal(basic, CatalogueShape.BasicDesignation(set));
+
+    [Theory]
+    [InlineData("8.7")]
+    [InlineData("8.8")]
+    public void ADoubleRowTaperedBearingIsTwoRowsWithinT(string section)
+    {
+        // 20 x 50 x 16 here; the table gives e, the rib and the cone width, and for TDO the cup width
+        var model = CatalogueShape.Build(Detail("999", section, ("d1", "34"), ("B", "15"), ("C", "12"), ("e", "0,3")))!;
+
+        Assert.Contains("Left Cup", Names(model));
+        Assert.Contains("Right Cone", Names(model));
+        Assert.Equal(-8, model.Recipe.Expected!.BoundsMm!.MinY, 9);
+        Assert.Equal(8, model.Recipe.Expected.BoundsMm!.MaxY, 9);
+    }
+
+    [Fact]
+    public void AFlangedCupStandsOutByTheTablesFlange()
+    {
+        var model = CatalogueShape.Build(Detail("999 R", "8.3", ("d1", "34"), ("B", "15"), ("C", "12"), ("e", "0,3"), ("D1", "56"), ("C1", "3")))!;
+
+        var cup = Bodies(model).Single(b => b.Name == "Cup");
+        Assert.Equal(28, cup.Points.Max(p => p.R));
+        Assert.Equal(5, Seat(model, "Housing"));
+        Assert.Empty(model.Recipe.Validate());
+    }
+
+    [Theory]
+    [InlineData("7.5")]
+    [InlineData("7.6")]
+    [InlineData("7.7")]
+    public void AlignmentAndCombinedNeedleBearingsHaveTheirOuterRing(string section)
+    {
+        var model = CatalogueShape.Build(Detail("999", section, ("F", "26")))!;
+
+        Assert.Contains("Outer Ring", Names(model));
+    }
+
+    [Fact]
+    public void ANeedleThrustBearingHasItsShaftWasherAtOneEnd()
+    {
+        var model = CatalogueShape.Build(Detail("999", "7.9", ("C1", "9"), ("C2", "6,5")))!;
+
+        Assert.Equal(["Outer Ring", "Thrust Washer"], Names(model));
+        Assert.Equal(8, Bodies(model)[1].Points.Max(p => p.Z));
+        Assert.Equal(1.5, Bodies(model)[1].Points.Min(p => p.Z), 9);
+    }
+
+    [Fact]
+    public void ANeedleThrustAssemblyIsItsCageAndNeedles()
+    {
+        var model = CatalogueShape.Build(Detail("999 TN", "12.1", ("Dw", "2"), ("Ea min", "26"), ("Eb max", "44")), null, options: new CatalogueOptions(true, false))!;
+
+        Assert.False(model.Envelope);
+        Assert.Contains("Cage", Bodies(model).Select(b => b.Name));
+        Assert.Contains(model.Recipe.Operations.OfType<PatternedRevolve>(), p => p.CutsFrom is null);
+    }
+
+    [Fact]
+    public void AnEncoderUnitHasItsSensorRingOverTheFace()
+    {
+        var model = CatalogueShape.Build(Detail("999", "17.1", ("d1", "28"), ("D1", "42"), ("D2", "46"), ("B1", "22")))!;
+
+        Assert.Contains("Sensor Ring", Names(model));
+        Assert.Equal(14, model.Recipe.Expected!.BoundsMm!.MaxY, 9);
+    }
+
+    [Fact]
+    public void AnOilSealedUnitHasItsSealRingBeyondTheFace()
+    {
+        var model = CatalogueShape.Build(Detail("999", "1.2", ("d1", "29"), ("D1", "40"), ("D2", "46"), ("C", "20")))!;
+
+        Assert.Contains("Oil Seal Unit", Names(model));
+        Assert.Equal(12, model.Recipe.Expected!.BoundsMm!.MaxY, 9);
+    }
+
+    [Fact]
+    public void AnInsertBearingOnASleeveAndAnExtendedInnerRingAreBuilt()
+    {
+        Assert.Contains("Inner Ring", Names(CatalogueShape.Build(Detail("999", "2.7", ("d1", "28"), ("B", "24"), ("C", "15"), ("B1", "35"), ("s1", "20,5")))!));
+        var extended = CatalogueShape.Build(Detail("999 ETN9", "4.3", ("d1", "28"), ("B", "40"), ("C", "14")))!;
+        Assert.Equal(["Inner Ring", "Outer Ring"], Names(extended));
+    }
+
     [Fact]
     public void OtherStylesAreTheBoundaryRing()
     {
