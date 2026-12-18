@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type BatchProgress } from './api'
 import type { Busy } from './busy'
+import { message } from './message'
 
 /** Progress of the one batch the program can run. Held once, above the panels that can start one, so they
  * agree on whether SOLIDWORKS is busy. */
@@ -25,7 +26,7 @@ export function useBatch(busy: Busy, setBusy: (b: Busy) => void) {
           setProgress(r.progress)
           setError(null)
         },
-        (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+        (e: unknown) => setError(message(e)),
       )
     }, 1000)
     return () => clearInterval(timer)

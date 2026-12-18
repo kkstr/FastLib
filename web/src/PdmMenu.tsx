@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type PdmSettings } from './api'
 import { TitleMenu } from './TitleMenu'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 const OFF: PdmSettings = {
   enabled: false,

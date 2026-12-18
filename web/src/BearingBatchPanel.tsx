@@ -6,8 +6,7 @@ import { BatchReport } from './BatchReport'
 import type { Busy } from './busy'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 /** Every size of the chosen series, or of every series of the type, with the closure chosen above. */
 export function BearingBatchPanel(props: {

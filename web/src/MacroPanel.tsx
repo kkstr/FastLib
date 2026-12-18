@@ -5,8 +5,7 @@ import type { Busy } from './busy'
 import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { Field, Group, Workspace } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 // LAYER_NAME -> "Layer name"
 const words = (name: string) => {

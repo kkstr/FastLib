@@ -10,8 +10,7 @@ import { SavePanel } from './SavePanel'
 import { ScanResults } from './ScanResults'
 import type { BearingList } from './bearingLists'
 import { Field, Group, Workspace } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 const PAGE = 100
 

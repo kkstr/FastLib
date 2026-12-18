@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type ProfileCsvState } from './api'
 import { Group } from './Workspace'
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+import { message } from './message'
 
 /** Your own profile sizes: a CSV of types and sizes put over the built-in catalogue, as the macro's "Extra sizes CSV". */
 export function ProfileCsvBox({ onChanged }: { onChanged: () => void }) {

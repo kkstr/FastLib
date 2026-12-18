@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type CadStatus, type CadSystem } from './api'
 import type { Look } from './cad'
+import { message } from './message'
 
 /** What a CAD system last answered: its status, or why the question failed. */
 export type CadStatuses = Record<string, CadStatus | string | undefined>
@@ -43,7 +44,7 @@ export function useBackend(systems: CadSystem[], look: Look | null, busy: boolea
         asking.add(id)
         api.statusOf(id).then(
           (s) => active && setStatuses((all) => ({ ...all, [id]: s })),
-          (e: unknown) => active && setStatuses((all) => ({ ...all, [id]: e instanceof Error ? e.message : String(e) })),
+          (e: unknown) => active && setStatuses((all) => ({ ...all, [id]: message(e) })),
         ).finally(() => asking.delete(id))
       }
     }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Checked } from './api'
 import { useCad } from './cad'
+import { message } from './message'
 
 /** Pause while a number or a name is being typed, so each keystroke doesn't ask. */
 const TYPING_PAUSE = 150
@@ -30,7 +31,7 @@ export function useLiveCheck<R, E>(
           if (active) setChecked(c)
         },
         (e: unknown) => {
-          if (active) onError(e instanceof Error ? e.message : String(e))
+          if (active) onError(message(e))
         },
       )
     }, typing ? TYPING_PAUSE : 0)

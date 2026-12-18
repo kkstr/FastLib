@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { api, type FitResult, type Jump, type FitsPage, type HoleAnswer, type HolesPage, type JointPage, type JointRequest, type JointResult } from './api'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
 import { Group, Workspace } from './Workspace'
+import { message } from './message'
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const um = (v: number) => `${v > 0 ? '+' : ''}${Number(v.toFixed(2))}`
 const mm = (v: number) => v.toFixed(3)
 
