@@ -9,6 +9,7 @@ import type { Busy } from './busy'
 import { FastenerPanel } from './FastenerPanel'
 import { GearPanel } from './GearPanel'
 import { LookMenu } from './LookMenu'
+import { PdmMenu } from './PdmMenu'
 import { MacroPanel } from './MacroPanel'
 import { useCopyReport } from './copyReport'
 import { DiagnosticsDialog, FoldersDialog } from './Manage'
@@ -136,6 +137,7 @@ export default function App() {
           </div>
           <div className="title-menus">
             <SearchBox onPick={go} />
+            <PdmMenu />
             <LookMenu look={look} onChoose={dress} />
             <CadMenu systems={systems} backend={backend} busy={busy !== null} />
           </div>

@@ -207,6 +207,37 @@ api.MapGet("/theme/{look}", (string look, CadThemes themes) =>
 api.MapGet("/settings", (UserSettingsStore store) => store.Load());
 
 // How the page is dressed, remembered between runs. It says nothing about which CAD system builds.
+// The PDM mode and what it needs to know about the vault. Kept only: no feature reads it yet.
+api.MapPost("/settings/pdm", (PdmSettings request, UserSettingsStore store) =>
+{
+    string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    var pdm = request with
+    {
+        VaultName = Clean(request.VaultName),
+        VaultRoot = Clean(request.VaultRoot),
+        LibraryFolder = Clean(request.LibraryFolder),
+        CheckInComment = Clean(request.CheckInComment),
+        PartNumberVariable = Clean(request.PartNumberVariable),
+        DescriptionVariable = Clean(request.DescriptionVariable),
+        MaterialVariable = Clean(request.MaterialVariable),
+        StandardVariable = Clean(request.StandardVariable),
+        StateStandard = Clean(request.StateStandard),
+        StateCustom = Clean(request.StateCustom),
+    };
+    string?[] texts =
+    [
+        pdm.VaultName, pdm.VaultRoot, pdm.LibraryFolder, pdm.CheckInComment, pdm.PartNumberVariable,
+        pdm.DescriptionVariable, pdm.MaterialVariable, pdm.StandardVariable, pdm.StateStandard, pdm.StateCustom,
+    ];
+    if (texts.Any(t => t is not null && (t.Length > 260 || t.Any(char.IsControl))))
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["pdm"] = ["A value is too long or has control characters."] });
+    }
+
+    store.Save(store.Load() with { Pdm = pdm });
+    return Results.Ok(pdm);
+});
+
 api.MapPost("/settings/look", (LookRequest request, UserSettingsStore store) =>
 {
     if (request.Look is not ("solidworks" or "inventor" or "nx"))

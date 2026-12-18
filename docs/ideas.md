@@ -28,6 +28,10 @@ suggested order. Standards tables must come from the owner's copies of the stand
 - One file with configurations per type (the VBA macro's option; fewer files in PDM). Not ported.
 - Weldments: CSV import / export of own sizes: **built 2026-12-18**.
 
+## PDM vault mode
+The top-bar switch and its settings are built (2026-12-18); the vault features are listed in `docs/pdm-features.md` and
+not started.
+
 ## Other
 - Inventor: modelled threads and bearing internals (gaps in the adapter).
 - Inventor macro ports (paused by the owner, 2026-12-18): 44 of 91 done; see "Macros tab" in CLAUDE.md.

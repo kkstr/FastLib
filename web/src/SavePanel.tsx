@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { SaveResult, UserSettings } from './api'
+import type { FolderSetting, SaveResult } from './api'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 
@@ -11,7 +11,7 @@ export function SavePanel<T extends SaveResult>(props: {
   fileName: string
   placeholder: string
   /** The last folder used for this kind of file. */
-  remembered: keyof UserSettings
+  remembered: FolderSetting
   save: (folder: string, overwrite: boolean) => Promise<T>
   onSaved?: (result: T) => void
 }) {
