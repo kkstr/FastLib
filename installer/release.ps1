@@ -1,9 +1,11 @@
 # Releases on GitHub: builds a setup from main and attaches it to a new release v<version>, to which GitHub adds
 # the source. Raise Version in Directory.Build.props (and merge) first.
-# The setup is the public one, unless -Everything: that carries SKF's figures and the CAD systems' artwork from
-# data\, which are theirs. -Draft leaves it unpublished, to look over on the site. Needs the GitHub CLI, signed in.
-param([switch]$Draft, [switch]$Everything, [string]$Notes)
+# By default (owner's choice, 2026-12-18) the setup carries SKF's and NSK's catalogue figures and the CAD systems'
+# artwork from data\, which are theirs. -Public leaves them out. -Draft leaves the release unpublished, to look
+# over on the site. Needs the GitHub CLI, signed in. (-Everything is still accepted: it is the default now.)
+param([switch]$Draft, [switch]$Public, [switch]$Everything, [string]$Notes)
 $ErrorActionPreference = 'Stop'
+$Everything = -not $Public
 $root = Split-Path $PSScriptRoot -Parent
 $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
 if (-not $gh) { $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe' }
