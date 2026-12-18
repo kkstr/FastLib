@@ -144,7 +144,8 @@ reference/vba/                     original macros = the spec (read-only)
 
 - 2026-12-17: **No console window** (owner): Release builds are `WinExe` with a tray icon (Open, Exit), one instance
   (a second start opens the running page) and a message box if it can't start (`App/Desktop.cs`). `--no-browser`
-  and Development have none of that. The exe icon is the ribbon's Hex Bolt picture (`App/app.ico`).
+  and Development have none of that. The exe icon is the ribbon's Hex Bolt picture (`App/app.ico`). The browser tab uses the same
+  picture (`web/public/favicon.ico`, a copy of it: copy it again if `app.ico` changes).
   The setup closes a running copy itself (`util:CloseApplication`, handled in `Desktop.cs`): this PC's policy stops
   Windows Installer doing it, and a silent upgrade left the old copy running.
 - 2026-12-18: **Starts with Windows, in the tray** (owner's request): the setup writes `HKCU\...\Run\FastLib` =
