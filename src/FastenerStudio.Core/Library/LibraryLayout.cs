@@ -24,6 +24,15 @@ public sealed record LibraryPaths(string Root, string DesignLibrary, string Weld
     /// <summary>The library next to the program.</summary>
     public static LibraryPaths InProgram(string programFolder) => At(Path.Combine(programFolder, DefaultName));
 
+    /// <summary>The library beside SOLIDWORKS' own design library (same parent folder), apart from it.</summary>
+    public static LibraryPaths NextTo(string designLibrary)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(designLibrary);
+        var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(designLibrary.Trim()))
+            ?? throw new ArgumentException("A drive's root has no folder beside it.", nameof(designLibrary));
+        return At(Path.Combine(parent, DefaultName));
+    }
+
     /// <summary>The library inside the vault's local folder; <paramref name="folder"/> is relative to it (or a path already inside it).</summary>
     public static LibraryPaths InVault(string vaultRoot, string? folder)
     {
@@ -61,6 +70,14 @@ public static class FileLocations
         return current.Any(c => string.Equals(Bare(c), Bare(folder), StringComparison.OrdinalIgnoreCase))
             ? current
             : [.. current, folder];
+    }
+
+    /// <summary>SOLIDWORKS' own design library out of its list: the entry named "Design Library" (the first one if none is).</summary>
+    public static string? Default(IReadOnlyList<string> designLibraries)
+    {
+        ArgumentNullException.ThrowIfNull(designLibraries);
+        return designLibraries.FirstOrDefault(d => string.Equals(Path.GetFileName(Path.TrimEndingDirectorySeparator(d)), "Design Library", StringComparison.OrdinalIgnoreCase))
+            ?? (designLibraries.Count > 0 ? designLibraries[0] : null);
     }
 
     /// <summary>What each list becomes once the library is added.</summary>

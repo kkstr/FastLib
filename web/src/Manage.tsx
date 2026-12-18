@@ -133,10 +133,24 @@ export function LibraryDialog({ close }: { close: () => void }) {
     <Dialog title="Library set-up" close={close} className="folders-dialog">
       <p className="hint">
         {state?.inVault
-          ? 'PDM mode is on: the library goes inside the vaultâ€™s local folder, so the parts are stored vault-side.'
-          : 'FastLib keeps its own library in the programâ€™s folder, apart from SOLIDWORKSâ€™ default design library, so it is easy to copy or export.'}{' '}
-        Set up adds it to SOLIDWORKSâ€™ lists; the default folders stay in them.
+          ? 'PDM mode is on: the library goes inside the vault’s local folder, so the parts are stored vault-side.'
+          : state?.nextToSolidWorks
+            ? 'FastLib keeps its own library beside SOLIDWORKS’ design library, in a folder of its own, so the default library is left alone.'
+            : 'FastLib keeps its own library in the program’s folder, apart from SOLIDWORKS’ default design library, so it is easy to copy or export.'}{' '}
+        Set up adds it to SOLIDWORKS’ lists; the default folders stay in them.
       </p>
+      {state && !state.inVault && (
+        <fieldset className="library-where" disabled={working || state.applied}>
+          <label>
+            <input type="radio" name="library-where" checked={!state.nextToSolidWorks} onChange={() => void run(() => api.libraryLocation(false))} />
+            Next to the program (easy to copy or export)
+          </label>
+          <label>
+            <input type="radio" name="library-where" checked={state.nextToSolidWorks} onChange={() => void run(() => api.libraryLocation(true))} />
+            Next to SOLIDWORKS’ design library (in ProgramData, for this SOLIDWORKS version; needs write access there)
+          </label>
+        </fieldset>
+      )}
       {state?.problem && <p className="status bad" role="alert">{state.problem}</p>}
       {state?.root && (
         <>
@@ -161,7 +175,7 @@ export function LibraryDialog({ close }: { close: () => void }) {
         </>
       )}
       <div className="library-buttons">
-        <button type="button" className="primary" disabled={working || !state?.root} onClick={() => void run(api.libraryApply, `Create ${state?.root} and set it up?${change > 0 ? '\n\nSOLIDWORKSâ€™ file locations are changed (a backup is kept, Put back restores them).' : ''}`)}>
+        <button type="button" className="primary" disabled={working || !state?.root} onClick={() => void run(api.libraryApply, `Create ${state?.root} and set it up?${change > 0 ? '\n\nSOLIDWORKS’ file locations are changed (a backup is kept, Put back restores them).' : ''}`)}>
           {state?.applied ? 'Set up again' : 'Set up'}
         </button>
         <button type="button" disabled={working || !state?.applied} onClick={() => void run(api.libraryRevert, 'Put the SOLIDWORKS lists and the save folders back as they were? The library folder and its files stay.')}>Put back</button>

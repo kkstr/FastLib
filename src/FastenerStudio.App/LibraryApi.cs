@@ -18,10 +18,22 @@ internal static class LibraryApi
         api.MapGet("/library", async (CadWorker cad, UserSettingsStore store, PdmService pdm) =>
             Results.Ok(await StateAsync(cad, store, pdm, [])));
 
+        // Where the library goes when PDM mode is off: next to the program, or next to SOLIDWORKS' design library.
+        api.MapPost("/library/location", async (LibraryLocationRequest request, CadWorker cad, UserSettingsStore store, PdmService pdm) =>
+        {
+            if (LoadBackup(store) is not null)
+            {
+                return Results.Problem(title: "Put the library back first", detail: "Set up has been run: put back the SOLIDWORKS lists before choosing another place.", statusCode: StatusCodes.Status409Conflict);
+            }
+
+            store.Save(store.Load() with { LibraryNextToSolidWorks = request.NextToSolidWorks });
+            return Results.Ok(await StateAsync(cad, store, pdm, []));
+        });
+
         api.MapPost("/library/apply", async (CadWorker cad, UserSettingsStore store, PdmService pdm) =>
         {
             var notes = new List<string>();
-            var (paths, _, problem) = Where(store, pdm);
+            var (paths, _, problem) = await WhereAsync(cad, store, pdm);
             if (paths is null)
             {
                 return Results.Problem(title: "Can't set up the library", detail: problem, statusCode: StatusCodes.Status409Conflict);
@@ -37,7 +49,7 @@ internal static class LibraryApi
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 return Results.Problem(title: "Can't set up the library", statusCode: StatusCodes.Status409Conflict,
-                    detail: $"The folder {paths.Root} can't be created ({ex.Message}). Install FastLib where you can write, or use the PDM vault.");
+                    detail: $"The folder {paths.Root} can't be created ({ex.Message}). Choose a place you can write to: next to the program, or in the PDM vault.");
             }
 
             var backup = LoadBackup(store) ?? new LibraryBackup(paths.Root, [], []);
@@ -141,11 +153,26 @@ internal static class LibraryApi
     }
 
     /// <summary>Where the library goes, and why not if it can't.</summary>
-    internal static (LibraryPaths? Paths, bool InVault, string? Problem) Where(UserSettingsStore store, PdmService pdm)
+    internal static async Task<(LibraryPaths? Paths, bool InVault, string? Problem)> WhereAsync(CadWorker cad, UserSettingsStore store, PdmService pdm)
     {
         if (!pdm.Enabled)
         {
-            return (LibraryPaths.InProgram(AppContext.BaseDirectory), false, null);
+            if (!store.Load().LibraryNextToSolidWorks)
+            {
+                return (LibraryPaths.InProgram(AppContext.BaseDirectory), false, null);
+            }
+
+            try
+            {
+                var own = FileLocations.Default(await cad.Invoke(a => a.GetFileLocation(FileLocations.DesignLibrary)));
+                return own is null
+                    ? (null, false, "SOLIDWORKS has no design library folder listed.")
+                    : (LibraryPaths.NextTo(own), false, null);
+            }
+            catch (CadException ex)
+            {
+                return (null, false, $"Next to SOLIDWORKS' design library needs SOLIDWORKS running to find it: {ex.Message}");
+            }
         }
 
         if (pdm.Session(out var problem) is not { } session)
@@ -172,7 +199,7 @@ internal static class LibraryApi
 
     private static async Task<object> StateAsync(CadWorker cad, UserSettingsStore store, PdmService pdm, List<string> notes)
     {
-        var (paths, inVault, problem) = Where(store, pdm);
+        var (paths, inVault, problem) = await WhereAsync(cad, store, pdm);
         object? locations = null;
         string? locationsNote = null;
         if (paths is not null)
@@ -193,6 +220,7 @@ internal static class LibraryApi
         {
             root = paths?.Root,
             inVault,
+            nextToSolidWorks = store.Load().LibraryNextToSolidWorks,
             problem,
             applied = LoadBackup(store) is not null,
             folders = paths?.All.Select(f => new { path = f, exists = Directory.Exists(f) }),
@@ -229,6 +257,8 @@ internal static class LibraryApi
         File.WriteAllText(BackupPath(store), JsonSerializer.Serialize(backup, Json));
     }
 }
+
+internal sealed record LibraryLocationRequest(bool NextToSolidWorks);
 
 /// <summary>What Set up replaced, kept so Revert can put it back: the CAD lists as they were, and the save folders.</summary>
 internal sealed record LibraryBackup(string Root, Dictionary<string, string[]> Locations, Dictionary<string, string?> SaveFolders);
