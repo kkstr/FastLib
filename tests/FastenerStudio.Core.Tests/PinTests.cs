@@ -39,14 +39,14 @@ public class PinTests
     {
         var e = Eval("iso2338", "6", 24);
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
-        Assert.Equal("ISO2338_6x24_St", e.FileStem);
-        Assert.Equal("DOWEL PIN 6 x 24 - St", e.Description);
+        Assert.Equal("PN_6x24_St", e.FileStem);
+        Assert.Equal("DOWEL PIN 6 x 24 - St - ISO 2338", e.Description);
         Assert.Equal("m6", e.Properties["Tolerance"]);
         Assert.Equal("24", e.Properties["Length"]);
         Assert.False(e.Properties.ContainsKey("Pitch"));
         Assert.False(e.Properties.ContainsKey("ThreadType"));
         Assert.Equal(1.2, e.Pin!.Chamfer);
-        Assert.Equal("ISO8734_6x24_A-St", Eval("iso8734", "M6", 24).FileStem);
+        Assert.Equal("PN_6x24_A-St", Eval("iso8734", "M6", 24).FileStem);
         Assert.Equal("Plain Carbon Steel", Eval("iso8734", "6", grade: "C1").Pin!.Material);
         Assert.Equal("AISI 304", Eval("iso2338", "6", grade: "A1").Pin!.Material);
     }
@@ -67,7 +67,7 @@ public class PinTests
         Assert.Contains("too short", Eval("iso2338", "6", 3).Problems[0], StringComparison.Ordinal);
         var custom = Eval("iso2338", "6", 24, dims: new() { ["cPin"] = 1 });
         Assert.True(custom.IsCustom);
-        Assert.Equal("ISO2338_6x24_St_CUSTOM", custom.FileStem);
+        Assert.Equal("PN_6x24_St_CUSTOM", custom.FileStem);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public class PinTests
     {
         var recipe = FastenerCatalog.BuildRecipe(Eval("iso2338", "6", 24));
         Assert.Equal(["Body", "End Chamfer 1", "End Chamfer 2", "Fastener"], recipe.Operations.Select(o => o.Name));
-        Assert.Equal("ISO2338_6x24_St", recipe.FileStem); // the new part is titled with this
+        Assert.Equal("PN_6x24_St", recipe.FileStem); // the new part is titled with this
         Assert.Null(Assert.IsType<MateReference>(recipe.Operations[^1]).SeatingFaceZ);
 
         // pi r^2 L less two 45 degree rings of leg c

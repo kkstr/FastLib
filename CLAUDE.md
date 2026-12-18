@@ -64,7 +64,10 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
 - All core geometry in **mm** (SOLIDWORKS API uses metres - convert only in the adapter).
 - Never save automatically: single parts are built and left open; saving is an explicit choice.
 - Validate everything before modelling; batch skips invalid combinations and reports them.
-- File names follow the macros' scheme (see `docs/vba-porting-notes.md`), always include the pitch.
+- File names follow the macros' scheme with one change (see `docs/vba-porting-notes.md`), always include the pitch. **Fasteners
+  start with a short code, not the standard** (2026-12-18, owner: the feature tree was crowded): BT bolt / screw (every kind, incl.
+  flange, socket, set screws), NT nut, FW washer, PN pin (`FastenerType.Prefix`); the standard is in the Description
+  (`... - 8.8 - ISO 4014`). Parts of different standards can share a name; the owner chose simple over unique.
 - Every value shown in the UI comes from the core (no standards data duplicated in TypeScript).
 - Keep this file up to date with decisions and the current stage. Details go in `docs/`.
 

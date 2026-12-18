@@ -19,8 +19,8 @@ public class NylocTests
 
         var e = Eval("M10");
         Assert.True(e.IsValid, string.Join(" ", e.Problems));
-        Assert.Equal("ISO7040_M10x1.5_8", e.FileStem);
-        Assert.Equal("NYLON INSERT LOCK NUT M10 - 8", e.Description);
+        Assert.Equal("NT_M10x1.5_8", e.FileStem);
+        Assert.Equal("NYLON INSERT LOCK NUT M10 - 8 - ISO 7040", e.Description);
         Assert.Equal((16, 8.4, 11.5), (e.Nut!.AcrossFlats, e.Nut.Height, e.Nut.OverallHeight));
         Assert.Equal("ISO 10512", Eval("M10", pitch: 1.25).Standard);
         Assert.Contains(e.Dimensions, d => d.Key == DimensionKeys.OverallHeight);
