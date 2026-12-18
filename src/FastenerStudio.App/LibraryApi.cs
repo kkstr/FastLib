@@ -82,7 +82,7 @@ internal static class LibraryApi
             }
 
             SaveBackup(store, backup);
-            store.Save(settings with { OutputFolder = paths.Parts, BatchFolder = paths.Batch, ProfileFolder = paths.WeldmentProfiles, BearingFolder = paths.Bearings });
+            store.Save(settings with { OutputFolder = paths.Parts, BatchFolder = paths.Parts, ProfileFolder = paths.WeldmentProfiles, BearingFolder = paths.Bearings });
             foreach (var change in changes.Where(c => c.Changes))
             {
                 try
@@ -227,7 +227,7 @@ internal static class LibraryApi
             saveFolders = paths is null ? null : new[]
             {
                 new { label = "Parts", current = settings.OutputFolder, after = paths.Parts },
-                new { label = "Batch libraries", current = settings.BatchFolder, after = paths.Batch },
+                new { label = "Batch libraries", current = settings.BatchFolder, after = paths.Parts },
                 new { label = "Weldment profiles", current = settings.ProfileFolder, after = paths.WeldmentProfiles },
                 new { label = "Bearings", current = settings.BearingFolder, after = paths.Bearings },
             },
