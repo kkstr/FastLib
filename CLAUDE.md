@@ -488,6 +488,17 @@ reference/vba/                     original macros = the spec (read-only)
     brought to the front. SOLIDWORKS doesn't say what a macro did; a compile error returns false with no dialog.
   - Settings are the module's `Const` lines, checked before they go in (a value becomes code). The page sends an
     id and values, never code or paths. Don't add a way to run other files without asking the owner.
+- **Tools tab** (2026-12-18, owner: build the "best value" ideas in `docs/ideas.md`, first fit and hole tools): calculators
+  that need no CAD. **Limits & Fits**: ISO 286-1:1988 for sizes up to 500 mm, letters c d e f g h js k m n p r s u
+  (holes in capitals), grades IT1-IT18, the fit's kind and clearances, a tolerance-zone diagram. Data transcribed by
+  eye from tables 1-3 of the standard as printed in IS 919 Part 1:1993 (public, law.resource.org), cross-checked
+  against Wikipedia's IT table and the standard's own worked examples (K7 and S6 at 18-30 mm); holes follow the
+  standard's general rule from the shaft values (Δ = difference of neighbouring IT grades, 0 up to 3 mm). Tests
+  take their expected figures from the standard's tables, not the program's. **Holes**: ISO 273 clearance (fine /
+  medium / coarse = H12 / H13 / H14) for M1.6-M30 as tabulated by Albany County Fasteners (the owner should check them
+  against their copy), the basic minor diameter D1 and the usual tap drill d - pitch (labelled common practice).
+  Core `Tools/`; App `ToolsApi`; web `ToolsPanel`. Not done: counterbores, j / JS-less asymmetric letters, a b t v x y z.
+  **Not yet checked by the owner.**
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more

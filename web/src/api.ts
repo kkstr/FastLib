@@ -212,6 +212,43 @@ export type BearingBuildResult = BuildResult & { fileName: string; featureTree: 
 
 export type BearingBatchRequest = { supplier: SupplierId; typeId: string; series?: string; closure: string; material?: string; internals?: boolean; seals?: boolean }
 
+export type FitsPage = {
+  holeLetters: string[]
+  shaftLetters: string[]
+  firstGrade: number
+  lastGrade: number
+  maxSize: number
+  common: { hole: string; shaft: string }[]
+}
+export type ToleranceZone = { designation: string; upper: number; lower: number; it: number }
+export type FitResult = {
+  isValid: boolean
+  problems: string[]
+  size: number
+  hole: ToleranceZone | null
+  shaft: ToleranceZone | null
+  holeMin: number
+  holeMax: number
+  shaftMin: number
+  shaftMax: number
+  minClearance: number
+  maxClearance: number
+  kind: string
+  notes: string[]
+}
+export type HolesPage = { sizes: { label: string; coarse: number; fine: number[] }[] }
+export type HoleAnswer = {
+  size: string
+  diameter: number
+  pitch: number
+  fine: number | null
+  medium: number | null
+  coarse: number | null
+  minorDiameter: number
+  tapDrill: number
+  notes: string[]
+}
+
 /** A value a gear asks for: typed, or picked where there are choices. */
 export type GearField = { key: string; label: string; unit: string; default: number; choices?: { value: number; label: string }[] | null }
 
@@ -465,6 +502,10 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
   save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
     call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing })),
+  fitsPage: () => call<FitsPage>('/api/tools/fits'),
+  checkFit: (size: number, hole: string, shaft: string) => call<FitResult>('/api/tools/fits', post({ size, hole, shaft })),
+  holesPage: () => call<HolesPage>('/api/tools/holes'),
+  holeSizes: (size: string, pitch?: number) => call<HoleAnswer>('/api/tools/holes', post({ size, pitch })),
   gearPage: () => call<GearPage>('/api/gears'),
   checkGear: (request: GearRequest) => call<Checked<GearEvaluation>>('/api/gears/check', post(request)),
   buildGear: (request: GearRequest) => call<BearingBuildResult>('/api/gears/build', post(request)),

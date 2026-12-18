@@ -358,6 +358,7 @@ api.MapMisc();
 api.MapGears();
 api.MapMacros();
 api.MapManage();
+api.MapTools();
 
 api.MapFallback(() => Results.NotFound());
 app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles });

@@ -1109,6 +1109,14 @@ progress {
 }
 
 /* The Gears page: each value by its name */
+.tool-diagram { width: 100%; height: 100%; display: block; background: var(--sheet, #e9e3d3); }
+.tool-diagram text { font: 13px sans-serif; fill: #1d2226; }
+.tool-diagram .zone-hole { fill: rgba(70, 110, 190, 0.35); stroke: #35508a; }
+.tool-diagram .zone-shaft { fill: rgba(220, 150, 40, 0.4); stroke: #8a5a14; }
+.tool-diagram .zero { stroke: #1d2226; stroke-width: 1.2; }
+.tool-diagram .grid { stroke: rgba(0, 0, 0, 0.18); stroke-dasharray: 3 3; }
+.tool-pair { display: flex; gap: 4px; }
+.tool-pair select { flex: 1; min-width: 0; }
 .gear-values { width: 100%; table-layout: fixed; }
 .gear-values th { width: 40%; text-align: left; font-weight: normal; white-space: normal; }
 .gear-values input, .gear-values select { width: 100%; box-sizing: border-box; }
