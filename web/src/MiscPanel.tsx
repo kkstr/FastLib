@@ -203,7 +203,7 @@ export function MiscPanel(props: {
       <Ribbon active={props.active}>
         <HardwareButtons types={page.types} pressed={request.typeId} choose={choose} />
         {props.ribbonEnd}
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} sheet={evaluation?.valid ? sheet : null} onBuild={() => void build()} onReset={reset} />
       </Ribbon>
       <DrawingView sheet={evaluation?.valid ? sheet : null} />
     </Workspace>

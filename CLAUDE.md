@@ -511,6 +511,13 @@ reference/vba/                     original macros = the spec (read-only)
   opens the tab with the type, size, length and pitch chosen (`Jump` in `api.ts`; `FastenerPanel`, `MiscHardwarePage`
   and `ToolsPanel` take a `jump` prop). Also finds circlips / O-rings / seals and the Tools. Not searched: bearings
   (their own lists), gears, profiles, macros. Add aliases in `PartSearch` with any new type.
+- **Export DXF** (2026-12-18, owner: workflow ideas): an "Export DXF" ribbon command on every part page saves the sheet
+  on screen. Core `Drawing/DxfWriter`: ASCII release 12, mm, y up, one layer per line style (hidden and centre carry
+  their line types), true lines / arcs / circles (SVG path data is parsed back: M L H V A Z), arrowheads as SOLID, TEXT
+  with alignment and rotation (height = 0.72 x the page's size; %%c %%d %%p codes, other non-ASCII transliterated).
+  No hatching, no logo. App `ExportApi` (`POST /api/drawing/dxf` takes the sheet back); web `CommandButtons`. Read back
+  with ezdxf (no audit errors) and drawn: arcs and text land where the page has them. PDF is not a server feature:
+  Print > Save as PDF.
 - The VBA macros in `reference/vba/` are the working, debugged behaviour to match.
 
 ## Where to read more
