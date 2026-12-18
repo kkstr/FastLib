@@ -12,7 +12,7 @@
     <DebugType>embedded</DebugType>
     <Company>FastLib</Company>
     <Product>FastLib</Product>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <!-- The product is FastLib. Projects, folders and namespaces keep their first name, FastenerStudio. -->
     <AssemblyName>$(MSBuildProjectName.Replace('FastenerStudio', 'FastLib'))</AssemblyName>
   </PropertyGroup>
