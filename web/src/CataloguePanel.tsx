@@ -39,7 +39,7 @@ const COLUMNS: { key: CatalogueSort; label: string; title: string }[] = [
   { key: 'dynamic', label: 'C', title: 'Dynamic load rating, kN' },
   { key: 'static', label: 'C0', title: 'Static load rating, kN' },
   { key: 'speed', label: 'r/min', title: 'Limiting speed' },
-  { key: 'mass', label: 'kg', title: 'Mass' },
+  { key: 'mass', label: 'g', title: 'Mass, g' },
 ]
 
 const number = (text: string) => {
@@ -97,25 +97,79 @@ export function CataloguePanel(props: {
   const [buildError, setBuildError] = useForCad<string>()
   const chosenRef = useRef('')
   const panelRef = useRef<HTMLElement>(null)
+  // Drawings already asked for (or being asked for), so going back to a bearing, or down the list, is instant
+  const models = useRef(new Map<string, Promise<CatalogueModel>>())
+  const modelsOf = useRef<BearingList | null>(null)
 
   useEffect(() => {
     list.state().then(setCatalogue, (e: unknown) => setError(message(e)))
   }, [list])
 
-  // The drawing shows what would be built, so it follows the options
+  // The drawing of a bearing: one request per bearing, option and building system (the file name carries the CAD's extension)
+  const modelFor = (d: CatalogueDetail) => {
+    if (modelsOf.current !== list) {
+      models.current.clear()
+      modelsOf.current = list
+    }
+    const b = d.bearing
+    const key = `${cad.id} ${b.table} ${b.row} ${b.index} ${withInternals} ${seals}`
+    let found = models.current.get(key)
+    if (!found) {
+      if (models.current.size >= 60) models.current.clear()
+      const asked = list.model(d, { internals: withInternals, seals })
+      found = asked
+      models.current.set(key, asked)
+      asked.catch(() => {
+        if (models.current.get(key) === asked) models.current.delete(key)
+      })
+    }
+    return found
+  }
+
+  // The drawing shows what would be built, so it follows the options. The one on screen stays until the next
+  // arrives, so cycling through bearings doesn't blank and re-lay the page.
   useEffect(() => {
     if (!detail) return
     let stale = false
-    list.model(detail, { internals: withInternals, seals }).then(
+    modelFor(detail).then(
       (m) => {
         if (!stale) setModel(m)
       },
-      () => {}, // no bore, outside diameter and width to build from
+      () => {
+        if (!stale) setModel(null) // no bore, outside diameter and width to build from
+      },
     )
     return () => {
       stale = true
     }
-  }, [list, detail, withInternals, seals])
+    // modelFor only reads what is listed here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list, detail, withInternals, seals, cad.id])
+
+  // Ask for the drawings of the bearings just below (and the one above) in the background: the server keeps them too
+  const items = matches?.items
+  useEffect(() => {
+    if (!detail || !items) return
+    const at = items.findIndex((i) => i.table === detail.bearing.table && i.row === detail.bearing.row && i.index === detail.bearing.index)
+    if (at < 0) return
+    let stale = false
+    const next = [1, 2, 3, -1].map((o) => items[at + o]).filter((i) => i !== undefined)
+    void (async () => {
+      for (const item of next) {
+        if (stale) return
+        try {
+          await modelFor(await list.bearing(item))
+        } catch {
+          // a bearing that can't be drawn simply isn't kept
+        }
+      }
+    })()
+    return () => {
+      stale = true
+    }
+    // modelFor only reads what is listed here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list, detail, items, withInternals, seals, cad.id])
 
   const loaded = catalogue?.loaded === true
   const imported = catalogue?.imported
@@ -149,7 +203,6 @@ export function CataloguePanel(props: {
     chosenRef.current = key
     setResult(null)
     setBuildError(null)
-    setModel(null)
     // An answer for a bearing that is no longer the chosen one is dropped
     list.bearing(item).then(
       (d) => {
@@ -419,7 +472,7 @@ export function CataloguePanel(props: {
                       <td>{show(b.dynamic)}</td>
                       <td>{show(b.static)}</td>
                       <td>{show(b.speed)}</td>
-                      <td>{show(b.mass)}</td>
+                      <td>{show(b.mass === null ? null : Math.round(b.mass * 1e6) / 1e3)}</td>
                     </tr>
                   )
                 })}

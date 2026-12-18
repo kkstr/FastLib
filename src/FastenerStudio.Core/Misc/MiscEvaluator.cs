@@ -174,7 +174,7 @@ public static class MiscEvaluator
 
         if (circlip && !custom)
         {
-            properties["Mass per 1000 (kg)"] = size["mass"].ToString("0.###", CultureInfo.InvariantCulture);
+            properties["Mass (g)"] = size["mass"].ToString("0.###", CultureInfo.InvariantCulture);
         }
 
         properties["Material grade"] = material.Label;

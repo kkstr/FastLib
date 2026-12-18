@@ -117,7 +117,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
               {current.isCustom && 'Custom profile · '}<strong>{current.description}</strong>
               <br />
               {current.regionFolder}\{current.typeFolder}\{current.fileStem}.SLDLFP
-              {current.massPerMetreKg !== null && ` · ${current.massPerMetreKg.toFixed(2)} kg/m`}
+              {current.massPerMetreKg !== null && ` · ${Math.round(current.massPerMetreKg * 1000).toLocaleString('en-AU')} g/m`}
             </>
           }
         />

@@ -40,8 +40,19 @@ internal static class EndElevation
         IReadOnlyList<(double U, double V, double Z)> Silhouette, IReadOnlyList<(double U, double V, double Z)> Rim,
         double Front, double Middle)
     {
+        // Its bounding box, so most places are ruled out without walking the outline
+        private readonly double _minU = Silhouette.Min(p => p.U) - Near;
+        private readonly double _maxU = Silhouette.Max(p => p.U) + Near;
+        private readonly double _minV = Silhouette.Min(p => p.V) - Near;
+        private readonly double _maxV = Silhouette.Max(p => p.V) + Near;
+
         public bool Covers(double u, double v)
         {
+            if (u < _minU || u > _maxU || v < _minV || v > _maxV)
+            {
+                return false;
+            }
+
             for (var i = 0; i < Silhouette.Count; i++)
             {
                 var (a, b) = (Silhouette[i], Silhouette[(i + 1) % Silhouette.Count]);

@@ -538,11 +538,11 @@ public static partial class CatalogueShape
             ["Model"] = shaped ? "External shape" : "Boundary ring",
             ["PartNo"] = stem,
         };
-        foreach (var (name, value) in new[] { ("DynamicLoadRating_kN", bearing.Dynamic), ("StaticLoadRating_kN", bearing.Static), ("LimitingSpeed_rpm", bearing.Speed), ("CatalogueMass_kg", bearing.Mass) })
+        foreach (var (name, value) in new[] { ("DynamicLoadRating_kN", bearing.Dynamic), ("StaticLoadRating_kN", bearing.Static), ("LimitingSpeed_rpm", bearing.Speed), ("CatalogueMass_g", bearing.Mass * 1000) })
         {
             if (value is not null)
             {
-                properties[name] = value.Value.ToString("0.#####", CultureInfo.InvariantCulture);
+                properties[name] = Math.Round(value.Value, 5).ToString("0.#####", CultureInfo.InvariantCulture);
             }
         }
 
