@@ -17,13 +17,12 @@ import { MiscHardwarePage } from './MiscHardwarePage'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
 import { SearchBox } from './SearchBox'
-import { ToolsPanel } from './ToolsPanel'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { message } from './message'
 
 const HELP = 'https://github.com/kkstr/FastLib#readme'
 
-type Page = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings' | 'gears' | 'tools' | 'macros'
+type Page = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings' | 'gears' | 'macros'
 // The Manage tab changes the CommandManager only: the part page stays on the screen
 type Tab = Page | 'manage'
 
@@ -35,7 +34,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'profiles', label: 'Weldments' },
   { id: 'bearings', label: 'Bearings' },
   { id: 'gears', label: 'Gears' },
-  { id: 'tools', label: 'Tools' },
   { id: 'macros', label: 'Macros' },
   { id: 'manage', label: 'Manage' },
 ]
@@ -190,11 +188,6 @@ export default function App() {
             {opened.includes('gears') && (
               <div className="page" hidden={page !== 'gears'}>
                 <GearPanel active={tab === 'gears'} connected={connected} busy={busy} setBusy={setBusy} />
-              </div>
-            )}
-            {opened.includes('tools') && (
-              <div className="page" hidden={page !== 'tools'}>
-                <ToolsPanel active={tab === 'tools'} jump={jump?.page === 'tools' ? jump : undefined} />
               </div>
             )}
             {opened.includes('macros') && (

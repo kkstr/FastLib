@@ -296,28 +296,6 @@ const ICONS: Record<string, () => ReactNode> = {
       {profile('M2 2H9V5H7L11 9H15L19 5H17V2H24V9H21V7L17 11V15L21 19V17H24V24H17V21H19L15 17H11L7 21H9V24H2V17H5V19L9 15V11L5 7V9H2Z', 'AL')}
     </>
   ),
-  'tool-fit': () => (
-    <>
-      {body('M3 4H15V28H3Z')}
-      {body('M17 9H29V28H17Z', 'pi-accent')}
-      {detail('M2 18H30')}
-    </>
-  ),
-  'tool-joint': () => (
-    <>
-      {body('M5 3H27V9H5Z')}
-      {body('M7 9H25V17H7Z', 'pi-accent')}
-      {body('M7 17H25V23H7Z', 'pi-accent')}
-      {body('M13 9H19V29H13Z', 'pi-shade')}
-    </>
-  ),
-  'tool-hole': () => (
-    <>
-      {body('M3 6H29V26H3Z')}
-      {body('M11 6H21V26H11Z', 'pi-hole')}
-      {detail('M11 16H21')}
-    </>
-  ),
   'macro-assembly': () => (
     <>
       {body('M3 13H18V29H3Z')}

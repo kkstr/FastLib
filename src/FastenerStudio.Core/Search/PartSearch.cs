@@ -7,9 +7,9 @@ namespace FastenerStudio.Core.Search;
 
 /// <summary>One thing a search found: where to go and what to choose there.</summary>
 public sealed record SearchResult(
-    /// <summary>"fastener", "misc" or "tool".</summary>
+    /// <summary>"fastener" or "misc".</summary>
     string Kind,
-    /// <summary>The tab that has it: bolts, nuts, misc or tools.</summary>
+    /// <summary>The tab that has it: bolts, nuts or misc.</summary>
     string Page,
     string TypeId,
     string Title,
@@ -61,13 +61,6 @@ public static partial class PartSearch
         FastenerFamily.HexHead or FastenerFamily.HexFlange => "screw bolt",
         _ => "pin",
     };
-
-    private static readonly (string Id, string Page, string Title, string Words)[] Tools =
-    [
-        ("fit", "tools", "Limits & Fits (ISO 286)", "limits fits tolerance tolerances h7 g6 interference clearance shaft hole iso 286"),
-        ("joint", "tools", "Joint Check", "joint torque preload tightening bolted stress area screw length engagement"),
-        ("hole", "tools", "Holes (ISO 273, tapped)", "hole clearance tap drill tapped iso 273 minor diameter"),
-    ];
 
     [GeneratedRegex(@"\b(?:m)?(?<d>\d+(?:[.,]\d+)?)\s*[x×*]\s*(?:(?<p>\d+[.,]\d+)\s*[x×*]\s*)?(?<l>\d+(?:[.,]\d+)?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SizeAndLength();
@@ -139,14 +132,6 @@ public static partial class PartSearch
                 if (words.All(w => haystack.Contains(w, StringComparison.Ordinal)))
                 {
                     scored.Add((words.Length, 1000, new SearchResult("misc", "misc", type.Id, type.Label, type.Standard, null, null, null, type.Standard)));
-                }
-            }
-
-            foreach (var (id, page, title, toolWords) in Tools)
-            {
-                if (words.All(w => $"{title} {toolWords}".Contains(w, StringComparison.OrdinalIgnoreCase)))
-                {
-                    scored.Add((words.Length, 2000, new SearchResult("tool", page, id, title, "", null, null, null, "Tools")));
                 }
             }
         }
