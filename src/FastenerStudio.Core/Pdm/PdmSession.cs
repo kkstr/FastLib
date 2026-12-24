@@ -15,9 +15,11 @@ public sealed record PdmConfig(string VaultName, string VaultRoot, string CheckI
 /// <param name="LockedByOthers">Checked out by someone else (or on another computer): never touched.</param>
 /// <param name="Outside">Would be saved outside the vault's folder: refused.</param>
 /// <param name="LockedList">The first few of those locked, with who has them.</param>
+/// <param name="Refused">The vault has them somewhere else or released: left alone.</param>
+/// <param name="RefusedList">The first few of those, with why.</param>
 /// <param name="Limited">Not every part was looked up (too many to ask the vault about before starting).</param>
 public sealed record PdmPlan(int Add, int CheckOut, int LockedByOthers, int Outside, IReadOnlyList<string> LockedList,
-    bool Limited);
+    bool Limited, int Refused, IReadOnlyList<string> RefusedList);
 
 /// <summary>
 /// PDM mode's rules, over whatever vault there is. A file is checked out only when the new part has been built and
@@ -51,22 +53,51 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
                 $"{path} is not inside the vault's folder ({Config.VaultRoot}). Choose a folder in the vault.");
         }
 
-        var info = Vault.Inspect(path);
-        return new PdmFile(this, path, info,
-            info.LockedByOther ? $"Checked out by {info.CheckedOutBy}: left as it was." : null);
+        return Known(path, Vault.Inspect(path));
     }
+
+    private PdmFile Known(string path, VaultFileInfo info) => new(this, path, info,
+        info.LockedByOther ? $"Checked out by {info.CheckedOutBy}: left as it was." : info.Refusal);
 
     /// <summary>What a batch of these items would do, asking the vault about each (up to <see cref="MaxPlanned"/>).</summary>
     public PdmPlan Plan(IReadOnlyList<Batch.BatchItem> items, string folder)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(folder);
-        int add = 0, checkOut = 0, locked = 0, outside = 0;
+        int add = 0, checkOut = 0, locked = 0, outside = 0, refused = 0;
         var lockedList = new List<string>();
+        var refusedList = new List<string>();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var wanted = items.Where(i => i.IsValid && i.FileName.Length > 0).ToList();
-        foreach (var item in wanted.Take(MaxPlanned))
+        var asked = wanted.Take(Vault.InspectsManyAtOnce ? int.MaxValue : MaxPlanned).ToList();
+        var paths = asked.Select(i => Batch.BatchRunner.PathFor(folder, i)).ToList();
+        // Everything is under the one folder, so this is only false for all of them at once
+        var inside = paths.All(IsInsideVault);
+        var infos = inside ? Vault.InspectAll(paths) : [];
+        void Refuse(Batch.BatchItem item, string why)
         {
-            var file = Begin(Batch.BatchRunner.PathFor(folder, item));
+            refused++;
+            if (refusedList.Count < 5)
+            {
+                refusedList.Add($"{item.Label}: {why}");
+            }
+        }
+
+        foreach (var (item, index) in asked.Select((item, index) => (item, index)))
+        {
+            if (!inside)
+            {
+                outside++;
+                continue;
+            }
+
+            var file = Known(paths[index], infos[index]);
+            if (Vault.NamesAreUnique && !names.Add(item.FileName))
+            {
+                Refuse(item, "another part of this batch has the same file name.");
+                continue;
+            }
+
             if (file.Info.LockedByOther)
             {
                 locked++;
@@ -75,9 +106,9 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
                     lockedList.Add($"{item.Label} ({file.Info.CheckedOutBy})");
                 }
             }
-            else if (file.Blocked is not null)
+            else if (file.Blocked is { } why)
             {
-                outside++;
+                Refuse(item, why);
             }
             else if (file.Info.InVault)
             {
@@ -89,7 +120,7 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
             }
         }
 
-        return new PdmPlan(add, checkOut, locked, outside, lockedList, wanted.Count > MaxPlanned);
+        return new PdmPlan(add, checkOut, locked, outside, lockedList, wanted.Count > asked.Count, refused, refusedList);
     }
 
     /// <summary>The card variables to fill for a part: only those whose names have been set.</summary>
@@ -149,20 +180,16 @@ public sealed class PdmFile
     }
 
     /// <summary>Call once the file is saved: sets the card variables and checks it in, or adds it to the vault.</summary>
-    public void Commit(PartRecipe? recipe)
+    /// <returns>Something the user should know, or null.</returns>
+    public string? Commit(PartRecipe? recipe)
     {
         var variables = _session.Variables(recipe, System.IO.Path.GetFileNameWithoutExtension(Path));
         var comment = _session.Config.CheckInComment;
-        if (Info.InVault)
-        {
-            _session.Vault.CheckIn(Path, variables, comment);
-        }
-        else
-        {
-            _session.Vault.AddFile(Path, variables, comment);
-        }
-
+        var said = Info.InVault
+            ? _session.Vault.CheckIn(Path, variables, comment)
+            : _session.Vault.AddFile(Path, variables, comment);
         _checkedOutByUs = false;
+        return said;
     }
 
     /// <summary>The part wasn't saved: give up the check-out this made, so the vault holds what it did.</summary>

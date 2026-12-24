@@ -66,6 +66,7 @@ ProfileExtras.Load(app.Services.GetRequiredService<UserSettingsStore>());
 if (desktop)
 {
     StartWithWindows.EnsureDefault(app.Services.GetRequiredService<UserSettingsStore>());
+    app.Services.GetRequiredService<PdmService>().AdoptPdmLite();
 }
 
 // Changes only from this program's own page: another site may send a form here, but the browser marks it with

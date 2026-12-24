@@ -58,7 +58,7 @@ internal sealed class EpdmVault : IVaultAdapter, IDisposable
         return 0;
     });
 
-    public void CheckIn(string path, IReadOnlyDictionary<string, string> variables, string comment) => Run("check in", () =>
+    public string? CheckIn(string path, IReadOnlyDictionary<string, string> variables, string comment) => Run("check in", () =>
     {
         var (file, _) = Find(path);
         if (file is null)
@@ -72,10 +72,10 @@ internal sealed class EpdmVault : IVaultAdapter, IDisposable
         }
 
         file.UnlockFile(0, comment, 0);
-        return 0;
+        return (string?)null;
     });
 
-    public void AddFile(string path, IReadOnlyDictionary<string, string> variables, string comment) => Run("add a file", () =>
+    public string? AddFile(string path, IReadOnlyDictionary<string, string> variables, string comment) => Run("add a file", () =>
     {
         var folder = EnsureFolder(Path.GetDirectoryName(path)!);
         object? added = folder.AddFile(0, path, string.Empty, 0);
@@ -101,7 +101,7 @@ internal sealed class EpdmVault : IVaultAdapter, IDisposable
             file.UnlockFile(0, comment, 0);
         }
 
-        return 0;
+        return (string?)null;
     });
 
     public void Dispose()

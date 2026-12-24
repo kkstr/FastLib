@@ -40,6 +40,16 @@ public sealed record LibraryPaths(string Root, string DesignLibraryEntry, string
         return At(Path.IsPathRooted(name) ? name : Path.Combine(vaultRoot, name));
     }
 
+    /// <summary>The folder for bought and standard parts in a PDMLite vault when none is chosen.</summary>
+    public const string PdmLiteName = "Hardware";
+
+    /// <summary>The library in a PDMLite vault: folders people browse, so by what is in them and without this program's name.</summary>
+    public static LibraryPaths InPdmLite(string vaultRoot, string? folder)
+    {
+        var root = InVault(vaultRoot, string.IsNullOrWhiteSpace(folder) ? PdmLiteName : folder).Root;
+        return new LibraryPaths(root, root, Path.Combine(root, "Weldments"), Path.Combine(root, "Fasteners"), Path.Combine(root, "Bearings"));
+    }
+
     /// <summary>Every folder to make.</summary>
     public IReadOnlyList<string> All => [Root, DesignLibraryEntry, WeldmentProfiles, Parts, Bearings];
 }

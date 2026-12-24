@@ -148,6 +148,7 @@ public static class BatchRunner
     {
         string? document = null;
         var keepCheckOut = false;
+        var vaultSaid = "";
         try
         {
             var built = cad.Build(recipe);
@@ -171,18 +172,20 @@ public static class BatchRunner
                 keepCheckOut = true;
                 try
                 {
-                    vaultFile.Commit(recipe);
+                    vaultSaid = vaultFile.Commit(recipe) ?? "";
                 }
                 catch (VaultException ex)
                 {
-                    return result(BatchOutcome.Failed, $"Saved, but the vault check-in failed: {ex.Message} The file is left checked out.",
+                    return result(BatchOutcome.Failed, vaultFile.Info.InVault
+                            ? $"Saved, but the vault check-in failed: {ex.Message} The file is left checked out."
+                            : $"Saved, but it could not be added to the vault: {ex.Message}",
                         built.Warnings);
                 }
             }
 
             return saved.Status switch
             {
-                CadSaveStatus.Saved => result(exists ? BatchOutcome.Replaced : BatchOutcome.Created, "", built.Warnings),
+                CadSaveStatus.Saved => result(exists ? BatchOutcome.Replaced : BatchOutcome.Created, vaultSaid, built.Warnings),
                 CadSaveStatus.Exists => result(BatchOutcome.SkippedExists, "", built.Warnings),
                 CadSaveStatus.ReadOnly => result(BatchOutcome.ReadOnly, saved.Message, built.Warnings),
                 _ => result(BatchOutcome.Failed, saved.Message, built.Warnings),

@@ -72,7 +72,7 @@ internal static class ProfileApi
                 request.ReplaceExisting);
             if (started)
             {
-                store.Save(store.Load() with { ProfileFolder = folder });
+                store.Change(s => s with { ProfileFolder = folder });
             }
 
             return problem ?? Results.Ok(new { progress = batch.Progress });
@@ -119,7 +119,7 @@ internal static class ProfileApi
         }
     }
 
-    private static async Task<IResult> SaveAsync(ProfileSaveRequest request, CadWorker cad, UserSettingsStore store)
+    private static async Task<IResult> SaveAsync(ProfileSaveRequest request, CadWorker cad, PdmService pdm, UserSettingsStore store)
     {
         if (!cad.SupportsProfiles)
         {
@@ -132,7 +132,7 @@ internal static class ProfileApi
         }
 
         var root = ApiSupport.CleanFolder(request.Folder);
-        if (root is null || !Directory.Exists(root))
+        if (root is null || (!Directory.Exists(root) && !pdm.Enabled))
         {
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
@@ -143,13 +143,18 @@ internal static class ProfileApi
         try
         {
             var folder = Path.Combine(root, profile.SubFolder);
-            Directory.CreateDirectory(folder);
+            var checkIn = request.CheckIn != false;
+            if (!checkIn || !pdm.Enabled)
+            {
+                Directory.CreateDirectory(folder);
+            }
+
             var path = Path.Combine(folder, profile.FileName);
-            var result = await cad.Invoke(a => a.Save(request.DocumentTitle!, path, request.Overwrite));
+            var result = await VaultSave.Run(cad, pdm, checkIn, request.DocumentTitle!, path, request.Overwrite, null);
             CheckResult? test = null;
             if (result.Status == CadSaveStatus.Saved)
             {
-                store.Save(store.Load() with { ProfileFolder = root });
+                store.Change(s => s with { ProfileFolder = root });
                 if (result.DocumentTitle is { } title)
                 {
                     Built[title] = profile;
@@ -176,7 +181,8 @@ internal static class ProfileApi
     private sealed record BuiltProfile(string SubFolder, string FileName, ExpectedSketch Sketch);
 }
 
-internal sealed record ProfileSaveRequest(string? DocumentTitle, string? Folder, bool Overwrite = false, bool Test = false);
+internal sealed record ProfileSaveRequest(string? DocumentTitle, string? Folder, bool Overwrite = false, bool Test = false,
+    bool? CheckIn = null);
 
 internal sealed record ProfileBatchPlanRequest(ProfileBatchRequest Batch, string? Folder = null);
 

@@ -54,7 +54,7 @@ internal static class StartWithWindows
             Set(true);
         }
 
-        store.Save(settings with { StartupDefaulted = true });
+        store.Change(s => s with { StartupDefaulted = true });
     }
 
     public static void Set(bool on)

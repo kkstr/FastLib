@@ -97,6 +97,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
   The port stays: dropping it needs port 80, which something else (IIS, Skype...) may hold.
 - 2026-12-17: The server answers only to the host names localhost / 127.0.0.1 (and fastlib.localhost), and refuses any POST whose
   Origin isn't its own page (stops other web sites driving it).
+- 2026-12-24: **FastLib works around PDMLite** (owner): it is used by itself where it is installed, and parts are saved into its vault. Everything goes through PDMLite's own programs, never its server or key. See `docs/pdm-features.md`.
 - 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
 

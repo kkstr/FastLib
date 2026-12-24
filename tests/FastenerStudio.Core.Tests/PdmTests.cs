@@ -72,7 +72,7 @@ public sealed class PdmTests : IDisposable
             File.SetAttributes(path, FileAttributes.ReadOnly);
         }
 
-        public void CheckIn(string path, IReadOnlyDictionary<string, string> variables, string comment)
+        public string? CheckIn(string path, IReadOnlyDictionary<string, string> variables, string comment)
         {
             Calls.Add("checkin");
             if (FailCheckIn)
@@ -84,15 +84,17 @@ public sealed class PdmTests : IDisposable
             LastComment = comment;
             LockedBy.Remove(path);
             File.SetAttributes(path, FileAttributes.ReadOnly);
+            return null;
         }
 
-        public void AddFile(string path, IReadOnlyDictionary<string, string> variables, string comment)
+        public string? AddFile(string path, IReadOnlyDictionary<string, string> variables, string comment)
         {
             Calls.Add("add");
             LastVariables = new Dictionary<string, string>(variables);
             LastComment = comment;
             Files.Add(path);
             File.SetAttributes(path, FileAttributes.ReadOnly);
+            return null;
         }
     }
 

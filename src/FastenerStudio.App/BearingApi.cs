@@ -63,7 +63,7 @@ internal static class BearingApi
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, pdm, items, folder, request.ReplaceExisting);
             if (started)
             {
-                store.Save(store.Load() with { BearingFolder = folder });
+                store.Change(s => s with { BearingFolder = folder });
             }
 
             return problem ?? Results.Ok(new { progress = batch.Progress });

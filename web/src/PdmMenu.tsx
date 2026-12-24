@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, type PdmSettings } from './api'
+import { api, type CardLine, type PdmSettings } from './api'
+import { foldersChanged } from './folders'
 import { TitleMenu } from './TitleMenu'
 import { message } from './message'
 import { pdmState } from './pdmState'
@@ -29,15 +30,33 @@ const WORKING = [
 /** What is planned and not built (docs/pdm-features.md has the full list). */
 const PLANNED = [
   'Set the state of new library parts',
-  'Look in the vault before building, and offer the part that is already there',
   'Audit the library folder against the standards and the property names',
   'Where used: list the assemblies that use a fastener or bearing',
   'A preview of every vault action before anything is written',
 ]
 
-type Text = Exclude<keyof PdmSettings, 'enabled'>
+/** The same for PDMLite, which reads the card from the part itself. */
+const WITH_PDMLITE = [
+  'New parts are saved into the vault folder and checked in, each with its part number',
+  'A batch checks out the parts already in the vault, replaces them and checks them in',
+  'A part of the same name is offered instead, wherever it is in the vault',
+  'Released parts and parts checked out by someone else are never touched; the batch plan says so first',
+]
 
-const FIELDS: { title: string; fields: { key: Text; label: string; placeholder: string }[] }[] = [
+type Text = Exclude<keyof PdmSettings, 'enabled' | 'system'>
+type Fields = { title: string; fields: { key: Text; label: string; placeholder: string }[] }[]
+
+const PDMLITE_FIELDS: Fields = [
+  {
+    title: 'Vault',
+    fields: [
+      { key: 'libraryFolder', label: 'Library folder in the vault', placeholder: 'Hardware' },
+      { key: 'checkInComment', label: 'Check-in comment', placeholder: 'FastLib' },
+    ],
+  },
+]
+
+const FIELDS: Fields = [
   {
     title: 'Vault',
     fields: [
@@ -109,6 +128,47 @@ function PdmCheck({ onSettings }: { onSettings: (p: PdmSettings) => void }) {
   )
 }
 
+/** Which properties of the parts made here show on PDMLite's data card, and the button that adds the missing ones. */
+function PdmCard() {
+  const [lines, setLines] = useState<CardLine[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [working, setWorking] = useState(false)
+
+  useEffect(() => {
+    api.pdmCard().then((r) => setLines(r.lines), (e: unknown) => setError(message(e)))
+  }, [])
+
+  const missing = lines.filter((l) => !l.variable).map((l) => l.property)
+  const add = async () => {
+    if (!window.confirm(`Add these to the data card of every part in the vault: ${missing.join(', ')}?\n\nThey can be retired in PDM Admin, but not removed.`)) return
+    setWorking(true)
+    setError(null)
+    try {
+      setLines((await api.pdmCardAdd()).lines)
+    } catch (e) {
+      setError(message(e))
+    } finally {
+      setWorking(false)
+    }
+  }
+
+  return (
+    <fieldset>
+      <legend>Data card</legend>
+      {lines.some((l) => l.variable) && (
+        <p className="pdm-note">On the card: {lines.filter((l) => l.variable).map((l) => (l.variable === l.property ? l.property : `${l.property} (as ${l.variable})`)).join(', ')}.</p>
+      )}
+      {missing.length > 0 && (
+        <>
+          <p className="pdm-note">Only in the file, not on the card: {missing.join(', ')}.</p>
+          <button type="button" onClick={() => void add()} disabled={working}>Add them to the card</button>
+        </>
+      )}
+      {error && <p className="status bad" role="alert">{error}</p>}
+    </fieldset>
+  )
+}
+
 /** The vault settings, edited and saved here. Opened fresh each time the menu drops. */
 function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings) => void }) {
   const [draft, setDraft] = useState(pdm)
@@ -129,7 +189,7 @@ function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings)
 
   return (
     <div className="pdm-form">
-      {FIELDS.map((group) => (
+      {(pdm.system === 'pdmlite' ? PDMLITE_FIELDS : FIELDS).map((group) => (
         <fieldset key={group.title}>
           <legend>{group.title}</legend>
           {group.fields.map((f) => (
@@ -161,28 +221,36 @@ function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings)
  */
 export function PdmMenu() {
   const [pdm, setPdm] = useState<PdmSettings>(OFF)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     api.settings().then(
       (s) => {
         setPdm(s.pdm ?? OFF)
-        pdmState.set({ enabled: s.pdm?.enabled === true })
+        pdmState.set({ enabled: s.pdm?.enabled === true, pdmLite: s.pdm?.system === 'pdmlite' })
       },
       () => undefined,
     )
   }, [])
 
-  const setEnabled = async (enabled: boolean) => {
+  // The folders to save in move into PDMLite's vault, and back when it is switched off
+  const use = async (change: Partial<PdmSettings>) => {
     const previous = pdm
-    setPdm({ ...pdm, enabled })
-    pdmState.set({ enabled })
+    const show = (next: PdmSettings) => {
+      setPdm(next)
+      pdmState.set({ enabled: next.enabled, pdmLite: next.system === 'pdmlite' })
+    }
+    setError(null)
+    show({ ...pdm, ...change })
     try {
-      setPdm(await api.savePdm({ ...pdm, enabled }))
-    } catch {
-      setPdm(previous)
-      pdmState.set({ enabled: previous.enabled })
+      show(await api.savePdm({ ...pdm, ...change }))
+      foldersChanged(await api.settings())
+    } catch (e) {
+      show(previous)
+      setError(message(e))
     }
   }
+  const lite = pdm.system === 'pdmlite'
 
   return (
     <TitleMenu
@@ -197,21 +265,36 @@ export function PdmMenu() {
       {() => (
         <div className="pdm-list">
           <label className="pdm-switch">
-            <input type="checkbox" checked={pdm.enabled} onChange={(e) => void setEnabled(e.target.checked)} />
+            <input type="checkbox" checked={pdm.enabled} onChange={(e) => void use({ enabled: e.target.checked, system: pdm.system ?? (pdm.vaultName ? 'solidworks' : 'pdmlite') })} />
             <span>Use a PDM vault</span>
           </label>
+          {error && <p className="status bad" role="alert">{error}</p>}
           {pdm.enabled ? (
             <>
-              <p className="pdm-note">
-                Not yet tried against a real vault: test in a vault that isn't your production one first. Save the
-                settings, then test the connection.
-              </p>
-              <PdmForm key={pdm.vaultRoot ?? ''} pdm={pdm} onSaved={setPdm} />
+              <fieldset>
+                <legend>Which vault</legend>
+                <label>
+                  <input type="radio" name="pdm-system" checked={lite} onChange={() => void use({ system: 'pdmlite' })} />
+                  PDMLite, as it is set up on this computer
+                </label>
+                <label>
+                  <input type="radio" name="pdm-system" checked={!lite} onChange={() => void use({ system: 'solidworks' })} />
+                  SOLIDWORKS PDM
+                </label>
+              </fieldset>
+              {!lite && (
+                <p className="pdm-note">
+                  Not yet tried against a real vault: test in a vault that isn't your production one first. Save the
+                  settings, then test the connection.
+                </p>
+              )}
+              <PdmForm key={`${pdm.system} ${pdm.vaultRoot}`} pdm={pdm} onSaved={setPdm} />
+              {lite && <PdmCard />}
               <PdmCheck onSettings={setPdm} />
               <details>
                 <summary>What PDM mode does</summary>
                 <ul>
-                  {WORKING.map((p) => <li key={p}>{p}</li>)}
+                  {(lite ? WITH_PDMLITE : WORKING).map((p) => <li key={p}>{p}</li>)}
                 </ul>
               </details>
               <details>

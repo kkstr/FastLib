@@ -57,7 +57,8 @@ internal static class ApiSupport
     /// <summary>What a batch plan answers: counts, the invalid ones, the folder's state and, in PDM mode, what the vault would do.</summary>
     public static IResult Plan(IReadOnlyList<BatchItem> items, string? folder, PdmService pdm)
     {
-        var usable = folder is not null && Directory.Exists(folder);
+        // A folder of the vault is made when the batch starts
+        var usable = folder is not null && (Directory.Exists(folder) || pdm.Enabled);
         object? vault = null;
         if (usable && pdm.Enabled)
         {
@@ -88,7 +89,7 @@ internal static class ApiSupport
     public static async Task<(bool Started, IResult? Problem)> StartBatch(CadWorker cad, BatchService batch, PdmService pdm,
         IReadOnlyList<BatchItem> items, string? folder, bool replaceExisting)
     {
-        if (folder is null || !Directory.Exists(folder))
+        if (folder is null || (!Directory.Exists(folder) && !pdm.Enabled))
         {
             return (false, Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = ["Enter the full path of an existing folder, e.g. C:\\Fasteners"] }));
         }
@@ -116,6 +117,11 @@ internal static class ApiSupport
             {
                 ["folder"] = [$"PDM mode is on: choose a folder inside the vault ({session.Config.VaultRoot})."],
             }));
+        }
+
+        if (session is not null)
+        {
+            Directory.CreateDirectory(folder);
         }
 
         return batch.TryStart(new BatchJob(items, folder, replaceExisting, session), cad)

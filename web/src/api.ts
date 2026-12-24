@@ -93,12 +93,20 @@ export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFou
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
 export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean; autoSave: boolean }
 
+/** A part that is in the vault already. */
+export type VaultPart = { name: string; partNumber: string | null; state: string | null; folder: string | null; checkedOutBy: string | null }
+
+/** A property of the parts made here, and the variable of the vault's data card that shows it. */
+export type CardLine = { property: string; variable: string | null }
+
 /** The settings that are folders to save files in. */
 export type FolderSetting = 'outputFolder' | 'batchFolder' | 'profileFolder' | 'bearingFolder'
 
 /** The PDM vault mode and the names it needs. */
 export type PdmSettings = {
   enabled: boolean
+  /** Which vault. Null from before there was a choice, which meant SOLIDWORKS PDM. */
+  system?: 'pdmlite' | 'solidworks' | null
   vaultName: string | null
   vaultRoot: string | null
   libraryFolder: string | null
@@ -169,7 +177,7 @@ export type BatchPlan = {
   /** Only in PDM mode: what the vault would do, or why it can't be asked. */
   vault?: {
     problem?: string | null
-    plan?: { add: number; checkOut: number; lockedByOthers: number; outside: number; lockedList: string[]; limited: boolean }
+    plan?: { add: number; checkOut: number; lockedByOthers: number; outside: number; lockedList: string[]; limited: boolean; refused: number; refusedList: string[] }
   } | null
 }
 
@@ -511,6 +519,12 @@ export const api = {
       '/api/pdm/inspect',
       post({ path }),
     ),
+  /** The vault's part of this name, wherever it is in the vault. Null when there is none, or no such vault in use. */
+  pdmFind: (name: string) => call<{ found: VaultPart | null }>('/api/pdm/find', post({ name })),
+  pdmOpen: (name: string) => call<{ opened: string }>('/api/pdm/open', post({ name })),
+  pdmCard: () => call<{ lines: CardLine[] }>('/api/pdm/card'),
+  /** Makes the card variables that are missing, which takes an administrator of the vault. */
+  pdmCardAdd: () => call<{ lines: CardLine[] }>('/api/pdm/card', post({})),
   setAutoSave: (enabled: boolean) => call<{ enabled: boolean }>('/api/settings/autosave', post({ enabled })),
   savePdm: (pdm: PdmSettings) => call<PdmSettings>('/api/settings/pdm', post(pdm)),
   saveLook: (look: string) => call<{ look: string }>('/api/settings/look', post({ look })),
@@ -527,7 +541,7 @@ export const api = {
   checkProfile: (request: ProfileRequest) => call<Checked<ProfileEvaluation>>('/api/profiles/check', post(request)),
   buildProfile: (request: ProfileRequest) => call<ProfileBuildResult>('/api/profiles/build', post(request)),
   saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean) =>
-    call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test })),
+    call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined })),
   profileBatchPlan: (batch: ProfileBatchRequest, folder: string) =>
     call<BatchPlan>('/api/profiles/batch/plan', post({ batch, folder })),
   profileBatchStart: (batch: ProfileBatchRequest, folder: string, replaceExisting: boolean) =>

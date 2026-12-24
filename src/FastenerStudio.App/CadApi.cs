@@ -1,5 +1,4 @@
 using FastenerStudio.Core.Cad;
-using FastenerStudio.Core.Pdm;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.App;
@@ -69,67 +68,22 @@ internal static class CadApi
             }
 
             var path = Path.Combine(folder, fileName);
-            // PDM mode on (and not unticked in the Save box): the file goes through the vault.
-            PdmSession? session = null;
-            if (request.CheckIn != false)
-            {
-                session = pdm.Session(out var pdmProblem);
-                if (pdmProblem is not null)
-                {
-                    return Results.Ok(new CadSaveResult(CadSaveStatus.Failed, pdmProblem));
-                }
-            }
-
-            var vaultFile = session?.Begin(path);
-            if (vaultFile?.Blocked is { } blocked)
-            {
-                return Results.Ok(new CadSaveResult(CadSaveStatus.ReadOnly, blocked));
-            }
-
-            if (vaultFile is { Info.InVault: true } && !request.Overwrite)
-            {
-                return Results.Ok(new CadSaveResult(CadSaveStatus.Exists, $"{fileName} is already in the vault. Replace it to check it out and check the new one in."));
-            }
-
             CadSaveResult result;
             try
             {
-                vaultFile?.BeforeSave();
-                result = await cad.Invoke(a => a.Save(request.DocumentTitle, path, request.Overwrite));
+                // PDM mode on (and not unticked in the Save box): the file goes through the vault.
+                result = await VaultSave.Run(cad, pdm, request.CheckIn != false, request.DocumentTitle, path, request.Overwrite,
+                    BuiltParts.Find(request.DocumentTitle));
             }
-            catch (VaultException ex)
+            catch (CadException ex)
             {
-                return Results.Ok(new CadSaveResult(CadSaveStatus.Failed, $"Vault: {ex.Message}"));
-            }
-            catch
-            {
-                vaultFile?.Rollback();
-                throw;
-            }
-
-            if (result.Status != CadSaveStatus.Saved)
-            {
-                vaultFile?.Rollback();
+                return ApiSupport.CadProblem(ex);
             }
 
             if (result.Status == CadSaveStatus.Saved)
             {
                 await cad.RefreshLibraries();
-                if (vaultFile is not null)
-                {
-                    try
-                    {
-                        vaultFile.Commit(BuiltParts.Find(request.DocumentTitle));
-                        result = result with { Message = $"{result.Message} Checked in to the vault." };
-                    }
-                    catch (VaultException ex)
-                    {
-                        result = result with { Message = $"{result.Message} But the vault check-in failed: {ex.Message} The file is left checked out." };
-                    }
-                }
-
-                var settings = store.Load();
-                store.Save(request.Bearing ? settings with { BearingFolder = folder } : settings with { OutputFolder = folder });
+                store.Change(s => request.Bearing ? s with { BearingFolder = folder } : s with { OutputFolder = folder });
             }
 
             return Results.Ok(result);

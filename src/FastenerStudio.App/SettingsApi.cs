@@ -1,4 +1,6 @@
 
+using FastenerStudio.Core.Pdm;
+
 namespace FastenerStudio.App;
 
 /// <summary>What the program remembers between runs.</summary>
@@ -8,8 +10,8 @@ internal static class SettingsApi
     {
         api.MapGet("/settings", (UserSettingsStore store) => store.Load());
 
-        // The PDM mode and what it needs to know about the vault. Kept only: no feature reads it yet.
-        api.MapPost("/settings/pdm", (PdmSettings request, UserSettingsStore store) =>
+        // The PDM mode and what it needs to know about the vault.
+        api.MapPost("/settings/pdm", (PdmSettings request, PdmService service) =>
         {
             string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
             var pdm = request with
@@ -24,6 +26,7 @@ internal static class SettingsApi
                 StandardVariable = Clean(request.StandardVariable),
                 StateStandard = Clean(request.StateStandard),
                 StateCustom = Clean(request.StateCustom),
+                System = request.System is PdmSettings.PdmLite or PdmSettings.SolidWorksPdm ? request.System : null,
             };
             string?[] texts =
             [
@@ -35,15 +38,21 @@ internal static class SettingsApi
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["pdm"] = ["A value is too long or has control characters."] });
             }
 
-            store.Save(store.Load() with { Pdm = pdm });
-            return Results.Ok(pdm);
+            try
+            {
+                return Results.Ok(service.Use(pdm));
+            }
+            catch (VaultException ex)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["pdm"] = [ex.Message] });
+            }
         });
 
         // How the page is dressed, remembered between runs. It says nothing about which CAD system builds.
         // Save each new part into its folder as soon as it is built (never replaces a file that is already there).
         api.MapPost("/settings/autosave", (AutoSaveRequest request, UserSettingsStore store) =>
         {
-            store.Save(store.Load() with { AutoSave = request.Enabled });
+            store.Change(s => s with { AutoSave = request.Enabled });
             return Results.Ok(new { enabled = request.Enabled });
         });
 
@@ -54,7 +63,7 @@ internal static class SettingsApi
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["look"] = ["Not a look of this page."] });
             }
 
-            store.Save(store.Load() with { Look = request.Look });
+            store.Change(s => s with { Look = request.Look });
             return Results.Ok(new { look = request.Look });
         });
     }
