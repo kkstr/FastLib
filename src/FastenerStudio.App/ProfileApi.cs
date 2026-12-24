@@ -166,7 +166,7 @@ internal static class ProfileApi
                 }
             }
 
-            return Results.Ok(new { result.Status, result.Message, result.Path, result.DocumentTitle, test });
+            return Results.Ok(new { result.Status, result.Message, result.Path, result.DocumentTitle, result.CheckInFailed, test });
         }
         catch (CadException ex)
         {

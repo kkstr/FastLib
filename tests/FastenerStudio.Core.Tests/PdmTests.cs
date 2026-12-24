@@ -43,6 +43,12 @@ public sealed class PdmTests : IDisposable
 
         public bool FailCheckIn { get; init; }
 
+        public bool FailAdd { get; set; }
+
+        public bool AddsWhollyOrNotAtAll { get; init; }
+
+        public string? Refusal { get; init; }
+
         public VaultStatus Connect(string vaultName) => new(true, "ok", vaultName, "");
 
         public VaultFileInfo Inspect(string path)
@@ -55,7 +61,7 @@ public sealed class PdmTests : IDisposable
 
             return LockedBy.TryGetValue(path, out var who)
                 ? new VaultFileInfo(true, who, who == "me")
-                : new VaultFileInfo(true);
+                : new VaultFileInfo(true) { Refusal = Refusal };
         }
 
         public void CheckOut(string path)
@@ -90,6 +96,11 @@ public sealed class PdmTests : IDisposable
         public string? AddFile(string path, IReadOnlyDictionary<string, string> variables, string comment)
         {
             Calls.Add("add");
+            if (FailAdd)
+            {
+                throw new VaultException("the server can't be reached");
+            }
+
             LastVariables = new Dictionary<string, string>(variables);
             LastComment = comment;
             Files.Add(path);
@@ -221,6 +232,57 @@ public sealed class PdmTests : IDisposable
         Assert.Contains("no permission", result.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("undo", vault.Calls);
         Assert.Equal("new", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void A_new_part_that_could_not_be_added_is_made_by_the_next_run()
+    {
+        var item = Washer();
+        var vault = new FakeVault { FailAdd = true, AddsWhollyOrNotAtAll = true };
+        var cad = new BatchTests.FakeCad();
+
+        var failed = Process(cad, vault, item, replace: false);
+        Assert.Equal(BatchOutcome.Failed, failed.Outcome);
+        Assert.Contains("Not kept", failed.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(PathOf(item)));
+
+        vault.FailAdd = false;
+        Assert.Equal(BatchOutcome.Created, Process(cad, vault, item, replace: false).Outcome);
+    }
+
+    [Theory]
+    [InlineData(true, true)] // it was there before, so it isn't this program's to delete
+    [InlineData(false, false)] // this vault may hold half of it
+    public void A_part_that_could_not_be_added_is_kept_where_deleting_it_could_lose_something(bool there, bool wholly)
+    {
+        var item = Washer();
+        Directory.CreateDirectory(Path.GetDirectoryName(PathOf(item))!);
+        if (there)
+        {
+            File.WriteAllText(PathOf(item), "old");
+        }
+
+        var result = Process(new BatchTests.FakeCad(), new FakeVault { FailAdd = true, AddsWhollyOrNotAtAll = wholly }, item, replace: true);
+        Assert.Equal(BatchOutcome.Failed, result.Outcome);
+        Assert.Equal("new", File.ReadAllText(PathOf(item)));
+    }
+
+    [Fact]
+    public async Task Released_parts_are_left_alone_however_many_in_a_row()
+    {
+        var items = BatchPlanner.Plan(new BatchRequest(new FastenerRequest("iso7089", "M5"), false, "M5", "M20"));
+        Assert.True(items.Count > BatchJob.MaxConsecutiveFailures);
+        var vault = new FakeVault { Refusal = "It is Released in the vault." };
+        vault.Files.UnionWith(items.Select(PathOf));
+        var cad = new BatchTests.FakeCad();
+
+        var job = new BatchJob(items, _root, replaceExisting: true, new PdmSession(vault, Config()));
+        await job.RunAsync(work => Task.FromResult(work(cad)));
+
+        Assert.Equal(BatchState.Finished, job.Progress.State);
+        Assert.Equal(items.Count, job.Progress.Counts.ReadOnly);
+        Assert.All(job.Progress.Problems, p => Assert.Contains("Released", p.Message, StringComparison.Ordinal));
+        Assert.Equal(0, cad.Builds);
     }
 
     [Fact]

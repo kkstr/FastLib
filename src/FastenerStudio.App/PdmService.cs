@@ -9,8 +9,13 @@ namespace FastenerStudio.App;
 /// </summary>
 internal sealed class PdmService(UserSettingsStore store) : IDisposable
 {
-    /// <summary>Where PDMLite's installer puts its programs.</summary>
-    private static readonly string PdmLiteFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PDMLite");
+    /// <summary>
+    /// Where PDMLite's installer puts its programs. FASTENERSTUDIO_PDMLITE_DIR names another folder, so that a test
+    /// (tests\vault\run.ps1) uses programs and a vault of its own.
+    /// </summary>
+    private static readonly string PdmLiteFolder = Environment.GetEnvironmentVariable("FASTENERSTUDIO_PDMLITE_DIR") is { Length: > 0 } other
+        ? other
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PDMLite");
 
     private readonly EpdmVault _vault = new();
     // Long, because a check-in may wait for SOLIDWORKS and for the upload of a large part.

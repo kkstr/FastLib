@@ -69,11 +69,11 @@ internal static class CadApi
 
             var path = Path.Combine(folder, fileName);
             CadSaveResult result;
+            var recipe = BuiltParts.Find(request.DocumentTitle);
             try
             {
                 // PDM mode on (and not unticked in the Save box): the file goes through the vault.
-                result = await VaultSave.Run(cad, pdm, request.CheckIn != false, request.DocumentTitle, path, request.Overwrite,
-                    BuiltParts.Find(request.DocumentTitle));
+                result = await VaultSave.Run(cad, pdm, request.CheckIn != false, request.DocumentTitle, path, request.Overwrite, recipe);
             }
             catch (CadException ex)
             {
@@ -82,6 +82,11 @@ internal static class CadApi
 
             if (result.Status == CadSaveStatus.Saved)
             {
+                if (result is { CheckInFailed: true, DocumentTitle: { } title } && recipe is not null)
+                {
+                    BuiltParts.Remember(title, recipe); // it goes by its file name now, and may be saved again
+                }
+
                 await cad.RefreshLibraries();
                 store.Change(s => request.Bearing ? s with { BearingFolder = folder } : s with { OutputFolder = folder });
             }

@@ -88,7 +88,8 @@ public static class BatchRunner
 
         if (vaultFile?.Blocked is { } blocked)
         {
-            return Result(vaultFile.Info.LockedByOther ? BatchOutcome.ReadOnly : BatchOutcome.Failed, blocked);
+            // What the vault won't let go of is left alone, however many in a row: only a wrong folder is a failure
+            return Result(vaultFile.Info.InVault ? BatchOutcome.ReadOnly : BatchOutcome.Failed, blocked);
         }
 
         try
@@ -176,10 +177,22 @@ public static class BatchRunner
                 }
                 catch (VaultException ex)
                 {
-                    return result(BatchOutcome.Failed, vaultFile.Info.InVault
-                            ? $"Saved, but the vault check-in failed: {ex.Message} The file is left checked out."
-                            : $"Saved, but it could not be added to the vault: {ex.Message}",
-                        built.Warnings);
+                    if (vaultFile.Info.InVault)
+                    {
+                        return result(BatchOutcome.Failed, $"Saved, but the vault check-in failed: {ex.Message.TrimEnd('.')}. The file is left checked out.", built.Warnings);
+                    }
+
+                    // A new file left here would be skipped as already there by the next run, and never get into the vault
+                    var gone = false;
+                    if (!exists && vaultFile.LeavesNothingWhenAddingFails)
+                    {
+                        TryClose(cad, document);
+                        document = null;
+                        gone = TryDelete(path);
+                    }
+
+                    return result(BatchOutcome.Failed,
+                        $"{(gone ? "Not kept, because" : "Saved, but")} it could not be added to the vault: {ex.Message}", built.Warnings);
                 }
             }
 
@@ -237,6 +250,19 @@ public static class BatchRunner
 
         var wrong = checks.Where(c => !c.Pass).Select(c => $"{c.Name} expected {c.Expected}, got {c.Actual}").ToList();
         return wrong.Count == 0 ? null : $"Geometry check failed ({string.Join("; ", wrong)}). Not saved.";
+    }
+
+    private static bool TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static void TryClose(ICadAdapter cad, string document)

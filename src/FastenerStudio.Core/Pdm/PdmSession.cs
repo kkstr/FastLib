@@ -166,6 +166,9 @@ public sealed class PdmFile
     /// <summary>Why this file must not be worked on, or null.</summary>
     public string? Blocked { get; }
 
+    /// <summary>When adding fails, the vault has nothing of the file, so the one on the disk can go too.</summary>
+    public bool LeavesNothingWhenAddingFails => _session.Vault.AddsWhollyOrNotAtAll;
+
     /// <summary>The file is in the vault and read-only until it is checked out.</summary>
     public bool NeedsCheckOut => Blocked is null && Info is { InVault: true, CheckedOutHere: false };
 

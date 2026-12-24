@@ -66,6 +66,9 @@ public interface IVaultAdapter
     /// <summary><see cref="InspectAll"/> costs about as much as looking at one file.</summary>
     bool InspectsManyAtOnce => false;
 
+    /// <summary>A file that couldn't be added is not in the vault at all, not even as one that waits for a check-in.</summary>
+    bool AddsWhollyOrNotAtAll => false;
+
     /// <summary>The same as <see cref="Inspect"/> for many files, in the same order.</summary>
     IReadOnlyList<VaultFileInfo> InspectAll(IReadOnlyList<string> paths) => [.. paths.Select(Inspect)];
 

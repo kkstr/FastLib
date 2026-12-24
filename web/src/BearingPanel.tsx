@@ -179,7 +179,7 @@ export function BearingPanel(props: {
             placeholder="C:\Bearings"
             remembered="bearingFolder"
             fileName={result.fileName}
-            save={(folder, overwrite) => api.save(result.document, folder, result.fileName, overwrite, true)}
+            save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite, true)}
           />
           <CheckTable checks={result.checks} />
         </Group>

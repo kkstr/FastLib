@@ -17,15 +17,24 @@ this section is Claude's design.
 - **Saving:** a new part is saved and checked in while it is open, and the page says its part number. One of the same name is
   shown with its number, state and folder, wherever it is in the vault, with a button to open it instead.
 - **Left alone:** released and approved parts, parts that somebody else has, renamed or deleted ones, and names that are used
-  in another folder. The batch plan says how many and why before anything is built.
+  in another folder. The batch plan says how many and why before anything is built. The report counts them as left alone, and
+  they don't stop a batch.
+- **When the check-in fails**, for instance because the server has gone: a part from the Save box stays in the vault folder and
+  the button becomes **Check in again**. A new part from a batch is removed again, so that the next run makes it instead of
+  skipping it as already there. One that was being replaced stays checked out.
+- **Weldment profiles** (`.SLDLFP`) are kept in the vault like any other file, without a part number or a filled data card,
+  because PDMLite only reads parts, assemblies and drawings.
+- **221 profile file names are used by two or more kinds of section** (`26.9x2.0.SLDLFP` is a CHS in both AS/NZS and EN), and a
+  vault holds each name once. Only the first of each can be saved there, unless another name is typed. Not decided yet.
 - **Data card:** the card reads the properties in the file. `PartName` is written into every part for it. `PartNo` starts as
   the file name and becomes the vault's number at the first check-in. Description, Material and PartName are on PDMLite's
   card from the start. The PDM menu shows which others are only in the file (Standard, Size, Grade, Thread, Designation,
   Supplier) and adds them on request, which takes an administrator of the vault.
 
-Tested against stand-in answers, and read-only against a real server. Checking in a part like FastLib's is tested in
-SOLIDWORKS in PDMLite's own suite ("parts generator"). **Building a part here and checking it in, all the way through, has not
-been tried yet.**
+**Tested all the way through in SOLIDWORKS (2026-12-25)** with `tests/vault/run.ps1`: new and replaced fasteners, batches with
+released parts and parts of somebody else, a bearing, weldment profiles, and the server going away before and during a check-in.
+It makes a vault, a server and settings of its own and never uses the real ones. Not covered: clicking in the page itself,
+a vault folder that PDMLite's File Explorer program is looking after at the same time, and a server on another computer.
 
 ## SOLIDWORKS PDM
 

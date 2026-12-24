@@ -166,7 +166,7 @@ export function GearPanel(props: { active: boolean; connected: boolean; busy: Bu
             placeholder="C:\Parts"
             remembered="outputFolder"
             fileName={result.fileName}
-            save={(folder, overwrite) => api.save(result.document, folder, result.fileName, overwrite)}
+            save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite)}
           />
           <CheckTable checks={result.checks} />
         </Group>

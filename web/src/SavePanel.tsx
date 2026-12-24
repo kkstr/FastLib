@@ -13,7 +13,8 @@ export function SavePanel<T extends SaveResult>(props: {
   placeholder: string
   /** The last folder used for this kind of file. */
   remembered: FolderSetting
-  save: (folder: string, overwrite: boolean) => Promise<T>
+  /** `title`: the document's name since it was saved before, when it is saved again. */
+  save: (folder: string, overwrite: boolean, title?: string) => Promise<T>
   onSaved?: (result: T) => void
 }) {
   const pdm = usePdmState()
@@ -23,6 +24,8 @@ export function SavePanel<T extends SaveResult>(props: {
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<SaveResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The document's name once it is saved as a file that isn't checked in yet: the same button tries that again
+  const [waiting, setWaiting] = useState<string | null>(null)
   const [found, setFound] = useState<VaultPart | null>(null)
 
   // `byItself`: saved because the tick box is on, so it never asks to replace a file, it just says it was left alone
@@ -30,7 +33,7 @@ export function SavePanel<T extends SaveResult>(props: {
     setSaving(true)
     setError(null)
     try {
-      const r = await props.save(folder, overwrite)
+      const r = await props.save(folder, overwrite, waiting ?? undefined)
       if (r.status === 'Exists' && !overwrite) {
         if (byItself) {
           setOutcome({ ...r, message: `Not saved automatically: ${r.message} The part is left open; use the button to replace it.` })
@@ -41,6 +44,7 @@ export function SavePanel<T extends SaveResult>(props: {
         return
       }
       setOutcome(r)
+      if (r.status === 'Saved') setWaiting(r.checkInFailed ? r.documentTitle : null)
       if (r.status === 'Saved') props.onSaved?.(r)
     } catch (e) {
       setError(message(e))
@@ -49,7 +53,8 @@ export function SavePanel<T extends SaveResult>(props: {
     }
   }
 
-  const saved = outcome?.status === 'Saved'
+  const saved = outcome?.status === 'Saved' && !waiting
+  const written = saved || waiting !== null
 
   // PDMLite keeps names unique in the whole vault, so the same part may be there already, in any folder
   useEffect(() => {
@@ -82,10 +87,10 @@ export function SavePanel<T extends SaveResult>(props: {
     <div className="save">
       <p className="pm-caption">{props.label}</p>
       <Field icon="STANDARD_OPEN" label={props.label}>
-        <input aria-label={props.label} type="text" value={folder} placeholder={props.placeholder} onChange={(e) => setFolder(e.target.value)} disabled={saved} />
+        <input aria-label={props.label} type="text" value={folder} placeholder={props.placeholder} onChange={(e) => setFolder(e.target.value)} disabled={written} />
       </Field>
-      <button type="button" onClick={() => void save(false)} disabled={saving || saved || folder.trim() === ''}>
-        {saving ? 'Saving…' : saved ? 'Saved' : `Save as ${props.fileName}`}
+      <button type="button" onClick={() => void save(waiting !== null)} disabled={saving || saved || folder.trim() === ''}>
+        {saving ? 'Saving…' : waiting ? 'Check in again' : saved ? 'Saved' : `Save as ${props.fileName}`}
       </button>
       <label className="check">
         <input type="checkbox" checked={auto} onChange={(e) => void setAuto(e.target.checked)} />
@@ -97,9 +102,9 @@ export function SavePanel<T extends SaveResult>(props: {
           Check in to the vault (the folder must be inside it)
         </label>
       )}
-      {pdm.enabled && found && !saved && (
+      {pdm.enabled && found && !written && (
         <p className="status idle">
-          The vault has this part already: {[found.partNumber, found.state, found.folder || 'top folder', found.checkedOutBy && `checked out by ${found.checkedOutBy}`].filter(Boolean).join(', ')}.{' '}
+          The vault already has a file of this name: {[found.partNumber, found.state, found.folder || 'top folder', found.checkedOutBy && `checked out by ${found.checkedOutBy}`].filter(Boolean).join(', ')}.{' '}
           <button type="button" onClick={() => void openFound()}>Open that one</button>
         </p>
       )}
