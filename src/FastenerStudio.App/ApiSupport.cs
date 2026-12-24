@@ -75,12 +75,19 @@ internal static class ApiSupport
             }
         }
 
+        var state = usable ? BatchPlanner.Inspect(items, folder!) : null;
+        if (state is not null && pdm.Enabled)
+        {
+            // Read-only only means checked in here. What the vault won't let go of is in its own plan.
+            state = state with { Replaceable = state.Replaceable + state.ReadOnly, ReadOnly = 0 };
+        }
+
         return Results.Ok(new
         {
             total = items.Count,
             valid = items.Count(i => i.IsValid),
             invalid = items.Where(i => !i.IsValid).Select(i => new { i.Label, message = string.Join(" ", i.Problems) }),
-            folder = usable ? BatchPlanner.Inspect(items, folder!) : null,
+            folder = state,
             vault,
         });
     }
