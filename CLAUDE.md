@@ -105,6 +105,9 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
 - Editing files with a Python script fed through bash stdin: set `PYTHONIOENCODING=utf-8` first, or non-ASCII text (curly quotes) becomes mojibake (`â€™`) in the source. In TSX text a `\u2019` is not an escape: write the character.
 - Build everything (needs SOLIDWORKS and Inventor installed): `dotnet build FastLib.sln`
 - Core tests: `dotnet test tests/FastenerStudio.Core.Tests`
+- Real parts into a throwaway PDMLite vault, in a SOLIDWORKS that isn't seen (2026-12-25): build the app (Debug) and PDMLite
+  (`cargo build`), close SOLIDWORKS, then `tests\vault\run.ps1 -PdmLite <PDMLite folder>`, about 6 minutes. `-Suite word` runs
+  only some cases. `FASTENERSTUDIO_PDMLITE_DIR` names the folder of PDMLite's programs; only this test sets it.
 - Run the server for UI development: `dotnet run --project src/FastenerStudio.App` (Development profile,
   fixed port 5136, no browser), then `cd web && npm run dev` (Vite proxies `/api`).
 - Run like a user: `dotnet run --project src/FastenerStudio.App -c Release --no-launch-profile`
@@ -134,6 +137,7 @@ src/FastenerStudio.App/            launcher + ASP.NET Core minimal API, embeds w
 src/FastenerStudio.Core/           CAD-neutral: standards data, validation, recipes, drawings
 src/FastenerStudio.Cad.SolidWorks/ ICadAdapter for SOLIDWORKS (COM interop)
 src/FastenerStudio.Cad.Inventor/   ICadAdapter for Inventor (COM interop)
+tests/vault/                       real parts in SOLIDWORKS into a throwaway PDMLite vault (not run by GitHub)
 tests/FastenerStudio.Core.Tests/   xUnit; standards tables + recipe snapshots checked against the VBA
 web/                               Vite + React + TypeScript
 installer/                         Windows setup (WiX), built by build.ps1

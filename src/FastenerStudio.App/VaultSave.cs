@@ -77,14 +77,15 @@ internal static class VaultSave
         {
             // Not on the CAD thread: the check-in asks SOLIDWORKS itself, and may wait for it
             var said = await Task.Run(() => vaultFile.Commit(recipe));
-            return result with { Message = $"{result.Message} Checked in to the vault. {said}".TrimEnd() };
+            return result with { Message = $"{result.Message}. Checked in to the vault. {said}".TrimEnd() };
         }
         catch (VaultException ex)
         {
             return result with
             {
-                Message = $"{result.Message} But the vault check-in failed: {ex.Message}" +
-                    (vaultFile.Info.InVault ? " The file is left checked out." : ""),
+                CheckInFailed = true,
+                Message = $"{result.Message}, but the vault check-in failed: {ex.Message.TrimEnd('.')}. " +
+                    (vaultFile.Info.InVault ? "The file is left checked out." : "The file is in the vault's folder, but not in the vault."),
             };
         }
     }

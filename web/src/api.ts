@@ -90,7 +90,7 @@ export type DrawingSheet = {
 }
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
-export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null }
+export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null; checkInFailed?: boolean }
 export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean; autoSave: boolean }
 
 /** A part that is in the vault already. */

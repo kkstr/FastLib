@@ -31,6 +31,8 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
 
     public bool InspectsManyAtOnce => true;
 
+    public bool AddsWhollyOrNotAtAll => true;
+
     /// <summary>The vault on this computer. The sign-in isn't looked at.</summary>
     public PdmLiteSetup Setup()
     {
@@ -199,7 +201,7 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
         }
         else if (!string.IsNullOrEmpty(elsewhere))
         {
-            refusal = $"The vault already has this part in {folder}{Numbered(number)}, and holds each name once. Use that one.";
+            refusal = $"The vault already has a file called {name} in {folder}{Numbered(number)}, and holds each name once. Use that one, or another name.";
         }
         else if (by is null && Text(file, "state_kind") is { } kind && kind != "editable")
         {

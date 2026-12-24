@@ -212,7 +212,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
             placeholder="C:\Weldment Profiles"
             remembered="profileFolder"
             fileName={result.fileName}
-            save={(folder, overwrite) => api.saveProfile(result.document, folder, overwrite, testSaved)}
+            save={(folder, overwrite, title) => api.saveProfile(title ?? result.document, folder, overwrite, testSaved)}
             onSaved={(r) => setMember(r.test)}
           />
           {member && (

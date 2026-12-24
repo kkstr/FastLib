@@ -30,7 +30,7 @@ export function BatchReport({ batch }: { batch: Batch }) {
       </p>
       <progress max={progress.total} value={progress.done} />
       <p>
-        Created {c.created} · Replaced {c.replaced} · Skipped (already there) {c.skipped} · Read-only {c.readOnly} · Open in CAD {c.inUse} · Not valid{' '}
+        Created {c.created} · Replaced {c.replaced} · Skipped (already there) {c.skipped} · Left alone (read-only) {c.readOnly} · Open in CAD {c.inUse} · Not valid{' '}
         {c.invalid} · Failed {c.failed}
       </p>
       {running && (
@@ -52,7 +52,7 @@ export function BatchReport({ batch }: { batch: Batch }) {
             {progress.problems.map((p) => (
               <tr key={p.label}>
                 <td>{p.label}</td>
-                <td>{p.outcome === 'ReadOnly' ? 'Read-only' : p.outcome === 'Invalid' ? 'Not valid' : p.outcome === 'InUse' ? 'Open' : 'Failed'}</td>
+                <td>{p.outcome === 'ReadOnly' ? 'Left alone' : p.outcome === 'Invalid' ? 'Not valid' : p.outcome === 'InUse' ? 'Open' : 'Failed'}</td>
                 <td>{p.message}</td>
               </tr>
             ))}

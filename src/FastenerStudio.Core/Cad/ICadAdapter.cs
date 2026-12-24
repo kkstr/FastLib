@@ -130,7 +130,9 @@ public enum CadSaveStatus
 /// <param name="Message">Human-readable result for the UI.</param>
 /// <param name="Path">Saved file path, when saved.</param>
 /// <param name="DocumentTitle">Document title after saving (it changes to the file name).</param>
-public sealed record CadSaveResult(CadSaveStatus Status, string Message, string? Path = null, string? DocumentTitle = null);
+/// <param name="CheckInFailed">Saved, but the vault doesn't have it: saving the document again tries again.</param>
+public sealed record CadSaveResult(CadSaveStatus Status, string Message, string? Path = null, string? DocumentTitle = null,
+    bool CheckInFailed = false);
 
 /// <param name="IsConnected">True when the CAD system answered.</param>
 /// <param name="Product">e.g. "SOLIDWORKS".</param>
