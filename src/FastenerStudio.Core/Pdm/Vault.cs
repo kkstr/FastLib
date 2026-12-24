@@ -32,6 +32,18 @@ public sealed record VaultFileInfo(bool InVault, string? CheckedOutBy = null, bo
 
     /// <summary>Checked out, and not on this computer: it can't be replaced.</summary>
     public bool LockedByOther => CheckedOut && !CheckedOutHere;
+
+    /// <summary>Why the vault won't have this file replaced or added at this place, or null: it holds the name somewhere
+    /// else, or the file is released.</summary>
+    public string? Refusal { get; init; }
+
+    /// <summary>The vault's folder that has it, when the vault says.</summary>
+    public string? Folder { get; init; }
+
+    /// <summary>What it is called in the vault, which differs after a rename.</summary>
+    public string? VaultName { get; init; }
+
+    public string? PartNumber { get; init; }
 }
 
 /// <param name="Connected">Logged in to the vault.</param>
@@ -45,6 +57,18 @@ public sealed record VaultStatus(bool Connected, string Message, string? Vault =
 /// </summary>
 public interface IVaultAdapter
 {
+    /// <summary>The PDM system's name, for messages.</summary>
+    string Name => "The vault";
+
+    /// <summary>Holds each file name once in the whole vault, whatever the folder.</summary>
+    bool NamesAreUnique => false;
+
+    /// <summary><see cref="InspectAll"/> costs about as much as looking at one file.</summary>
+    bool InspectsManyAtOnce => false;
+
+    /// <summary>The same as <see cref="Inspect"/> for many files, in the same order.</summary>
+    IReadOnlyList<VaultFileInfo> InspectAll(IReadOnlyList<string> paths) => [.. paths.Select(Inspect)];
+
     /// <summary>Logs in to the vault (if it isn't) and says what it found.</summary>
     VaultStatus Connect(string vaultName);
 
@@ -58,8 +82,10 @@ public interface IVaultAdapter
     void UndoCheckOut(string path);
 
     /// <summary>Sets the card variables (when there are any) and checks the file, checked out here, in.</summary>
-    void CheckIn(string path, IReadOnlyDictionary<string, string> variables, string comment);
+    /// <returns>Something the user should know, or null.</returns>
+    string? CheckIn(string path, IReadOnlyDictionary<string, string> variables, string comment);
 
     /// <summary>Adds a new file to the vault (making its folders if need be), sets its card variables and leaves it checked in.</summary>
-    void AddFile(string path, IReadOnlyDictionary<string, string> variables, string comment);
+    /// <returns>Something the user should know, or null.</returns>
+    string? AddFile(string path, IReadOnlyDictionary<string, string> variables, string comment);
 }

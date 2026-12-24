@@ -66,8 +66,7 @@ internal static class ManageApi
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = [.. problems] });
             }
 
-            var saved = store.Load() with { OutputFolder = parts, BatchFolder = batch, ProfileFolder = profiles, BearingFolder = bearings };
-            store.Save(saved);
+            var saved = store.Change(s => s with { OutputFolder = parts, BatchFolder = batch, ProfileFolder = profiles, BearingFolder = bearings });
             return Results.Ok(saved);
         });
 
@@ -95,7 +94,7 @@ internal static class ManageApi
 
             if (await FolderPicker.Choose(chosen.Title, chosen.Now) is { } folder)
             {
-                store.Save(chosen.Set(store.Load(), folder)); // read again: the picker may have been open a while
+                store.Change(s => chosen.Set(s, folder));
             }
 
             return Results.Ok(store.Load());

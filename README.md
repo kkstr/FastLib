@@ -17,6 +17,8 @@ It replaces three working SOLIDWORKS VBA macros:
 
 - **Fasteners:** all the families of FastenerGenerator, built in SOLIDWORKS and checked against the
   expected geometry, with a dimensioned drawing and explicit saving.
+- **PDMLite:** where that vault is installed, parts are saved into it and checked in with a part number, and a part that
+  is there already is offered instead ([more](docs/pdm-features.md)).
 - **Batch:** generate a library of one fastener type (size range, standard lengths, optional fine pitches,
   skip or replace existing, read-only files left alone).
 - **Weldment profiles:** the whole catalogue (88 types, 1446 sizes) with cross-section drawing, custom

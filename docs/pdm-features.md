@@ -1,5 +1,34 @@
 # PDM vault mode
 
+There are two vaults to choose from in the PDM menu: **PDMLite** (below) and SOLIDWORKS PDM (the rest of this page).
+
+## PDMLite
+
+Owner's request, 2026-12-24: make FastLib work around PDMLite, and make its properties fit PDMLite's data card. The rest of
+this section is Claude's design.
+
+- **Nothing to set up.** Where a new enough PDMLite is installed and has a vault folder, FastLib uses it from the first
+  start, once. Switching it off, or choosing the other vault, is kept. The folders to save in move into the vault
+  (`Hardware\Fasteners`, `Weldments`, `Bearings`) and go back where they were when it is switched off.
+- **How it talks to the vault:** through PDMLite's own programs in `Program Files\PDMLite`, which hold the sign-in.
+  `pdm-helper.exe` looks files up and checks them out. `PdmLite.Menu.exe --quiet check-in` checks a part in, because that is
+  the same check-in as by hand: it writes the part number, weight, material and title block. FastLib never sees a password
+  or key. An older PDMLite without `--quiet` is refused, because it would open a window and wait.
+- **Saving:** a new part is saved and checked in while it is open, and the page says its part number. One of the same name is
+  shown with its number, state and folder, wherever it is in the vault, with a button to open it instead.
+- **Left alone:** released and approved parts, parts that somebody else has, renamed or deleted ones, and names that are used
+  in another folder. The batch plan says how many and why before anything is built.
+- **Data card:** the card reads the properties in the file. `PartName` is written into every part for it. `PartNo` starts as
+  the file name and becomes the vault's number at the first check-in. Description, Material and PartName are on PDMLite's
+  card from the start. The PDM menu shows which others are only in the file (Standard, Size, Grade, Thread, Designation,
+  Supplier) and adds them on request, which takes an administrator of the vault.
+
+Tested against stand-in answers, and read-only against a real server. Checking in a part like FastLib's is tested in
+SOLIDWORKS in PDMLite's own suite ("parts generator"). **Building a part here and checking it in, all the way through, has not
+been tried yet.**
+
+## SOLIDWORKS PDM
+
 Owner's request, 2026-12-18: a **PDM** switch in the top bar. With it off nothing about a vault shows or is asked for;
 with it on, the vault's locations and names are kept (top bar > PDM) and the features below become available.
 

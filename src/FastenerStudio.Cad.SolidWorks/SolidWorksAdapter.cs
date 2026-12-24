@@ -218,7 +218,7 @@ public sealed partial class SolidWorksAdapter : ICadAdapter
 
             step = "custom properties";
             var properties = model.Extension.CustomPropertyManager[""];
-            foreach (var (name, value) in recipe.Properties)
+            foreach (var (name, value) in recipe.FileProperties)
             {
                 var result = properties.Add3(name, (int)swCustomInfoType_e.swCustomInfoText, value,
                     (int)swCustomPropertyAddOption_e.swCustomPropertyReplaceValue);

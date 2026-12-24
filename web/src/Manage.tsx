@@ -133,7 +133,7 @@ export function LibraryDialog({ close }: { close: () => void }) {
     <Dialog title="Library set-up" close={close} className="folders-dialog">
       <p className="hint">
         {state?.inVault
-          ? 'PDM mode is on: the library goes inside the vault’s local folder, so the parts are stored vault-side.'
+          ? 'PDM mode is on: the library goes inside the vault’s local folder, so the parts are kept in the vault.'
           : state?.inProgram
             ? 'FastLib keeps its own library in the program’s folder, apart from SOLIDWORKS’ own design library, so it is easy to copy or export.'
             : 'FastLib keeps its own library beside SOLIDWORKS’ design library, in a folder of its own, so SOLIDWORKS’ default library is left alone.'}{' '}

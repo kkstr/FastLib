@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FolderSetting, SaveResult } from './api'
+import { api, type FolderSetting, type SaveResult, type VaultPart } from './api'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 import { message } from './message'
@@ -15,8 +15,6 @@ export function SavePanel<T extends SaveResult>(props: {
   remembered: FolderSetting
   save: (folder: string, overwrite: boolean) => Promise<T>
   onSaved?: (result: T) => void
-  /** Whether PDM mode applies to this kind of file (weldment profiles are saved outside the vault flow). */
-  vault?: boolean
 }) {
   const pdm = usePdmState()
   const [auto, setAuto] = useAutoSave()
@@ -25,6 +23,7 @@ export function SavePanel<T extends SaveResult>(props: {
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<SaveResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [found, setFound] = useState<VaultPart | null>(null)
 
   // `byItself`: saved because the tick box is on, so it never asks to replace a file, it just says it was left alone
   const save = async (overwrite: boolean, byItself = false) => {
@@ -52,6 +51,25 @@ export function SavePanel<T extends SaveResult>(props: {
 
   const saved = outcome?.status === 'Saved'
 
+  // PDMLite keeps names unique in the whole vault, so the same part may be there already, in any folder
+  useEffect(() => {
+    if (!pdm.enabled || !pdm.pdmLite) return
+    let current = true
+    api.pdmFind(props.fileName).then((r) => current && setFound(r.found), () => undefined)
+    return () => {
+      current = false
+    }
+  }, [pdm.enabled, pdm.pdmLite, props.fileName])
+
+  const openFound = async () => {
+    setError(null)
+    try {
+      await api.pdmOpen(props.fileName)
+    } catch (e) {
+      setError(message(e))
+    }
+  }
+
   // With the tick box on, a part that has just been built is saved into the folder once, without a click
   useEffect(() => {
     if (!auto || tried.current || folder.trim() === '') return
@@ -73,11 +91,17 @@ export function SavePanel<T extends SaveResult>(props: {
         <input type="checkbox" checked={auto} onChange={(e) => void setAuto(e.target.checked)} />
         Save new parts here automatically
       </label>
-      {pdm.enabled && props.vault !== false && (
+      {pdm.enabled && (
         <label className="check">
           <input type="checkbox" checked={pdm.checkIn} disabled={saved} onChange={(e) => pdmState.set({ checkIn: e.target.checked })} />
           Check in to the vault (the folder must be inside it)
         </label>
+      )}
+      {pdm.enabled && found && !saved && (
+        <p className="status idle">
+          The vault has this part already: {[found.partNumber, found.state, found.folder || 'top folder', found.checkedOutBy && `checked out by ${found.checkedOutBy}`].filter(Boolean).join(', ')}.{' '}
+          <button type="button" onClick={() => void openFound()}>Open that one</button>
+        </p>
       )}
       {outcome && <p className={`status ${saved ? 'ok' : 'bad'}`}>{outcome.message}</p>}
       {error && <p className="status bad" role="alert">{error}</p>}

@@ -21,6 +21,11 @@ public sealed record PartRecipe(
     /// (it is still unsaved). Null = leave the CAD system's own name.</summary>
     public string? FileStem { get; init; }
 
+    /// <summary>What goes into the file: the properties, and the part's name under PartName, which data cards and the
+    /// title blocks of drawings read. A builder that has one of its own keeps it.</summary>
+    public IReadOnlyDictionary<string, string> FileProperties =>
+        Properties.ContainsKey("PartName") ? Properties : new Dictionary<string, string>(Properties) { ["PartName"] = Name };
+
     /// <summary>The model axis the part is built about: Z for fasteners, Y for bearings (as the macros).</summary>
     public PartAxis Axis { get; init; } = PartAxis.Z;
 

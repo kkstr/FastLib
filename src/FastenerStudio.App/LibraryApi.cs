@@ -26,7 +26,7 @@ internal static class LibraryApi
                 return Results.Problem(title: "Put the library back first", detail: "Set up has been run: put back the SOLIDWORKS lists before choosing another place.", statusCode: StatusCodes.Status409Conflict);
             }
 
-            store.Save(store.Load() with { LibraryInProgram = request.InProgram });
+            store.Change(s => s with { LibraryInProgram = request.InProgram });
             return Results.Ok(await StateAsync(cad, store, pdm, []));
         });
 
@@ -82,7 +82,7 @@ internal static class LibraryApi
             }
 
             SaveBackup(store, backup);
-            store.Save(settings with { OutputFolder = paths.Parts, BatchFolder = paths.Parts, ProfileFolder = paths.WeldmentProfiles, BearingFolder = paths.Bearings });
+            store.Change(s => s with { OutputFolder = paths.Parts, BatchFolder = paths.Parts, ProfileFolder = paths.WeldmentProfiles, BearingFolder = paths.Bearings });
             foreach (var change in changes.Where(c => c.Changes))
             {
                 try
@@ -111,12 +111,11 @@ internal static class LibraryApi
                 return Results.Problem(title: "Nothing to put back", detail: "Set up has not been run, or was already reverted.", statusCode: StatusCodes.Status409Conflict);
             }
 
-            var settings = store.Load();
             string? Was(string key, string? current) => backup.SaveFolders.TryGetValue(key, out var value) ? value : current;
-            store.Save(settings with
+            store.Change(s => s with
             {
-                OutputFolder = Was("parts", settings.OutputFolder), BatchFolder = Was("batch", settings.BatchFolder),
-                ProfileFolder = Was("profiles", settings.ProfileFolder), BearingFolder = Was("bearings", settings.BearingFolder),
+                OutputFolder = Was("parts", s.OutputFolder), BatchFolder = Was("batch", s.BatchFolder),
+                ProfileFolder = Was("profiles", s.ProfileFolder), BearingFolder = Was("bearings", s.BearingFolder),
             });
             backup.SaveFolders.Clear();
 
@@ -180,7 +179,8 @@ internal static class LibraryApi
             return (null, true, problem);
         }
 
-        var paths = LibraryPaths.InVault(session.Config.VaultRoot, store.Load().Pdm?.LibraryFolder);
+        var folder = store.Load().Pdm?.LibraryFolder;
+        var paths = pdm.PdmLite is null ? LibraryPaths.InVault(session.Config.VaultRoot, folder) : LibraryPaths.InPdmLite(session.Config.VaultRoot, folder);
         return session.IsInsideVault(Path.Combine(paths.Root, "x"))
             ? (paths, true, null)
             : (null, true, $"The library folder ({paths.Root}) is not inside the vault's folder ({session.Config.VaultRoot}).");

@@ -270,7 +270,7 @@ public sealed partial class InventorAdapter : ICadAdapter
             }
 
             step = "iProperties";
-            WriteProperties(part, recipe.Properties);
+            WriteProperties(part, recipe.FileProperties);
 
             if (recipe.Material is { } material)
             {

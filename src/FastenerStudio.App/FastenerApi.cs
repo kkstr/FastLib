@@ -76,7 +76,7 @@ internal static class FastenerApi
                 request.ReplaceExisting);
             if (started)
             {
-                store.Save(store.Load() with { BatchFolder = folder });
+                store.Change(s => s with { BatchFolder = folder });
             }
 
             return problem ?? Results.Ok(new { progress = batch.Progress });
