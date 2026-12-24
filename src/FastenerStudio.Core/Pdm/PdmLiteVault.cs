@@ -180,13 +180,13 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
         }
 
         var file = row!["file"];
-        var name = Text(file, "name") ?? Path.GetFileName(path);
+        var name = Text(file, "name") ?? FileName(path);
         var state = Text(file, "state_name") ?? Text(file, "state");
         var number = Text(file, "part_number");
         var here = Is(row, "held_here");
         var by = file?["checkout"] is JsonObject checkout ? $"{Text(checkout, "user")} on {Text(checkout, "computer")}" : null;
         var elsewhere = Text(row, "expected");
-        var renamed = !string.Equals(name, Path.GetFileName(path), StringComparison.OrdinalIgnoreCase);
+        var renamed = !string.Equals(name, FileName(path), StringComparison.OrdinalIgnoreCase);
         var folder = Text(file, "folder") is { Length: > 0 } f ? f : "the top folder";
         string? refusal = null;
         if (Is(file, "deleted"))
@@ -214,6 +214,9 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
             PartNumber = number,
         };
     }
+
+    /// <summary>These are always Windows paths, also where the core is tested on Linux.</summary>
+    private static string FileName(string path) => path[(path.LastIndexOfAny(['\\', '/']) + 1)..];
 
     private static string Numbered(string? number) => string.IsNullOrEmpty(number) ? "" : $", as {number}";
 
