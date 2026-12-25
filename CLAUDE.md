@@ -102,7 +102,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
   (2026-12-25, Claude's proposal) `tests/FastenerStudio.App.Tests` compiles in the app's files for saving, batches and Library Set-up, which need no CAD system, and runs in CI too, with a fake SOLIDWORKS and a fake PDMLite.
 - 2026-12-25 (Claude's proposal, after a review): **what is somebody's own is never replaced**. A part that is checked out here with changes, or
-  may have them, is refused in the plan and in the save. Only what FastLib itself saved and could not check in may be saved again.
+  may have them, is refused in the plan and in the save, also with the check-in tick off (owner). Only what FastLib itself saved and could not check in may be saved again.
 - 2026-12-25: some tables differ from the macros on purpose, corrected against the standards or catalogues; the source is beside each in `MetricData` and `BearingData`.
 
 ## Commands

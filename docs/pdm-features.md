@@ -23,7 +23,7 @@ this section is Claude's design.
   shown with its number, state and folder, wherever it is in the vault, with a button to open it instead.
 - **Left alone:** released and approved parts, parts that somebody else has, renamed or deleted ones, and names that are used
   in a folder outside `Hardware`. So are your own changes: a part that is checked out here is replaced only when its content is
-  still one of the vault's versions, and one that has changed without a check-out is never replaced. The batch plan says how many and why before anything is built. The report counts them as left alone, and
+  still one of the vault's versions, and one that has changed without a check-out is never replaced. That also holds with the check-in tick off (owner, 2026-12-25). The batch plan says how many and why before anything is built. The report counts them as left alone, and
   they don't stop a batch.
 - **When the check-in fails**, for instance because the server has gone: a part from the Save box stays in the vault folder and
   the button becomes **Check in again**. A new part from a batch is removed again, so that the next run makes it instead of

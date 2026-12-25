@@ -115,6 +115,9 @@ internal sealed class FakePdmLite(string root)
     /// <summary>The next check-in says this instead.</summary>
     public string? CheckInFails { get; set; }
 
+    /// <summary>Nothing about the vault can be asked.</summary>
+    public bool Away { get; set; }
+
     public int Versions(string name) => _files.TryGetValue(name, out var file) ? file.Versions.Count : 0;
 
     public string Latest(string name) => System.Text.Encoding.UTF8.GetString(_files[name].Versions[^1]);
@@ -123,6 +126,11 @@ internal sealed class FakePdmLite(string root)
 
     public string Run(string program, IReadOnlyList<string> arguments, string? input)
     {
+        if (Away)
+        {
+            return """{"error":"The server is gone"}""";
+        }
+
         try
         {
             return new JsonObject { ["ok"] = Answer(arguments, input) }.ToJsonString();
@@ -340,11 +348,11 @@ internal sealed class Host : IAsyncDisposable
     }
 
     /// <summary>Builds the bolt and saves it, as the page's Save box does.</summary>
-    public async Task<(JsonNode Answer, string Name)> SaveBolt(bool overwrite = false, int status = 200)
+    public async Task<(JsonNode Answer, string Name)> SaveBolt(bool overwrite = false, int status = 200, bool checkIn = true)
     {
         var part = await Post("/fasteners/build", new { typeId = "iso4014", size = "M10", length = 60, grade = "8.8" });
         var name = (string)part["fileName"]!;
-        return (await Post("/cad/save", new { documentTitle = (string)part["document"]!, folder = Bolts, fileName = name, overwrite, checkIn = true }, status), name);
+        return (await Post("/cad/save", new { documentTitle = (string)part["document"]!, folder = Bolts, fileName = name, overwrite, checkIn }, status), name);
     }
 
     /// <summary>Waits for something that another thread does.</summary>

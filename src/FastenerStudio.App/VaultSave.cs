@@ -10,13 +10,13 @@ internal static class VaultSave
     // One at a time through the vault: two saves of one part would undo each other's check-out
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    /// <param name="checkIn">False when the page's tick is off: then it is saved as if there were no vault.</param>
+    /// <param name="checkIn">False when the page's tick is off: then it is only saved, but still never over the owner's own changes.</param>
     /// <param name="test">With a vault, tries the saved file before it is checked in, and says what is wrong with it or null.
     /// One that fails is closed and not kept.</param>
     public static async Task<CadSaveResult> Run(CadWorker cad, PdmService pdm, bool checkIn, string documentTitle, string path, bool overwrite,
         PartRecipe? recipe, Func<string, Task<string?>>? test = null)
     {
-        if (!checkIn || !pdm.Enabled)
+        if (!pdm.Enabled)
         {
             return await cad.Invoke(a => a.Save(documentTitle, path, overwrite));
         }
@@ -24,13 +24,50 @@ internal static class VaultSave
         await Gate.WaitAsync();
         try
         {
-            return await Through(cad, pdm, documentTitle, path, overwrite, recipe, test);
+            return checkIn
+                ? await Through(cad, pdm, documentTitle, path, overwrite, recipe, test)
+                : await Beside(cad, pdm, documentTitle, path, overwrite);
         }
         finally
         {
             Gate.Release();
         }
     }
+
+    /// <summary>Saves without a check-in or a check-out.</summary>
+    private static async Task<CadSaveResult> Beside(CadWorker cad, PdmService pdm, string documentTitle, string path, bool overwrite)
+    {
+        // A read-only file isn't replaced anyway, and a new one takes nothing away
+        if (overwrite && File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReadOnly) == 0 && !PdmSession.IsLeftHere(path))
+        {
+            string? why;
+            try
+            {
+                var session = pdm.Session(out why);
+                why = why is null ? session?.WhyNotReplace(path) : NotAsked(path, why);
+            }
+            catch (VaultException ex)
+            {
+                why = NotAsked(path, ex.Message);
+            }
+
+            if (why is not null)
+            {
+                return new CadSaveResult(CadSaveStatus.ReadOnly, why);
+            }
+        }
+
+        var result = await cad.Invoke(a => a.Save(documentTitle, path, overwrite));
+        if (result.Status == CadSaveStatus.Saved)
+        {
+            PdmSession.LeaveHere(path); // this program's own, so that it may be replaced again
+        }
+
+        return result;
+    }
+
+    private static string NotAsked(string path, string why) =>
+        $"{Path.GetFileName(path)} is there already, and the vault can't be asked whether it has changes of your own: left as it was. {why}";
 
     private static async Task<CadSaveResult> Through(CadWorker cad, PdmService pdm, string documentTitle, string path, bool overwrite,
         PartRecipe? recipe, Func<string, Task<string?>>? test)

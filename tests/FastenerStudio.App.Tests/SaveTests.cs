@@ -44,6 +44,29 @@ public class SaveTests
     }
 
     [Fact]
+    public async Task Ones_own_changes_are_not_replaced_without_a_check_in_either()
+    {
+        await using var host = await Host.Start();
+        var (_, name) = await host.SaveBolt();
+        var path = Path.Combine(host.Bolts, name);
+        host.Vault.TakeOutAndChange(name, null);
+        Assert.Equal("Saved", (string?)(await host.SaveBolt(overwrite: true, checkIn: false)).Answer["status"]);
+        Assert.Equal("Saved", (string?)(await host.SaveBolt(overwrite: true, checkIn: false)).Answer["status"]); // its own, not the owner's
+
+        await File.WriteAllTextAsync(path, "my own work");
+        foreach (var away in new[] { false, true })
+        {
+            host.Vault.Away = away;
+            var (answer, _) = await host.SaveBolt(overwrite: true, checkIn: false);
+            Assert.Equal("ReadOnly", (string?)answer["status"]);
+            Assert.Contains(away ? "can't be asked" : "with changes", (string?)answer["message"], StringComparison.Ordinal);
+            Assert.Equal("my own work", await File.ReadAllTextAsync(path));
+        }
+
+        Assert.Equal((1, true), (host.Vault.Versions(name), host.Vault.IsOut(name)));
+    }
+
+    [Fact]
     public async Task What_could_not_be_checked_in_may_be_checked_in_again_until_somebody_changes_it()
     {
         await using var host = await Host.Start();

@@ -88,6 +88,9 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
 
     private PdmFile Known(string path, VaultFileInfo info) => Known(this, path, info);
 
+    /// <summary>Why the file at this very path must not be replaced without going through the vault, or null.</summary>
+    public string? WhyNotReplace(string path) => IsInsideVault(path) ? WhyNot(path, Vault.Inspect(path)) : null;
+
     /// <summary>Why this file is left alone, or null. Somebody's own changes are never replaced, also not the owner's.</summary>
     internal static string? WhyNot(string path, VaultFileInfo info)
     {
@@ -111,10 +114,11 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
         };
     }
 
-    // What this program saved and could not check in, by the file's path: that may be replaced, as long as nobody has changed it
+    // What this program saved and did not check in, by the file's path: that may be replaced, as long as nobody has changed it
     private static readonly ConcurrentDictionary<string, string> Left = new(StringComparer.OrdinalIgnoreCase);
 
-    internal static void LeaveHere(string path)
+    /// <summary>Remembers that this program saved the file as it is now.</summary>
+    public static void LeaveHere(string path)
     {
         if (Checksum(path) is { } sum)
         {
@@ -124,7 +128,8 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
 
     internal static void NotLeftHere(string path) => Left.TryRemove(Path.GetFullPath(path), out _);
 
-    internal static bool IsLeftHere(string path) => Left.TryGetValue(Path.GetFullPath(path), out var sum) && Checksum(path) == sum;
+    /// <summary>This program saved it, and nobody has changed it since.</summary>
+    public static bool IsLeftHere(string path) => Left.TryGetValue(Path.GetFullPath(path), out var sum) && Checksum(path) == sum;
 
     private static string? Checksum(string path)
     {
