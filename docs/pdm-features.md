@@ -30,6 +30,7 @@ this section is Claude's design.
   skipping it as already there. One that was being replaced stays checked out, and saving it again checks it in, until somebody
   changes it or FastLib is restarted. Then check it in, or undo its check-out, in PDMLite.
 - **When the save itself fails**, also halfway, the vault's version is put back in the folder and the check-out is given up.
+- **Closing FastLib** during a batch finishes the part being made, up to a minute, and starts no more.
 - **Weldment profiles** (`.SLDLFP`) are kept in the vault like any other file, without a part number or a filled data card,
   because PDMLite only reads parts, assemblies and drawings. With the member test ticked, one that fails it doesn't go into the
   vault and isn't kept in its folder.
