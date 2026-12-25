@@ -100,6 +100,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
 - 2026-12-24: **FastLib works around PDMLite** (owner): it is used by itself where it is installed, and parts are saved into its vault. Everything goes through PDMLite's own programs, never its server or key. See `docs/pdm-features.md`.
 - 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
+  (2026-12-25, Claude's proposal) `tests/FastenerStudio.App.Tests` compiles in the app's files for saving, batches and Library Set-up, which need no CAD system, and runs in CI too, with a fake SOLIDWORKS and a fake PDMLite.
 - 2026-12-25 (Claude's proposal, after a review): **what is somebody's own is never replaced**. A part that is checked out here with changes, or
   may have them, is refused in the plan and in the save. Only what FastLib itself saved and could not check in may be saved again.
 - 2026-12-25: some tables differ from the macros on purpose, corrected against the standards or catalogues; the source is beside each in `MetricData` and `BearingData`.
@@ -108,6 +109,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
 - Editing files with a Python script fed through bash stdin: set `PYTHONIOENCODING=utf-8` first, or non-ASCII text (curly quotes) becomes mojibake (`â€™`) in the source. In TSX text a `\u2019` is not an escape: write the character.
 - Build everything (needs SOLIDWORKS and Inventor installed): `dotnet build FastLib.sln`
 - Core tests: `dotnet test tests/FastenerStudio.Core.Tests`
+- Tests of the app's own rules (saving through the vault, Library Set-up): `dotnet test tests/FastenerStudio.App.Tests`
 - Real parts into a throwaway PDMLite vault, in a SOLIDWORKS that isn't seen (2026-12-25): build the app (Debug) and PDMLite
   (`cargo build`), close SOLIDWORKS, then `tests\vault\run.ps1 -PdmLite <PDMLite folder>`, about 6 minutes. `-Suite word` runs
   only some cases. `FASTENERSTUDIO_PDMLITE_DIR` names the folder of PDMLite's programs; only this test sets it.
@@ -142,6 +144,7 @@ src/FastenerStudio.Cad.SolidWorks/ ICadAdapter for SOLIDWORKS (COM interop)
 src/FastenerStudio.Cad.Inventor/   ICadAdapter for Inventor (COM interop)
 tests/vault/                       real parts in SOLIDWORKS into a throwaway PDMLite vault (not run by GitHub)
 tests/FastenerStudio.Core.Tests/   xUnit; standards tables + recipe snapshots checked against the VBA
+tests/FastenerStudio.App.Tests/    xUnit; the app's API over a fake SOLIDWORKS and a fake PDMLite
 web/                               Vite + React + TypeScript
 installer/                         Windows setup (WiX), built by build.ps1
 docs/                              porting notes, decisions (docs/adr/)

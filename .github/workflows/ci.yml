@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   core:
-    # Core + tests only: the CAD adapters and the app need the SOLIDWORKS and Inventor
-    # interop DLLs, which exist only on a machine with those installed.
+    # Core, and the parts of the app that need no CAD system: the CAD adapters and the app itself need the
+    # SOLIDWORKS and Inventor interop DLLs, which exist only on a machine with those installed.
     name: Core (.NET)
     runs-on: ubuntu-latest
     steps:
@@ -20,6 +20,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet test tests/FastenerStudio.Core.Tests --configuration Release
+      - run: dotnet test tests/FastenerStudio.App.Tests --configuration Release
 
   web:
     name: Web UI

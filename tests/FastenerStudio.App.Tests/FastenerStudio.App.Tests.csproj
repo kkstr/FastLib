@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The app itself needs Windows and the interop DLLs of SOLIDWORKS and Inventor, which GitHub doesn't have. What is
+       tested here needs neither, so its source files are compiled in instead of referring to the app. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- Windows only: the SOLIDWORKS PDM vault, which no test uses -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\FastenerStudio.App\ApiSupport.cs;..\..\src\FastenerStudio.App\BatchService.cs;..\..\src\FastenerStudio.App\CadApi.cs;..\..\src\FastenerStudio.App\CadRouter.cs;..\..\src\FastenerStudio.App\CadWorker.cs;..\..\src\FastenerStudio.App\EpdmVault.cs;..\..\src\FastenerStudio.App\FastenerApi.cs;..\..\src\FastenerStudio.App\LibraryApi.cs;..\..\src\FastenerStudio.App\LocalOnly.cs;..\..\src\FastenerStudio.App\PdmService.cs;..\..\src\FastenerStudio.App\ProfileApi.cs;..\..\src\FastenerStudio.App\SafeFile.cs;..\..\src\FastenerStudio.App\SettingsApi.cs;..\..\src\FastenerStudio.App\UserSettings.cs;..\..\src\FastenerStudio.App\VaultSave.cs"
+             Link="App\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- As the web SDK has them -->
+    <Using Include="Microsoft.AspNetCore.Builder" />
+    <Using Include="Microsoft.AspNetCore.Hosting" />
+    <Using Include="Microsoft.AspNetCore.Http" />
+    <Using Include="Microsoft.AspNetCore.Routing" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FastenerStudio.Core\FastenerStudio.Core.csproj" />
+  </ItemGroup>
+
+</Project>
