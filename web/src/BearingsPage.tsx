@@ -5,6 +5,7 @@ import { NSK_LIST, SKF_LIST } from './bearingLists'
 import { BearingPanel } from './BearingPanel'
 import type { Busy } from './busy'
 import { CataloguePanel } from './CataloguePanel'
+import { PagePane } from './PagePane'
 import { RibbonButton, RibbonGroup } from './Ribbon'
 
 const LISTS = [SKF_LIST, NSK_LIST]
@@ -58,13 +59,13 @@ export function BearingsPage(props: {
           .map((as) => {
             const shown = supplier === list.supplier && view === as
             return (
-              <div key={`${list.supplier} ${as}`} className="page" hidden={!shown}>
+              <PagePane key={`${list.supplier} ${as}`} shown={shown}>
                 {as === 'catalogue' ? (
                   <CataloguePanel list={list} active={props.active && shown} connected={props.connected} busy={props.busy} setBusy={props.setBusy} ribbonStart={ribbonStart} />
                 ) : (
                   <BearingPanel {...props} supplier={list.supplier} active={props.active && shown} ribbonStart={ribbonStart} />
                 )}
-              </div>
+              </PagePane>
             )
           }),
       )}

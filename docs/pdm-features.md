@@ -25,8 +25,8 @@ this section is Claude's design.
   in a folder outside `Hardware`. The batch plan says how many and why before anything is built. The report counts them as left alone, and
   they don't stop a batch.
 - **When the check-in fails**, for instance because the server has gone: a part from the Save box stays in the vault folder and
-  the button becomes **Check in again**. A new part from a batch is removed again, so that the next run makes it instead of
-  skipping it as already there. One that was being replaced stays checked out.
+  the button becomes **Check in again**. When another part or tab is chosen, it moves to a bar at the bottom until it is dismissed
+  or done. A new part from a batch is removed again, so that the next run makes it instead of skipping it as already there. One that was being replaced stays checked out.
 - **Weldment profiles** (`.SLDLFP`) are kept in the vault like any other file, without a part number or a filled data card,
   because PDMLite only reads parts, assemblies and drawings.
 - **Profile names have the type and the standard** (owner, 2026-12-25), because a vault holds each name once and 221 were shared:

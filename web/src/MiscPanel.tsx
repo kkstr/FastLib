@@ -1,20 +1,20 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
-import { api, type BearingBuildResult, type MiscPage, type MiscRequest } from './api'
+import { api, type BearingBuildResult, type Jump, type MiscPage, type MiscRequest } from './api'
 import type { Batch } from './batch'
+import { useBuild } from './built'
+import { BuiltGroup } from './BuiltGroup'
 import type { Busy } from './busy'
-import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { HardwareButtons } from './HardwareButtons'
 import { MaterialField } from './MaterialField'
-import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
 import { MiscBatchPanel } from './MiscBatchPanel'
+import { NumberBox } from './NumberBox'
 import { Ribbon } from './Ribbon'
-import { SavePanel } from './SavePanel'
 import type { TypeChooser } from './typeChooser'
-import { DesignChecker, Field, Group, Workspace } from './Workspace'
+import { CheckProblem, DesignChecker, Field, Group, Workspace } from './Workspace'
 import { message } from './message'
 
 // SOLIDWORKS commands that look most like each part
@@ -33,26 +33,26 @@ export function MiscPanel(props: {
   ref?: Ref<TypeChooser>
   /** Buttons for the ribbon after this page's types. */
   ribbonEnd?: ReactNode
+  /** A part the search chose: opened once the types are known. */
+  jump?: Jump
 }) {
   const [page, setPage] = useState<MiscPage | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<MiscRequest>(defaults)
   const panelRef = useRef<HTMLElement>(null)
   const cad = useCad()
-  const [result, setResult] = useForCad<BearingBuildResult>()
-  const [buildError, setBuildError] = useForCad<string>()
+  const { built, error: buildError, clear, build } = useBuild<BearingBuildResult>(props.setBusy)
 
   useEffect(() => {
     api.miscPage().then(setPage, (e: unknown) => setLoadError(message(e)))
   }, [])
 
-  const checked = useLiveCheck(request, api.checkMisc, setLoadError, 0)
-  const evaluation = checked?.evaluation ?? null
-  const sheet = checked?.sheet ?? null
+  const check = useLiveCheck(request, api.checkMisc)
+  const { evaluation } = check
+  const sheet = evaluation?.valid ? check.sheet : null
 
   const update = (patch: Partial<MiscRequest>) => {
-    setResult(null)
-    setBuildError(null)
+    clear()
     setRequest((r) => ({ ...r, ...patch }))
   }
 
@@ -64,38 +64,30 @@ export function MiscPanel(props: {
   }
   useImperativeHandle(props.ref, () => ({ choose }))
 
+  const [jumped, setJumped] = useState(0)
+  if (props.jump && props.jump.seq !== jumped && page) {
+    setJumped(props.jump.seq)
+    choose(props.jump.typeId)
+  }
+
   if (loadError && !page) return <p className="status bad page-message">{loadError}</p>
   if (!page || !type) return <p className="status idle page-message">Loading…</p>
 
-  const setDimension = (key: string, text: string) => {
+  const setDimension = (key: string, value: number | undefined) => {
     const dims = { ...request.dimensions }
-    const v = Number(text)
-    if (text.trim() === '' || !Number.isFinite(v) || v < 0) delete dims[key]
-    else dims[key] = v
+    if (value === undefined) delete dims[key]
+    else dims[key] = value
     update({ dimensions: dims })
   }
 
-  const build = async () => {
-    props.setBusy('build')
-    setResult(null)
-    setBuildError(null)
-    try {
-      setResult(await api.buildMisc(request))
-    } catch (e) {
-      setBuildError(message(e))
-    } finally {
-      props.setBusy(null)
-    }
-  }
-
-  const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
-  const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
+  const canBuild = props.connected && props.busy === null && check.current && (evaluation?.valid ?? false)
   const reset = () => update({ typeId: request.typeId, size: START[request.typeId], dimensions: undefined, material: undefined })
   const icon = `part:${type.id}`
 
   const panel = (
     <>
-      {evaluation && (
+      <CheckProblem check={check} />
+      {evaluation && !check.error && (
         <DesignChecker
           problems={evaluation.problems}
           deviations={evaluation.deviations}
@@ -135,13 +127,7 @@ export function MiscPanel(props: {
               <tr key={d.key}>
                 <td>{d.label}</td>
                 <td>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder={String(d.standardValue)}
-                    value={request.dimensions?.[d.key] ?? ''}
-                    onChange={(e) => setDimension(d.key, e.target.value)}
-                  />
+                  <NumberBox label={d.label} usual={d.standardValue} value={request.dimensions?.[d.key]} onChange={(v) => setDimension(d.key, v)} />
                 </td>
                 <td>{d.standardValue}</td>
               </tr>
@@ -172,27 +158,7 @@ export function MiscPanel(props: {
         </table>
       </Group>
 
-      {buildError && <p className="status bad" role="alert">{buildError}</p>}
-
-      {result && (
-        <Group title="Result">
-          <p className={`status ${allPass ? 'ok' : 'bad'}`}>
-            Built <strong>{result.document}</strong>:{' '}
-            {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
-          </p>
-          {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
-          <SavePanel
-            key={result.document}
-            label="Save to folder"
-            placeholder="C:\Parts"
-            remembered="outputFolder"
-            page="misc"
-            fileName={result.fileName}
-            save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite)}
-          />
-          <CheckTable checks={result.checks} />
-        </Group>
-      )}
+      <BuiltGroup built={built} error={buildError} placeholder="C:\Parts" remembered="outputFolder" page="misc" />
 
       <MiscBatchPanel type={type} request={request} connected={props.connected} busy={props.busy} batch={props.batch} />
     </>
@@ -203,9 +169,9 @@ export function MiscPanel(props: {
       <Ribbon active={props.active}>
         <HardwareButtons types={page.types} pressed={request.typeId} choose={choose} />
         {props.ribbonEnd}
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} sheet={evaluation?.valid ? sheet : null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={built !== null} canPrint={check.current && sheet !== null} sheet={check.current ? sheet : null} onBuild={() => void build(() => api.buildMisc(request))} onReset={reset} />
       </Ribbon>
-      <DrawingView sheet={evaluation?.valid ? sheet : null} />
+      <DrawingView sheet={sheet} />
     </Workspace>
   )
 }

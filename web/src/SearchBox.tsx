@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type SearchResult } from './api'
+import { message } from './message'
 
 /** The search at the top right: one box over every family. Ctrl+K or "/" gets to it. */
 export function SearchBox({ onPick }: { onPick: (r: SearchResult) => void }) {
   const [text, setText] = useState('')
-  const [found, setFound] = useState<{ for: string; results: SearchResult[] } | null>(null)
+  const [found, setFound] = useState<{ for: string; results: SearchResult[]; error?: string } | null>(null)
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState(0)
   const input = useRef<HTMLInputElement>(null)
@@ -25,16 +26,23 @@ export function SearchBox({ onPick }: { onPick: (r: SearchResult) => void }) {
   const query = text.trim()
   useEffect(() => {
     if (query === '') return
+    let stale = false
     const timer = setTimeout(() => {
       api.search(query).then(
         (results) => {
+          if (stale) return
           setFound({ for: query, results })
           setAt(0)
         },
-        () => setFound({ for: query, results: [] }),
+        (e: unknown) => {
+          if (!stale) setFound({ for: query, results: [], error: message(e) })
+        },
       )
     }, 120)
-    return () => clearTimeout(timer)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
   }, [query])
 
   const results = query !== '' && found?.for === query ? found.results : []
@@ -68,6 +76,7 @@ export function SearchBox({ onPick }: { onPick: (r: SearchResult) => void }) {
           } else if (e.key === 'Enter' && results[at]) {
             pick(results[at])
           } else if (e.key === 'Escape') {
+            e.stopPropagation()
             setOpen(false)
             input.current?.blur()
           }
@@ -75,7 +84,8 @@ export function SearchBox({ onPick }: { onPick: (r: SearchResult) => void }) {
       />
       {open && query !== '' && (
         <div className="title-list search-list" role="listbox">
-          {results.length === 0 && found?.for === query && <p className="hint">Nothing found. Try a size such as M8x30, or a word such as socket, nut, circlip.</p>}
+          {found?.for === query && found.error && <p className="hint" role="alert">The search failed: {found.error}</p>}
+          {results.length === 0 && found?.for === query && !found.error && <p className="hint">Nothing found. Try a size such as M8x30, or a word such as socket, nut, circlip.</p>}
           {results.map((r, i) => (
             <button key={`${r.kind}${r.typeId}`} type="button" role="option" aria-selected={i === at} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)}>
               <span><strong>{r.title}</strong></span>

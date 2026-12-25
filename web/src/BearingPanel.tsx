@@ -8,17 +8,16 @@ import {
 } from './api'
 import type { Batch } from './batch'
 import { BearingBatchPanel } from './BearingBatchPanel'
+import { useBuild } from './built'
+import { BuiltGroup } from './BuiltGroup'
 import type { Busy } from './busy'
-import { CheckTable } from './CheckTable'
 import { useCad } from './cad'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { MaterialField } from './MaterialField'
-import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
-import { SavePanel } from './SavePanel'
-import { DesignChecker, Field, Group, Workspace } from './Workspace'
+import { CheckProblem, DesignChecker, Field, Group, Workspace } from './Workspace'
 import { message } from './message'
 
 const defaults = (supplier: SupplierId): BearingRequest => ({
@@ -48,8 +47,7 @@ export function BearingPanel(props: {
   const [request, setRequest] = useState<BearingRequest>(() => defaults(supplier))
   const panelRef = useRef<HTMLElement>(null)
   const cad = useCad()
-  const [result, setResult] = useForCad<BearingBuildResult>()
-  const [buildError, setBuildError] = useForCad<string>()
+  const { built, error: buildError, clear, build } = useBuild<BearingBuildResult>(props.setBusy)
 
   useEffect(() => {
     api.bearingPage(supplier).then(setPage, (e: unknown) => setLoadError(message(e)))
@@ -60,13 +58,12 @@ export function BearingPanel(props: {
     () => ({ ...request, internals: request.internals === true && cad.bearingInternals }),
     [request, cad.bearingInternals],
   )
-  const checked = useLiveCheck(wanted, api.checkBearing, setLoadError)
-  const evaluation = checked?.evaluation ?? null
-  const sheet = checked?.sheet ?? null
+  const check = useLiveCheck(wanted, api.checkBearing)
+  const { evaluation } = check
+  const sheet = evaluation?.valid ? check.sheet : null
 
   const update = (patch: Partial<BearingRequest>) => {
-    setResult(null)
-    setBuildError(null)
+    clear()
     setRequest((r) => ({ ...r, ...patch }))
   }
 
@@ -88,27 +85,14 @@ export function BearingPanel(props: {
     })
   }
 
-  const build = async () => {
-    props.setBusy('build')
-    setResult(null)
-    setBuildError(null)
-    try {
-      setResult(await api.buildBearing(wanted))
-    } catch (e) {
-      setBuildError(message(e))
-    } finally {
-      props.setBusy(null)
-    }
-  }
-
-  const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
-  const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
+  const canBuild = props.connected && props.busy === null && check.current && (evaluation?.valid ?? false)
 
   const reset = () => update({ ...defaults(supplier), material: undefined })
 
   const panel = (
     <>
-      {evaluation && (
+      <CheckProblem check={check} />
+      {evaluation && !check.error && (
         <DesignChecker
           problems={evaluation.problems}
           deviations={evaluation.deviations}
@@ -164,27 +148,7 @@ export function BearingPanel(props: {
         </table>
       </Group>
 
-      {buildError && <p className="status bad" role="alert">{buildError}</p>}
-
-      {result && (
-        <Group title="Result">
-          <p className={`status ${allPass ? 'ok' : 'bad'}`}>
-            Built <strong>{result.document}</strong>:{' '}
-            {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
-          </p>
-          {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
-          <SavePanel
-            key={result.document}
-            label="Save to folder"
-            placeholder="C:\Bearings"
-            remembered="bearingFolder"
-            page="bearings"
-            fileName={result.fileName}
-            save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite, true)}
-          />
-          <CheckTable checks={result.checks} />
-        </Group>
-      )}
+      <BuiltGroup built={built} error={buildError} placeholder="C:\Bearings" remembered="bearingFolder" page="bearings" />
 
       <BearingBatchPanel type={type} request={wanted} connected={props.connected} busy={props.busy} batch={props.batch} />
     </>
@@ -208,9 +172,9 @@ export function BearingPanel(props: {
             />
           </RibbonGroup>
         )}
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} sheet={evaluation?.valid ? sheet : null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={built !== null} canPrint={check.current && sheet !== null} sheet={check.current ? sheet : null} onBuild={() => void build(() => api.buildBearing(wanted))} onReset={reset} />
       </Ribbon>
-      <DrawingView sheet={evaluation?.valid ? sheet : null} />
+      <DrawingView sheet={sheet} />
     </Workspace>
   )
 }

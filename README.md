@@ -155,7 +155,7 @@ Browser (React + TypeScript)             <-- HTTP/JSON on 127.0.0.1 -->  FastLib
 ```
 dotnet build FastLib.sln
 dotnet test tests/FastenerStudio.Core.Tests
-cd web && npm ci && npm run build
+cd web && npm ci && npm run build && npm test
 ```
 
 If SOLIDWORKS is installed somewhere other than the default folder, pass

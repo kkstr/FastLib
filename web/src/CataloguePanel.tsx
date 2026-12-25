@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, type BearingBuildResult, type CatalogueDetail, type CatalogueItem, type CatalogueMatches, type CatalogueModel, type CatalogueQuery, type CatalogueSort, type CatalogueState, type FoundBearing, type IdentifiedBearings } from './api'
+import { ApiError, type BearingBuildResult, type CatalogueDetail, type CatalogueItem, type CatalogueMatches, type CatalogueModel, type CatalogueQuery, type CatalogueSort, type CatalogueState, type FoundBearing, type IdentifiedBearings } from './api'
+import { useBuild } from './built'
+import { BuiltGroup } from './BuiltGroup'
 import type { Busy } from './busy'
-import { CheckTable } from './CheckTable'
 import { DrawingView } from './DrawingView'
 import { useCad } from './cad'
-import { useForCad } from './forCad'
 import { CommandButtons } from './CommandButtons'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
-import { SavePanel } from './SavePanel'
 import { ScanResults } from './ScanResults'
 import type { BearingList } from './bearingLists'
 import { Field, Group, Workspace } from './Workspace'
+import { useForCad } from './forCad'
 import { message } from './message'
+import { readNumber, UNREADABLE, unreadable } from './number'
 
 const PAGE = 100
 
@@ -42,21 +43,16 @@ const COLUMNS: { key: CatalogueSort; label: string; title: string }[] = [
   { key: 'mass', label: 'g', title: 'Mass, g' },
 ]
 
-const number = (text: string) => {
-  const value = Number(text.trim().replace(',', '.'))
-  return text.trim() !== '' && Number.isFinite(value) ? value : undefined
-}
-
 const query = (f: Filters): CatalogueQuery => ({
   chapter: f.style.startsWith('c') ? Number(f.style.slice(1)) : undefined,
   section: f.style.startsWith('c') ? undefined : f.style || undefined,
   text: f.text || undefined,
-  boreMin: number(f.boreMin),
-  boreMax: number(f.boreMax),
-  outsideMin: number(f.outsideMin),
-  outsideMax: number(f.outsideMax),
-  widthMin: number(f.widthMin),
-  widthMax: number(f.widthMax),
+  boreMin: readNumber(f.boreMin),
+  boreMax: readNumber(f.boreMax),
+  outsideMin: readNumber(f.outsideMin),
+  outsideMax: readNumber(f.outsideMax),
+  widthMin: readNumber(f.widthMin),
+  widthMax: readNumber(f.widthMax),
   closure: f.closure || undefined,
   snapRingGroove: f.snapRingGroove,
   popularOnly: f.popularOnly,
@@ -79,12 +75,17 @@ export function CataloguePanel(props: {
   const { active, ribbonStart, list } = props
   const [catalogue, setCatalogue] = useState<CatalogueState | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [searchError, setSearchError] = useState<string | null>(null)
   const [filters, setFilters] = useState<Filters>(EMPTY)
   const [order, setOrder] = useState<{ sort: CatalogueSort; descending: boolean }>({ sort: 'bore', descending: false })
   const [take, setTake] = useState(PAGE)
   const [matches, setMatches] = useState<CatalogueMatches | null>(null)
   const [detail, setDetail] = useState<CatalogueDetail | null>(null)
-  const [model, setModel] = useState<CatalogueModel | null>(null)
+  // Another bearing was clicked and its figures are on their way
+  const [choosing, setChoosing] = useState(false)
+  // The drawing, and what it is of: the one before it stays on the screen until the next arrives
+  const [drawn, setDrawn] = useState<{ of: string; model: CatalogueModel } | null>(null)
+  const model = drawn?.model ?? null
   // What to build besides the outside: both unless unticked
   const [internals, setInternals] = useState(true)
   const [seals, setSeals] = useState(true)
@@ -93,8 +94,7 @@ export function CataloguePanel(props: {
   const cad = useCad()
   const withInternals = internals && cad.bearingInternals
   const [scan, setScan] = useForCad<IdentifiedBearings>()
-  const [result, setResult] = useForCad<BearingBuildResult>()
-  const [buildError, setBuildError] = useForCad<string>()
+  const { built, error: buildError, clear, build } = useBuild<BearingBuildResult>(props.setBusy)
   const chosenRef = useRef('')
   const panelRef = useRef<HTMLElement>(null)
   // Drawings already asked for (or being asked for), so going back to a bearing, or down the list, is instant
@@ -106,13 +106,13 @@ export function CataloguePanel(props: {
   }, [list])
 
   // The drawing of a bearing: one request per bearing, option and building system (the file name carries the CAD's extension)
+  const nameOf = ({ bearing: b }: CatalogueDetail) => `${cad.id} ${b.table} ${b.row} ${b.index} ${withInternals} ${seals}`
   const modelFor = (d: CatalogueDetail) => {
     if (modelsOf.current !== list) {
       models.current.clear()
       modelsOf.current = list
     }
-    const b = d.bearing
-    const key = `${cad.id} ${b.table} ${b.row} ${b.index} ${withInternals} ${seals}`
+    const key = nameOf(d)
     let found = models.current.get(key)
     if (!found) {
       if (models.current.size >= 60) models.current.clear()
@@ -133,10 +133,13 @@ export function CataloguePanel(props: {
     let stale = false
     modelFor(detail).then(
       (m) => {
-        if (!stale) setModel(m)
+        if (!stale) setDrawn({ of: nameOf(detail), model: m })
       },
-      () => {
-        if (!stale) setModel(null) // no bore, outside diameter and width to build from
+      (e: unknown) => {
+        if (stale) return
+        setDrawn(null)
+        // Refused: no bore, outside diameter and width to build from
+        if (!(e instanceof ApiError && e.status === 404)) setError(message(e))
       },
     )
     return () => {
@@ -174,16 +177,21 @@ export function CataloguePanel(props: {
   const loaded = catalogue?.loaded === true
   const imported = catalogue?.imported
   useEffect(() => {
-    if (!loaded) return
+    const wanted = query(filters)
+    if (!loaded || unreadable(wanted)) return
     let stale = false
     // Typing waits a moment; an answer that has been overtaken is dropped
     const timer = setTimeout(() => {
-      list.search({ ...query(filters), ...order, take }).then(
+      list.search({ ...wanted, ...order, take }).then(
         (found) => {
-          if (!stale) setMatches(found)
+          if (stale) return
+          setMatches(found)
+          setSearchError(null)
         },
         (e: unknown) => {
-          if (!stale) setError(message(e))
+          if (stale) return
+          setMatches(null) // the list on the screen is for another filter
+          setSearchError(message(e))
         },
       )
     }, 150)
@@ -201,14 +209,21 @@ export function CataloguePanel(props: {
   const select = (item: CatalogueItem) => {
     const key = `${item.table} ${item.row} ${item.index}`
     chosenRef.current = key
-    setResult(null)
-    setBuildError(null)
+    setChoosing(true)
+    setError(null)
+    clear()
     // An answer for a bearing that is no longer the chosen one is dropped
     list.bearing(item).then(
       (d) => {
-        if (chosenRef.current === key) setDetail(d)
+        if (chosenRef.current !== key) return
+        setDetail(d)
+        setChoosing(false)
       },
-      (e: unknown) => setError(message(e)),
+      (e: unknown) => {
+        if (chosenRef.current !== key) return
+        setError(message(e))
+        setChoosing(false)
+      },
     )
   }
 
@@ -233,22 +248,7 @@ export function CataloguePanel(props: {
     setView('list')
   }
 
-  const build = async () => {
-    if (!detail) return
-    props.setBusy('build')
-    setResult(null)
-    setBuildError(null)
-    try {
-      setResult(await list.build(detail, { internals: withInternals, seals }))
-    } catch (e) {
-      setBuildError(message(e))
-    } finally {
-      props.setBusy(null)
-    }
-  }
-
-  const canBuild = props.connected && props.busy === null && model !== null
-  const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
+  const canBuild = props.connected && props.busy === null && detail !== null && !choosing && drawn?.of === nameOf(detail)
 
   const sortBy = (sort: CatalogueSort) => setOrder((o) => ({ sort, descending: o.sort === sort && !o.descending }))
 
@@ -261,6 +261,7 @@ export function CataloguePanel(props: {
           inputMode="decimal"
           aria-label={`${label} ${i === 0 ? 'from' : 'to'}`}
           placeholder={`${symbol} ${i === 0 ? 'from' : 'to'}`}
+          aria-invalid={Number.isNaN(readNumber(String(filters[key]))) || undefined}
           value={String(filters[key])}
           onChange={(e) => update({ [key]: e.target.value })}
         />
@@ -271,6 +272,8 @@ export function CataloguePanel(props: {
   const panel = (
     <>
       {error && <p className="status bad" role="alert">{error}</p>}
+      {searchError && <p className="status bad" role="alert">{searchError}</p>}
+      {unreadable(query(filters)) && <p className="status bad" role="alert">{UNREADABLE}</p>}
 
       {loaded && (
         <Group title="Filter">
@@ -371,27 +374,7 @@ export function CataloguePanel(props: {
           )}
         </Group>
       )}
-      {buildError && <p className="status bad" role="alert">{buildError}</p>}
-
-      {result && (
-        <Group title="Result">
-          <p className={`status ${allPass ? 'ok' : 'bad'}`}>
-            Built <strong>{result.document}</strong>:{' '}
-            {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
-          </p>
-          {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
-          <SavePanel
-            key={result.document}
-            label="Save to folder"
-            placeholder="C:\Bearings"
-            remembered="bearingFolder"
-            page="bearings"
-            fileName={result.fileName}
-            save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite, true)}
-          />
-          <CheckTable checks={result.checks} />
-        </Group>
-      )}
+      <BuiltGroup built={built} error={buildError} placeholder="C:\Bearings" remembered="bearingFolder" page="bearings" />
     </>
   )
 
@@ -413,10 +396,10 @@ export function CataloguePanel(props: {
           panel={panelRef}
           canBuild={canBuild}
           building={props.busy === 'build'}
-          canSave={result !== null}
+          canSave={built !== null}
           canPrint={model !== null}
           sheet={model?.sheet ?? null}
-          onBuild={() => void build()}
+          onBuild={() => detail && void build(() => list.build(detail, { internals: withInternals, seals }))}
           onReset={() => {
             setTake(PAGE)
             setFilters(EMPTY)

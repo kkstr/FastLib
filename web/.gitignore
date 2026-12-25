@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# The browser tests' leftovers
+test-results
+playwright-report

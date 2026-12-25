@@ -180,6 +180,7 @@ function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings,
     try {
       const { pdm: next, notes } = await api.savePdm(draft)
       onSaved(next, notes)
+      pdmState.set({ version: pdmState.get().version + 1 })
       foldersChanged(await api.settings())
       setDraft(next)
       setSaved(true)
@@ -249,6 +250,7 @@ export function PdmMenu({ openLibrary }: { openLibrary: () => void }) {
       const saved = await api.savePdm({ ...pdm, ...change })
       show(saved.pdm)
       setNotes(saved.notes)
+      pdmState.set({ version: pdmState.get().version + 1 })
       foldersChanged(await api.settings())
     } catch (e) {
       show(previous)

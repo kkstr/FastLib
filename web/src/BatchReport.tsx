@@ -1,4 +1,3 @@
-import { api } from './api'
 import type { Batch } from './batch'
 
 /** What the running (or last) batch has done. */
@@ -16,13 +15,6 @@ export function BatchReport({ batch }: { batch: Batch }) {
     Stopped: `Batch stopped: ${progress.stopReason}`,
   }[progress.state]
 
-  const cancel = () => {
-    api.batchCancel().then(
-      (r) => batch.setProgress(r.progress),
-      () => {},
-    )
-  }
-
   return (
     <div className="result">
       <p className={`status ${running ? 'idle' : ok ? 'ok' : 'bad'}`} role="status">
@@ -35,7 +27,9 @@ export function BatchReport({ batch }: { batch: Batch }) {
       </p>
       {running && (
         <>
-          <button type="button" onClick={cancel}>Cancel after this part</button>
+          <button type="button" disabled={batch.cancelling} onClick={() => void batch.cancel()}>
+            {batch.cancelling ? 'Cancelling after this part…' : 'Cancel after this part'}
+          </button>
           <span className="hint"> Leave the CAD system alone while it runs.</span>
         </>
       )}
