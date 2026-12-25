@@ -80,8 +80,9 @@ public static class MetricData
     internal static readonly double?[] CollarButtonDc = [null, null, 6.9, 9.4, 11.8, 13.6, 17.8, 21.9, 26, null, 34, null, null, null];
     internal static readonly double?[] CollarButtonC = [null, null, 0.7, 0.8, 1, 1.2, 1.5, 2, 2.4, null, 2.8, null, null, null];
 
-    // NYL_H (ISO 7040 overall height).
-    internal static readonly double?[] NylocH = [null, null, 4.5, 6, 6.8, 8, 9.5, 11.5, 14, 16, 18, 22, 27, 32];
+    // Overall height h max of ISO 7040:2012, table 1 (the 2025 edition has M5 and M20 higher). Not the macro's NYL_H: from
+    // M10 up that had 11.5, 14, 16, 18, 22, 27, 32, of which some are DIN 982's (corrected 2026-12-25).
+    internal static readonly double?[] NylocH = [null, null, 4.5, 6, 6.8, 8, 9.5, 11.9, 14.9, 17, 19.1, 22.8, 27.1, 32.6];
 
     // SET_* (ISO 4026 - 4029): socket s and depth t, point diameter dp, dog length z, cup diameter dz.
     internal static readonly double?[] SetS = [0.9, 1.3, 1.5, 2, 2.5, 3, 4, 5, 6, null, 8, 10, 12, null];
@@ -96,9 +97,10 @@ public static class MetricData
     internal static readonly double?[] W89H = [0.3, 0.5, 0.5, 0.8, 1, 1.6, 1.6, 2, 2.5, 2.5, 3, 3, 4, 4];
     internal static readonly double?[] W92D2 = [4.5, 5, 6, 8, 9, 11, 15, 18, 20, 24, 28, 34, 39, 50];
     internal static readonly double?[] W92H = [0.3, 0.5, 0.5, 0.5, 1, 1.6, 1.6, 1.6, 2, 2.5, 2.5, 3, 4, 4];
-    internal static readonly double?[] W93D1 = [null, null, 3.2, 4.3, 5.3, 6.4, 8.4, 10.5, 13, 15, 17, 22, 26, 33];
+    // ISO 7093-1:2000, tables 1 and 2. The macro had DIN 9021's M5 thickness (1.2) and M20 / M24 holes (22, 26), corrected 2026-12-25.
+    internal static readonly double?[] W93D1 = [null, null, 3.2, 4.3, 5.3, 6.4, 8.4, 10.5, 13, 15, 17, 21, 25, 33];
     internal static readonly double?[] W93D2 = [null, null, 9, 12, 15, 18, 24, 30, 37, 44, 50, 60, 72, 92];
-    internal static readonly double?[] W93H = [null, null, 0.8, 1, 1.2, 1.6, 2, 2.5, 3, 3, 3, 4, 5, 6];
+    internal static readonly double?[] W93H = [null, null, 0.8, 1, 1, 1.6, 2, 2.5, 3, 3, 3, 4, 5, 6];
     internal static readonly double?[] W94D1 = [null, null, null, null, 5.5, 6.6, 9, 11, 13.5, 15.5, 17.5, 22, 26, 33];
     internal static readonly double?[] W94D2 = [null, null, null, null, 18, 22, 28, 34, 44, 50, 56, 72, 85, 105];
     internal static readonly double?[] W94H = [null, null, null, null, 2, 2, 3, 3, 4, 4, 5, 6, 6, 6];

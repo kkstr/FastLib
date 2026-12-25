@@ -44,6 +44,11 @@ public class BearingTests
                 Assert.Equal(21, d.Length);
                 var firstCode = series.Key == "2" ? 2 : series.Key == "3" ? 3 : 0;
                 Assert.Equal(Enumerable.Range(firstCode, 21 - firstCode).Where(c => d[c] != "-"), series.Sizes.Select(s => s.BoreCode));
+                if (series.Key == "511")
+                {
+                    (r[4], r[11]) = ("0.3", "0.6"); // the macro's 0.6 and 1 are wrong: SKF's and NSK's catalogues agree
+                }
+
                 foreach (var size in series.Sizes)
                 {
                     Assert.Equal(FormattableString.Invariant($"{size.Outside} {size.Width} {size.CornerRadius}"),

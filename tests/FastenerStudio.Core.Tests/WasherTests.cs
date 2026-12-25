@@ -22,6 +22,19 @@ public class WasherTests
     }
 
     [Fact]
+    public void Large_washers_are_those_of_ISO_7093_1()
+    {
+        // ISO 7093-1:2000, tables 1 and 2: hole, outside, thickness. The macro had some of DIN 9021's.
+        (double, double, double)[] table =
+        [
+            (3.2, 9, 0.8), (4.3, 12, 1), (5.3, 15, 1), (6.4, 18, 1.6), (8.4, 24, 2), (10.5, 30, 2.5),
+            (13, 37, 3), (15, 44, 3), (17, 50, 3), (21, 60, 4), (25, 72, 5), (33, 92, 6),
+        ];
+        Assert.Equal(table, FastenerTypes.SizesFor(FastenerTypes.Find("iso7093")!).Select(s => Eval("iso7093", s.Label).Washer!)
+            .Select(w => (w.InsideDiameter, w.OutsideDiameter, w.Thickness)));
+    }
+
+    [Fact]
     public void Washer_names_and_data_match_macro()
     {
         var e = Eval("iso7089", "M10");

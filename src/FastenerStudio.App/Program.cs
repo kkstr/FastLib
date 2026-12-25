@@ -5,7 +5,6 @@ using FastenerStudio.App;
 using FastenerStudio.Cad.Inventor;
 using FastenerStudio.Cad.SolidWorks;
 using FastenerStudio.Core.Cad;
-using Microsoft.AspNetCore.HostFiltering;
 using Microsoft.Extensions.FileProviders;
 
 // Not a run of the program: save this computer's CAD artwork for builds to carry (installer\save-art.ps1)
@@ -43,8 +42,9 @@ if (instance is { IsFirst: false })
 // (port 0 = any free one, if something else has it). Development has its own, which the Vite dev server proxies to.
 var port = builder.Environment.IsDevelopment() ? 5136 : LocalPort.Usual();
 builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback, port));
-// Answer only to the names of this computer: stops a web site reaching the API through a DNS name of its own.
-builder.Services.Configure<HostFilteringOptions>(o => o.AllowedHosts = ["localhost", "127.0.0.1", Browser.Name]);
+builder.Services.AddLocalOnly();
+// When it is told to stop, a part that is being saved is finished first: cut off, it would stay checked out
+builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(60));
 
 builder.Services.AddSingleton<ICadAdapter, SolidWorksAdapter>();
 builder.Services.AddSingleton<ICadAdapter, InventorAdapter>();
@@ -55,6 +55,7 @@ builder.Services.AddSingleton<NxIcons>();
 builder.Services.AddSingleton<CadLogos>();
 builder.Services.AddSingleton<CadThemes>();
 builder.Services.AddSingleton<BatchService>();
+builder.Services.AddHostedService(services => services.GetRequiredService<BatchService>());
 builder.Services.AddSingleton<UserSettingsStore>();
 builder.Services.AddSingleton<PdmService>();
 builder.Services.AddSingleton<CatalogueStore>();
@@ -70,22 +71,7 @@ if (desktop)
     app.Services.GetRequiredService<PdmService>().AdoptPdmLite();
 }
 
-// Changes only from this program's own page: another site may send a form here, but the browser marks it with
-// that site's origin.
-app.Use(async (context, next) =>
-{
-    var request = context.Request;
-    if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)
-        && request.Headers.Origin.ToString() is { Length: > 0 } origin
-        && !(Uri.TryCreate(origin, UriKind.Absolute, out var from)
-             && string.Equals(from.Authority, request.Host.Value, StringComparison.OrdinalIgnoreCase)))
-    {
-        context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        return;
-    }
-
-    await next(context);
-});
+app.UseLocalOnly();
 
 // The built web UI is embedded in the exe (web/dist -> wwwroot).
 var webFiles = new ManifestEmbeddedFileProvider(Assembly.GetExecutingAssembly(), "wwwroot");

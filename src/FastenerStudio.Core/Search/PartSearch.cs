@@ -63,7 +63,7 @@ public static partial class PartSearch
         _ => "pin",
     };
 
-    [GeneratedRegex(@"\b(?:m)?(?<d>\d+(?:[.,]\d+)?)\s*[x×*]\s*(?:(?<p>\d+[.,]\d+)\s*[x×*]\s*)?(?<l>\d+(?:[.,]\d+)?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(?:m)?(?<d>\d+(?:[.,]\d+)?)\s*[x×*]\s*(?:(?<p>\d(?:[.,]\d+)?)\s*[x×*]\s*)?(?<l>\d+(?:[.,]\d+)?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SizeAndLength();
 
     [GeneratedRegex(@"\bm(?<d>\d+(?:[.,]\d+)?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

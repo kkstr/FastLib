@@ -13,9 +13,7 @@ namespace FastenerStudio.App;
 
 internal static class Browser
 {
-    /// <summary>The name the page is shown under. Browsers send any *.localhost name to this computer (RFC 6761), so
-    /// it needs no hosts-file entry or administrator, and the address bar reads fastlib.localhost:5137.</summary>
-    public const string Name = "fastlib.localhost";
+    private const string Name = LocalOnly.Name;
 
     /// <summary>The page's address as the browser is given it, from the one Kestrel listens on.</summary>
     public static string Friendly(string listening) => listening.Replace("//127.0.0.1:", $"//{Name}:", StringComparison.Ordinal);
@@ -130,7 +128,7 @@ internal sealed class SingleInstance : IDisposable
             {
                 using var map = MemoryMappedFile.OpenExisting(AddressName);
                 using var reader = new BinaryReader(map.CreateViewStream());
-                if (reader.ReadString() is var url && url.StartsWith($"http://{Browser.Name}:", StringComparison.Ordinal))
+                if (reader.ReadString() is var url && url.StartsWith($"http://{LocalOnly.Name}:", StringComparison.Ordinal))
                 {
                     return url;
                 }

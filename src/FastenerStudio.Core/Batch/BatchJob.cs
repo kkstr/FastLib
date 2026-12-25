@@ -65,6 +65,9 @@ public sealed class BatchJob
 
     public string Folder { get; }
 
+    /// <summary>Its parts are checked in to a vault, which takes time too.</summary>
+    public bool UsesVault => _pdm is not null;
+
     public BatchProgress Progress
     {
         get

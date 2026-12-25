@@ -11,7 +11,7 @@ internal static class SettingsApi
         api.MapGet("/settings", (PdmService pdm) => pdm.ForPage());
 
         // The PDM mode and what it needs to know about the vault.
-        api.MapPost("/settings/pdm", async (PdmSettings request, PdmService service, CadRouter cads, UserSettingsStore store) =>
+        api.MapPost("/settings/pdm", (PdmSettings request, PdmService service, CadRouter cads, UserSettingsStore store) => LibraryApi.Alone(async () =>
         {
             string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
             var pdm = request with
@@ -49,7 +49,7 @@ internal static class SettingsApi
             {
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["pdm"] = [ex.Message] });
             }
-        });
+        }));
 
         // How the page is dressed, remembered between runs. It says nothing about which CAD system builds.
         // Save each new part into its folder as soon as it is built (never replaces a file that is already there).

@@ -93,6 +93,26 @@ $cases['the part is open'] = {
     Write-Host "     $($saved.message)"
     Tidy 'open'
 }
+$cases['a part with changes of one''s own'] = {
+    $path = "$work\$bolts\$boltName"
+    Helper 'check-out', '--', $path | Out-Null
+    $saved = Save (Build $bolt) "$work\$bolts" -Overwrite
+    Same 'checked out with nothing done to it, it may be replaced' 'Saved' $saved.status
+    [FastLibTest.Sw]::CloseAll($sw)
+    $version = (In-Vault "$bolts\$boltName").latest_version
+    Helper 'check-out', '--', $path | Out-Null
+    [IO.File]::WriteAllText($path, 'my own work')
+    $saved = Save (Build $bolt) "$work\$bolts" -Overwrite
+    Same 'with changes it is left alone' 'ReadOnly' $saved.status
+    Write-Host "     $($saved.message)"
+    $plan = Api '/batch/plan' @{ batch = @{ template = $bolt; fromSize = 'M10'; toSize = 'M10' }; folder = "$work\$bolts" }
+    Like 'and the plan says so' "*$boltName is checked out to you here, with changes*" "$($plan.vault.plan.refusedList)"
+    Same 'nothing happened to it' "my own work $version True" "$([IO.File]::ReadAllText($path)) $((In-Vault "$bolts\$boltName").latest_version) $((Helper 'status', $path).held_here)"
+    Helper 'undo-check-out', '--', $path | Out-Null
+    Remove-Copy $path
+    Helper 'open', '--', $boltName | Out-Null
+    Tidy 'own changes'
+}
 $cases['a batch'] = {
     $nut = @{ typeId = 'iso4032'; size = 'M6'; grade = '8' }
     $names = @{}

@@ -25,6 +25,9 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
     public const string Helper = "pdm-helper.exe";
     public const string Menu = "PdmLite.Menu.exe";
 
+    /// <summary>Long, because a check-in may wait for SOLIDWORKS and for the upload of a large part.</summary>
+    public static readonly TimeSpan Timeout = TimeSpan.FromMinutes(10);
+
     public string Name => "PDMLite";
 
     public bool NamesAreUnique => true;
@@ -76,7 +79,28 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
 
     public void CheckOut(string path) => Ask(Helper, ["check-out", "--", path]);
 
-    public void UndoCheckOut(string path) => Ask(Helper, ["undo-check-out", "--", path]);
+    /// <summary>PDMLite keeps a copy that has changed, but here that is only what is left of a save that failed.</summary>
+    public void UndoCheckOut(string path)
+    {
+        if (Is(Ask(Helper, ["undo-check-out", "--", path]), "has_changes"))
+        {
+            PutBack(path);
+        }
+    }
+
+    public void PutBack(string path)
+    {
+        try
+        {
+            File.Delete(path); // PDMLite never overwrites a copy with changes
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new VaultException(ex.Message, ex);
+        }
+
+        GetLatest(FileName(path));
+    }
 
     /// <summary>The card is read from the part itself, so <paramref name="variables"/> aren't used.</summary>
     public string? CheckIn(string path, IReadOnlyDictionary<string, string> variables, string comment)
@@ -214,6 +238,8 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
             Elsewhere = renamed || string.IsNullOrEmpty(elsewhere) ? null : elsewhere,
             Folder = Text(file, "folder"),
             VaultName = name,
+            // PDMLite knows a copy by its content: one that is none of the vault's versions has changes
+            HasChanges = Is(row, "missing") ? false : row is JsonObject told && told.ContainsKey("local_version") ? told["local_version"] is null : null,
             PartNumber = number,
         };
     }

@@ -78,8 +78,12 @@ Lists | ConvertTo-Json | Set-Content $listsSaved -Encoding UTF8
 # ---- PDMLite's program for checking in, from its source
 $compiler = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $redist | Copy-Item -Destination $programs
-$sources = 'Helper.cs', 'CadFile.cs', 'VaultActions.cs', 'Relocator.cs', 'FileTree.cs', 'FileStatus.cs', 'Icons.cs', 'Theme.cs', 'Ui.cs', 'Windows.cs', 'Menu.cs' |
-    ForEach-Object { Join-Path "$PdmLite\addin" $_ }
+# Of the files that its own setup.ps1 makes it from, so that a new one there is not missed here
+$setup = [Management.Automation.Language.Parser]::ParseFile((Resolve-Path "$PdmLite\addin\setup.ps1"), [ref]$null, [ref]$null)
+$list = $setup.Find({ param($at) $at -is [Management.Automation.Language.AssignmentStatementAst] -and $at.Left.Extent.Text -eq '$menuSources' }, $true)
+$sources = @(if ($list) { $list.Right.FindAll({ param($at) $at -is [Management.Automation.Language.StringConstantExpressionAst] -and $at.Value -like '*.cs' }, $true) } ) |
+    ForEach-Object { Join-Path "$PdmLite\addin" $_.Value }
+if (-not $sources) { throw "PDMLite's addin\setup.ps1 has no `$menuSources any more: say here how PdmLite.Menu.exe is made." }
 & $compiler /nologo /target:winexe /platform:x64 "/out:$programs\PdmLite.Menu.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll ($redist | ForEach-Object { "/reference:$_" }) $sources
 if ($LASTEXITCODE -ne 0) { throw 'PDMLite did not build.' }
 Copy-Item "$built\pdm-helper.exe" $programs

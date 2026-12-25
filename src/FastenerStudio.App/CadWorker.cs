@@ -22,7 +22,11 @@ public sealed class CadWorker : IDisposable
     {
         _adapter = adapter;
         _thread = new Thread(Run) { IsBackground = true, Name = "CAD" };
-        _thread.SetApartmentState(ApartmentState.STA);
+        if (OperatingSystem.IsWindows()) // elsewhere only in tests
+        {
+            _thread.SetApartmentState(ApartmentState.STA);
+        }
+
         _thread.Start();
     }
 
@@ -94,7 +98,10 @@ public sealed class CadWorker : IDisposable
 
     /// <exception cref="CadException">The call failed, or got no answer within <see cref="Timeout"/> (for example
     /// while the CAD system shows a message). A call that timed out keeps the CAD thread until it returns.</exception>
-    public async Task<T> Invoke<T>(Func<ICadAdapter, T> call)
+    public Task<T> Invoke<T>(Func<ICadAdapter, T> call) => Invoke(call, Timeout);
+
+    /// <summary>With another limit than <see cref="Timeout"/>, for a call that does more than talk to the CAD system.</summary>
+    public async Task<T> Invoke<T>(Func<ICadAdapter, T> call, TimeSpan timeout)
     {
         var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         Interlocked.Increment(ref _pending);
@@ -116,11 +123,11 @@ public sealed class CadWorker : IDisposable
 
         try
         {
-            return await done.Task.WaitAsync(Timeout).ConfigureAwait(false);
+            return await done.Task.WaitAsync(timeout).ConfigureAwait(false);
         }
         catch (TimeoutException ex)
         {
-            throw new CadException("wait", $"{_adapter.Name} has not answered for {Timeout.TotalMinutes:0} minutes. " +
+            throw new CadException("wait", $"{_adapter.Name} has not answered for {timeout.TotalMinutes:0} minutes. " +
                 "It may be showing a message: check it.", ex);
         }
     }
@@ -136,7 +143,9 @@ public sealed class CadWorker : IDisposable
     public void Dispose()
     {
         _queue.CompleteAdding();
-        _thread.Join(TimeSpan.FromSeconds(5));
-        _queue.Dispose();
+        if (_thread.Join(TimeSpan.FromSeconds(5)))
+        {
+            _queue.Dispose(); // not under a call that still runs
+        }
     }
 }

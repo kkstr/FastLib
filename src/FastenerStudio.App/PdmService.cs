@@ -7,7 +7,8 @@ namespace FastenerStudio.App;
 /// PDM mode: whether it is on, whether it has what it needs, and the session the batch and save use. The vault
 /// itself is PDMLite's, or one <see cref="EpdmVault"/> for the program's life.
 /// </summary>
-internal sealed class PdmService(UserSettingsStore store) : IDisposable
+/// <param name="programs">Stands in for PDMLite's programs in tests.</param>
+internal sealed class PdmService(UserSettingsStore store, PdmLiteRunner? programs = null) : IDisposable
 {
     /// <summary>
     /// Where PDMLite's installer puts its programs. FASTENERSTUDIO_PDMLITE_DIR names another folder, so that a test
@@ -18,12 +19,16 @@ internal sealed class PdmService(UserSettingsStore store) : IDisposable
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PDMLite");
 
     private readonly EpdmVault _vault = new();
-    // Long, because a check-in may wait for SOLIDWORKS and for the upload of a large part.
-    private readonly PdmLiteVault _pdmLite = new(PdmLiteVault.Programs(PdmLiteFolder, TimeSpan.FromMinutes(10)));
+    private readonly PdmLiteVault _pdmLite = new(programs ?? PdmLiteVault.Programs(PdmLiteFolder, PdmLiteVault.Timeout));
 
     /// <summary>Refuses a computer without PDMLite, or with one that would open a window where this program needs none.</summary>
-    private static void RequirePdmLite()
+    private void RequirePdmLite()
     {
+        if (programs is not null)
+        {
+            return;
+        }
+
         if (!File.Exists(Path.Combine(PdmLiteFolder, PdmLiteVault.Helper)))
         {
             throw new VaultException("PDMLite is not installed on this computer.");
