@@ -30,7 +30,7 @@ internal static class ProfileApi
 
         api.MapPost("/profiles/csv", (CsvRequest request, UserSettingsStore store) =>
             request.Text is { Length: > 0 and <= ProfileExtras.MaxBytes } text
-                ? Results.Ok(ProfileExtras.Import(store, text))
+                ? ProfileExtras.Import(store, text)
                 : Results.BadRequest(new { error = "That is not a CSV file of profile sizes (empty, or over 5 MB)." }));
 
         api.MapPost("/profiles/csv/clear", (UserSettingsStore store) => Results.Ok(ProfileExtras.Clear(store)));
@@ -243,23 +243,30 @@ internal static class ProfileExtras
         }
     }
 
-    public static object Import(UserSettingsStore store, string text)
+    /// <summary>A file with nothing usable in it is refused, so that a wrong choice doesn't take away the sizes that are there.</summary>
+    public static IResult Import(UserSettingsStore store, string text)
     {
+        var found = ProfileCsv.Apply(text, ProfileCatalogue.BuiltIn).Report;
+        if (found.Added + found.Changed + found.NewTypes == 0)
+        {
+            var why = found.FirstProblem is { } first ? $" ({first})" : "";
+            return Results.BadRequest(new { error = $"That file has no profile sizes that can be used{why}. Nothing was changed." });
+        }
+
         lock (Gate)
         {
             _report = ProfileCatalogue.UseExtra(text);
             _active = true;
             try
             {
-                Directory.CreateDirectory(store.Folder);
-                File.WriteAllText(Path.Combine(store.Folder, FileName), text);
+                SafeFile.Write(Path.Combine(store.Folder, FileName), text);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // Used for this run, but not kept
             }
 
-            return new { active = true, report = _report.Summary, types = ProfileCatalogue.Types.Count };
+            return Results.Ok(new { active = true, report = _report.Summary, types = ProfileCatalogue.Types.Count });
         }
     }
 

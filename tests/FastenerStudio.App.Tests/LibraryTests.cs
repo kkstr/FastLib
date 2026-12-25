@@ -87,6 +87,31 @@ public class LibraryTests
     }
 
     [Fact]
+    public async Task A_CSV_without_a_usable_row_leaves_the_sizes_that_were_there()
+    {
+        await using var host = await Host.Start(vault: false);
+        var kept = Path.Combine(host.Root, "settings", "profiles-extra.csv");
+        try
+        {
+            const string Good = "AU_CHS,99.9 x 9.9,,99.9,9.9";
+            var state = await host.Post("/profiles/csv", new { text = Good });
+            foreach (var bad in (string[])["just some text", "NOPE,1 x 1,,1,1", "// a comment", " \n"])
+            {
+                var said = await host.Post("/profiles/csv", new { text = bad }, status: 400);
+                Assert.Contains("Nothing was changed", (string?)said["error"], StringComparison.Ordinal);
+            }
+
+            Assert.Equal(state.ToJsonString(), (await host.Get("/profiles/csv")).ToJsonString());
+            Assert.Equal(Good, await File.ReadAllTextAsync(kept));
+            Assert.Contains("99.9 x 9.9", (await host.Get("/profiles/types")).ToJsonString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            await host.Post("/profiles/csv/clear", new { });
+        }
+    }
+
+    [Fact]
     public void A_write_that_is_cut_off_leaves_the_file_that_was_there()
     {
         var folder = Directory.CreateTempSubdirectory("fssafe").FullName;
