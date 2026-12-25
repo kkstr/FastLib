@@ -67,6 +67,7 @@ public static class BatchRunner
             try
             {
                 vaultFile = pdm.Begin(path);
+                path = vaultFile.Path; // the vault may have it in another folder
             }
             catch (VaultException ex)
             {

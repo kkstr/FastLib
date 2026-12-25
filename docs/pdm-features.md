@@ -8,8 +8,13 @@ Owner's request, 2026-12-24: make FastLib work around PDMLite, and make its prop
 this section is Claude's design.
 
 - **Nothing to set up.** Where a new enough PDMLite is installed and has a vault folder, FastLib uses it from the first
-  start, once. Switching it off, or choosing the other vault, is kept. The folders to save in move into the vault
-  (`Hardware\Fasteners`, `Weldments`, `Bearings`) and go back where they were when it is switched off.
+  start, once. Switching it off, or choosing the other vault, is kept.
+- **A folder for each tab** (owner, 2026-12-25), named as the tab: `Hardware\Bolts & Screws`, `Nuts & Washers`,
+  `Misc Hardware` (with the pins), `Weldments`, `Bearings` and `Gears`. `Core/Library/LibraryTab` decides, and a test holds it
+  against the page's own list. Another folder can be typed for one save; the next part goes to its tab's folder again. The
+  folders to save in without a vault stay as they were.
+- **A part that is in another folder of `Hardware`**, such as `Hardware\Fasteners` from before, counts as there and is replaced
+  there. FastLib never moves, renames or deletes one: that is done in PDMLite.
 - **How it talks to the vault:** through PDMLite's own programs in `Program Files\PDMLite`, which hold the sign-in.
   `pdm-helper.exe` looks files up and checks them out. `PdmLite.Menu.exe --quiet check-in` checks a part in, because that is
   the same check-in as by hand: it writes the part number, weight, material and title block. FastLib never sees a password
@@ -17,24 +22,41 @@ this section is Claude's design.
 - **Saving:** a new part is saved and checked in while it is open, and the page says its part number. One of the same name is
   shown with its number, state and folder, wherever it is in the vault, with a button to open it instead.
 - **Left alone:** released and approved parts, parts that somebody else has, renamed or deleted ones, and names that are used
-  in another folder. The batch plan says how many and why before anything is built. The report counts them as left alone, and
+  in a folder outside `Hardware`. The batch plan says how many and why before anything is built. The report counts them as left alone, and
   they don't stop a batch.
 - **When the check-in fails**, for instance because the server has gone: a part from the Save box stays in the vault folder and
   the button becomes **Check in again**. A new part from a batch is removed again, so that the next run makes it instead of
   skipping it as already there. One that was being replaced stays checked out.
 - **Weldment profiles** (`.SLDLFP`) are kept in the vault like any other file, without a part number or a filled data card,
   because PDMLite only reads parts, assemblies and drawings.
-- **221 profile file names are used by two or more kinds of section** (`26.9x2.0.SLDLFP` is a CHS in both AS/NZS and EN), and a
-  vault holds each name once. Only the first of each can be saved there, unless another name is typed. Not decided yet.
+- **Profile names have the type and the standard** (owner, 2026-12-25), because a vault holds each name once and 221 were shared:
+  `26.9x2.0_CHS_AS-NZS1163` and `26.9x2.0_CHS_EN10219`. The rule is in `docs/vba-porting-notes.md`, and is the same without a
+  vault. Files from before keep their names, and the page says when there are any.
+- **SOLIDWORKS takes its library from the vault** (owner, 2026-12-25): Manage > Library Set-up, below.
 - **Data card:** the card reads the properties in the file. `PartName` is written into every part for it. `PartNo` starts as
   the file name and becomes the vault's number at the first check-in. Description, Material and PartName are on PDMLite's
   card from the start. The PDM menu shows which others are only in the file (Standard, Size, Grade, Thread, Designation,
   Supplier) and adds them on request, which takes an administrator of the vault.
 
+### SOLIDWORKS' library in the vault
+
+Only the button in **Library Set-up** does this, and it says first what goes. SOLIDWORKS' Design Library list gets `Hardware`
+and its weldment profile list gets `Hardware\Weldments`, both first. SOLIDWORKS' own folders and FastLib's library from before go
+out of the lists. Folders that somebody added stay. Each one that is outside the vault is shown with a tick to keep it. The
+lists from before are in `library-backup-vault.json` next to the settings. **Put back**, or switching PDMLite off, restores them
+and keeps what was added since. That takes a running SOLIDWORKS; without one the page says what is left to do.
+
+`Hardware\Weldments\<standard>\<type>\<size>.SLDLFP` is the depth SOLIDWORKS wants for its Standard, Type and Size boxes.
+
+**Files that aren't downloaded** are listed in both, read-only, because PDMLite's background program makes an entry for every
+file. Dragging one into an assembly, or choosing the profile, downloads it. Showing the list doesn't. When that program isn't
+running, or the server is away, SOLIDWORKS can't open one that isn't on the computer; those that are keep working.
+
 **Tested all the way through in SOLIDWORKS (2026-12-25)** with `tests/vault/run.ps1`: new and replaced fasteners, batches with
 released parts and parts of somebody else, a bearing, weldment profiles, and the server going away before and during a check-in.
-It makes a vault, a server and settings of its own and never uses the real ones. Not covered: clicking in the page itself,
-a vault folder that PDMLite's File Explorer program is looking after at the same time, and a server on another computer.
+It makes a vault, a server and settings of its own and never uses the real ones. It
+puts SOLIDWORKS' own lists of folders back afterwards and checks that they are the same. Not covered: clicking in the page
+itself, dragging with the mouse from the Design Library, and a server on another computer.
 
 ## SOLIDWORKS PDM
 

@@ -40,7 +40,7 @@ public sealed record ProfileCsvReport(int Added, int Changed, int NewTypes, int 
 /// point); double quotes protect a delimiter.
 /// <c>#TYPE,key,region,label,folder,standard,grade,shape,unit,prefix</c> defines a type (an existing key adds to that
 /// type instead); <c>key,size label,file name,value1,value2,...</c> is one size, values in the shape's order and the
-/// type's unit. A blank file name uses the label; a label already there is replaced.
+/// type's unit. A blank file name uses the label, and <see cref="ProfileNames"/> adds the type and the standard to it; a label already there is replaced.
 /// </summary>
 public static class ProfileCsv
 {
@@ -204,6 +204,7 @@ public static class ProfileCsv
         text.Append("' rows with an existing type key and size label replace that size, new labels add sizes.\r\n");
         text.Append("' #TYPE,key,region,label,folder,standard,grade,shape,unit,description prefix\r\n");
         text.Append("' key,size label,file name,values in the shape's order and the type's unit\r\n");
+        text.Append("' The type and the standard are added to the file name, as in 26.9x2.0_CHS_AS-NZS1163.\r\n");
         text.Append("' A new key needs its own #TYPE line first. Delete the rows you don't change.\r\n");
         foreach (var shape in Shapes)
         {

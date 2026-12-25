@@ -49,6 +49,8 @@ public sealed class PdmTests : IDisposable
 
         public string? Refusal { get; init; }
 
+        public bool NamesAreUnique { get; init; }
+
         public VaultStatus Connect(string vaultName) => new(true, "ok", vaultName, "");
 
         public VaultFileInfo Inspect(string path)
@@ -56,7 +58,10 @@ public sealed class PdmTests : IDisposable
             Calls.Add("inspect");
             if (!Files.Contains(path))
             {
-                return VaultFileInfo.NotInVault;
+                var at = Files.FirstOrDefault(f => Path.GetFileName(f) == Path.GetFileName(path));
+                return NamesAreUnique && at is not null
+                    ? new VaultFileInfo(true) { Elsewhere = at, Refusal = "it is somewhere else" }
+                    : VaultFileInfo.NotInVault;
             }
 
             return LockedBy.TryGetValue(path, out var who)
@@ -300,6 +305,33 @@ public sealed class PdmTests : IDisposable
         Assert.Empty(vault.Calls);
     }
 
+    [Theory]
+    [InlineData("Fasteners", true)]
+    [InlineData("Projects", false)]
+    public void A_part_in_another_folder_of_the_library_is_used_where_it_is(string folder, bool library)
+    {
+        var item = Washer();
+        var hardware = Path.Combine(_root, "Hardware");
+        var there = Path.Combine(library ? hardware : _root, folder, item.FileName);
+        Directory.CreateDirectory(Path.GetDirectoryName(there)!);
+        File.WriteAllText(there, "old");
+        File.SetAttributes(there, FileAttributes.ReadOnly);
+        var vault = new FakeVault { NamesAreUnique = true };
+        vault.Files.Add(there);
+        var session = new PdmSession(vault, Config() with { LibraryRoot = hardware });
+        var tab = Path.Combine(hardware, "Nuts & Washers");
+
+        var plan = session.Plan([item], tab);
+        Assert.Equal(library ? (0, 1, 0, 1, 1, 0) : (0, 0, 1, 0, 0, 1),
+            (plan.Add, plan.CheckOut, plan.Refused, plan.Elsewhere, plan.NotHere, plan.NotHereLeftAlone));
+
+        Assert.Equal(BatchOutcome.SkippedExists, BatchRunner.Process(new BatchTests.FakeCad(), item, tab, false, session).Outcome);
+        Assert.Equal(library ? BatchOutcome.Replaced : BatchOutcome.ReadOnly, BatchRunner.Process(new BatchTests.FakeCad(), item, tab, true, session).Outcome);
+        Assert.False(File.Exists(Path.Combine(tab, item.FileName)));
+        Assert.Equal(library, vault.Calls.Contains("checkin"));
+        Assert.Equal(library, File.ReadAllText(there) != "old");
+    }
+
     [Fact]
     public void Only_the_card_variables_that_have_names_are_filled()
     {
@@ -331,6 +363,18 @@ public sealed class PdmTests : IDisposable
         Assert.Equal(0, plan.Outside);
         Assert.Contains("Sam", Assert.Single(plan.LockedList), StringComparison.Ordinal);
         Assert.False(plan.Limited);
+    }
+
+    [Fact]
+    public void A_profile_under_its_earlier_name_is_counted_and_left()
+    {
+        var items = FastenerStudio.Core.Profiles.ProfileBatchPlanner.Plan(new("AU_CHS"));
+        Assert.Empty(BatchPlanner.Earlier(items, _root));
+        var old = Path.Combine(_root, items[0].SubFolder, "26.9x2.0.SLDLFP");
+        Directory.CreateDirectory(Path.GetDirectoryName(old)!);
+        File.WriteAllText(old, "old");
+        Assert.Equal(["26.9x2.0.SLDLFP"], BatchPlanner.Earlier(items, _root));
+        Assert.Equal(items.Count, BatchPlanner.Inspect(items, _root).New);
     }
 
     [Fact]

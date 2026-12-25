@@ -7,7 +7,12 @@ namespace FastenerStudio.Core.Pdm;
 /// <param name="VaultRoot">The vault's local folder; everything saved in PDM mode is under it.</param>
 /// <param name="CheckInComment">Goes with every check-in.</param>
 public sealed record PdmConfig(string VaultName, string VaultRoot, string CheckInComment, string? PartNumberVariable = null,
-    string? DescriptionVariable = null, string? MaterialVariable = null, string? StandardVariable = null);
+    string? DescriptionVariable = null, string? MaterialVariable = null, string? StandardVariable = null)
+{
+    /// <summary>The library's folder in the vault. A part that is somewhere else in it is used where it is; one in any
+    /// other folder of the vault is left alone. Null = only the folder that is saved in.</summary>
+    public string? LibraryRoot { get; init; }
+}
 
 /// <summary>What a batch would do in the vault. Counts are of valid parts only.</summary>
 /// <param name="Add">Not in the vault yet: saved and added.</param>
@@ -19,7 +24,18 @@ public sealed record PdmConfig(string VaultName, string VaultRoot, string CheckI
 /// <param name="RefusedList">The first few of those, with why.</param>
 /// <param name="Limited">Not every part was looked up (too many to ask the vault about before starting).</param>
 public sealed record PdmPlan(int Add, int CheckOut, int LockedByOthers, int Outside, IReadOnlyList<string> LockedList,
-    bool Limited, int Refused, IReadOnlyList<string> RefusedList);
+    bool Limited, int Refused, IReadOnlyList<string> RefusedList)
+{
+    /// <summary>How many of <see cref="CheckOut"/> are in another folder of the library, and which folders those are.</summary>
+    public int Elsewhere { get; init; }
+
+    public IReadOnlyList<string> ElsewhereFolders { get; init; } = [];
+
+    /// <summary>In the vault, but not a file in the folder that is saved in: those of <see cref="CheckOut"/>, and those left alone.</summary>
+    public int NotHere { get; init; }
+
+    public int NotHereLeftAlone { get; init; }
+}
 
 /// <summary>
 /// PDM mode's rules, over whatever vault there is. A file is checked out only when the new part has been built and
@@ -36,12 +52,18 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
     public IVaultAdapter Vault { get; } = vault;
 
     /// <summary>Whether the path is under the vault's folder.</summary>
-    public bool IsInsideVault(string path)
+    public bool IsInsideVault(string path) => IsInside(path, Config.VaultRoot);
+
+    private static bool IsInside(string path, string folder)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Config.VaultRoot)) + Path.DirectorySeparatorChar;
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
         return Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>The vault has the file in another folder of the library: that one is worked on.</summary>
+    private bool UsedElsewhere(VaultFileInfo info) =>
+        info.Elsewhere is { } at && Config.LibraryRoot is { } library && IsInside(at, library);
 
     /// <summary>Looks up one file before it is worked on.</summary>
     public PdmFile Begin(string path)
@@ -53,7 +75,8 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
                 $"{path} is not inside the vault's folder ({Config.VaultRoot}). Choose a folder in the vault.");
         }
 
-        return Known(path, Vault.Inspect(path));
+        var info = Vault.Inspect(path);
+        return UsedElsewhere(info) ? Known(info.Elsewhere!, Vault.Inspect(info.Elsewhere!)) : Known(path, info);
     }
 
     private PdmFile Known(string path, VaultFileInfo info) => new(this, path, info,
@@ -73,7 +96,19 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
         var paths = asked.Select(i => Batch.BatchRunner.PathFor(folder, i)).ToList();
         // Everything is under the one folder, so this is only false for all of them at once
         var inside = paths.All(IsInsideVault);
-        var infos = inside ? Vault.InspectAll(paths) : [];
+        var infos = inside ? Vault.InspectAll(paths).ToList() : [];
+        var moved = Enumerable.Range(0, infos.Count).Where(i => UsedElsewhere(infos[i])).ToList();
+        if (moved.Count > 0)
+        {
+            var there = Vault.InspectAll([.. moved.Select(i => infos[i].Elsewhere!)]);
+            for (var i = 0; i < moved.Count; i++)
+            {
+                infos[moved[i]] = there[i];
+            }
+        }
+
+        var elsewhere = new List<string>();
+        int notHere = 0, notHereLeftAlone = 0;
         void Refuse(Batch.BatchItem item, string why)
         {
             refused++;
@@ -98,8 +133,10 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
                 continue;
             }
 
+            var gone = file.Info.InVault && !File.Exists(paths[index]);
             if (file.Info.LockedByOther)
             {
+                notHereLeftAlone += gone ? 1 : 0;
                 locked++;
                 if (lockedList.Count < 5)
                 {
@@ -108,11 +145,17 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
             }
             else if (file.Blocked is { } why)
             {
+                notHereLeftAlone += gone ? 1 : 0;
                 Refuse(item, why);
             }
             else if (file.Info.InVault)
             {
                 checkOut++;
+                notHere += gone ? 1 : 0;
+                if (moved.Contains(index))
+                {
+                    elsewhere.Add(file.Info.Folder ?? "");
+                }
             }
             else
             {
@@ -120,7 +163,13 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
             }
         }
 
-        return new PdmPlan(add, checkOut, locked, outside, lockedList, wanted.Count > asked.Count, refused, refusedList);
+        return new PdmPlan(add, checkOut, locked, outside, lockedList, wanted.Count > asked.Count, refused, refusedList)
+        {
+            Elsewhere = elsewhere.Count,
+            ElsewhereFolders = [.. elsewhere.Distinct(StringComparer.OrdinalIgnoreCase).Take(3)],
+            NotHere = notHere,
+            NotHereLeftAlone = notHereLeftAlone,
+        };
     }
 
     /// <summary>The card variables to fill for a part: only those whose names have been set.</summary>

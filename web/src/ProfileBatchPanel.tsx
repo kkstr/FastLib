@@ -19,7 +19,7 @@ export function ProfileBatchPanel(props: {
   const { type, grade, busy } = props
   const { progress, setProgress, running } = props.batch
   const [open, setOpen] = useState(false)
-  const [folder, setFolder] = useRememberedFolder('profileFolder')
+  const [folder, setFolder] = useRememberedFolder('profileFolder', 'profiles')
   const [scope, setScope] = useState<ProfileBatchRequest['scope']>('Type')
   const [replace, setReplace] = useState(false)
   const [test, setTest] = useState(false)
@@ -112,6 +112,13 @@ export function ProfileBatchPanel(props: {
                 plan.folder.readOnly > 0 ? ` (${plan.folder.readOnly} read-only, never replaced)` : ''
               }.`
             : '. Enter the full path of an existing folder.'}
+        </p>
+      )}
+
+      {!running && plan?.earlier && (
+        <p className="status idle">
+          {plan.earlier.count} of these profiles {plan.earlier.count === 1 ? 'is' : 'are'} there under the earlier name too, such as{' '}
+          {plan.earlier.example}. Those files stay as they are, and the new ones are made beside them.
         </p>
       )}
 

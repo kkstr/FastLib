@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 using SolidWorks.Interop.sldworks;
+using SolidWorks.Interop.swconst;
 
 namespace FastLibTest
 {
@@ -149,6 +150,55 @@ namespace FastLibTest
             List<string> titles = new List<string>();
             foreach (object doc in App(processId).GetDocuments() as object[] ?? new object[0]) titles.Add(((IModelDoc2)doc).GetTitle());
             return titles.ToArray();
+        }
+
+        /// <summary>SOLIDWORKS' list of folders for the Design Library, or for weldment profiles.</summary>
+        public static string Folders(int processId, bool profiles)
+        {
+            return App(processId).GetUserPreferenceStringValue((int)(profiles ? swUserPreferenceStringValue_e.swFileLocationsWeldmentProfiles
+                : swUserPreferenceStringValue_e.swFileLocationsDesignLibrary));
+        }
+
+        /// <summary>Opens the Design Library beside the graphics, where the folders and their parts are read.</summary>
+        public static bool ShowLibrary(int processId)
+        {
+            ISldWorks app = App(processId);
+            bool shown = app.ActivateTaskPane((int)swTaskPaneTab_e.swDesignLibrary);
+            app.RefreshTaskpaneContent();
+            return shown;
+        }
+
+        /// <summary>Puts a part in a new assembly, as dragging it from the Design Library does, and says which file the
+        /// assembly uses, or why there is none.</summary>
+        public static string Insert(int processId, string path)
+        {
+            ISldWorks app = App(processId);
+            int errors = 0, warnings = 0;
+            IModelDoc2 part = (IModelDoc2)app.OpenDoc6(path, 1, 1, "", ref errors, ref warnings);
+            if (part == null) return "error " + errors;
+            string template = app.GetUserPreferenceStringValue((int)swUserPreferenceStringValue_e.swDefaultTemplateAssembly);
+            IModelDoc2 doc = (IModelDoc2)app.NewDocument(template, 0, 0, 0);
+            if (doc == null) return "no assembly from " + template;
+            Component2 one = ((IAssemblyDoc)doc).AddComponent5(path, 0, "", false, "", 0, 0, 0);
+            return one == null ? "not inserted" : one.GetPathName();
+        }
+
+        /// <summary>The volume in mm3 of a 100 mm structural member of a profile, or 0.</summary>
+        public static double Member(int processId, string path)
+        {
+            ISldWorks app = App(processId);
+            IModelDoc2 doc = (IModelDoc2)app.NewDocument(app.GetUserPreferenceStringValue((int)swUserPreferenceStringValue_e.swDefaultTemplatePart), 0, 0, 0);
+            doc.SketchManager.Insert3DSketch(true);
+            object line = doc.SketchManager.CreateLine(0, 0, 0, 0.1, 0, 0);
+            doc.SketchManager.Insert3DSketch(true);
+            doc.ClearSelection2(true);
+            doc.FeatureManager.InsertWeldmentFeature();
+            StructuralMemberGroup group = (StructuralMemberGroup)doc.FeatureManager.CreateStructuralMemberGroup();
+            group.Segments = new DispatchWrapper[] { new DispatchWrapper(line) };
+            object member = doc.FeatureManager.InsertStructuralWeldment5(path, 1, false, new DispatchWrapper[] { new DispatchWrapper(group) }, "");
+            if (member == null) return 0;
+            object[] bodies = (object[])((IPartDoc)doc).GetBodies2(0, false);
+            return bodies == null ? 0 : ((double[])((IBody2)bodies[0]).GetMassProperties(1))[3] * 1e9;
         }
 
         public static void CloseAll(int processId) { App(processId).CloseAllDocuments(true); }

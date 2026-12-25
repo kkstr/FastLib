@@ -44,14 +44,14 @@ internal static class MiscApi
         api.MapPost("/misc/batch/plan", (MiscPlanRequest request, CadWorker cad, PdmService pdm) =>
             ApiSupport.Plan(ApiSupport.ForCad(MiscBatchPlanner.Plan(request.Batch), cad), ApiSupport.CleanFolder(request.Folder), pdm));
 
-        api.MapPost("/misc/batch/start", async (MiscStartRequest request, CadWorker cad, BatchService batch, PdmService pdm, UserSettingsStore store) =>
+        api.MapPost("/misc/batch/start", async (MiscStartRequest request, CadWorker cad, BatchService batch, PdmService pdm) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
             var items = ApiSupport.ForCad(MiscBatchPlanner.Plan(request.Batch), cad);
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, pdm, items, folder, request.ReplaceExisting);
             if (started)
             {
-                store.Change(s => s with { BatchFolder = folder });
+                pdm.Remember(s => s with { BatchFolder = folder });
             }
 
             return problem ?? Results.Ok(new { progress = batch.Progress });

@@ -61,36 +61,74 @@ internal sealed class PdmService(UserSettingsStore store) : IDisposable
     }
 
     /// <summary>
-    /// Keeps the settings. With PDMLite the folders to save in move into the vault, unless they are there already, and
-    /// go back where they were when it is switched off.
+    /// Keeps the settings. With PDMLite each tab saves in its own folder of the vault (<see cref="TabFolders"/>), and the
+    /// folders to save in without a vault stay as they are.
     /// </summary>
     public PdmSettings Use(PdmSettings next)
     {
-        var library = next is { Enabled: true, UsesPdmLite: true } ? LibraryPaths.InPdmLite(_pdmLite.Setup().Folder, next.LibraryFolder) : null;
-        var root = library is null ? null : _pdmLite.Setup().Folder;
-        return store.Change(s =>
+        if (next is { Enabled: true, UsesPdmLite: true })
         {
-            var before = s.Pdm?.FoldersBefore;
-            if (library is null)
+            _pdmLite.Setup(); // says so when there is no vault folder yet
+        }
+
+        _folder = null;
+        return store.Change(s => FoldersFromBefore(s) with { Pdm = next with { FoldersBefore = null } }).Pdm!;
+    }
+
+    /// <summary>Gives the settings of an earlier version the folders back that PDMLite's took the place of.</summary>
+    public void BringUpToDate()
+    {
+        if (store.Load().Pdm?.FoldersBefore is not null)
+        {
+            store.Change(FoldersFromBefore);
+        }
+    }
+
+    private static UserSettings FoldersFromBefore(UserSettings s) => s.Pdm?.FoldersBefore is not { } before
+        ? s
+        : s with
+        {
+            Pdm = s.Pdm with { FoldersBefore = null }, OutputFolder = before.Parts, BatchFolder = before.Batch,
+            ProfileFolder = before.Profiles, BearingFolder = before.Bearings,
+        };
+
+    // The page asks for the settings many times at once, and each answer from PDMLite is a program that runs
+    private (DateTime At, string Path)? _folder;
+
+    /// <summary>The library in PDMLite's vault, or null when that isn't in use or not set up.</summary>
+    public LibraryPaths? Library()
+    {
+        if (PdmLite is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var known = _folder;
+            if (known is null || DateTime.UtcNow - known.Value.At > TimeSpan.FromSeconds(10))
             {
-                return before is null
-                    ? s with { Pdm = next with { FoldersBefore = null } }
-                    : s with
-                    {
-                        Pdm = next with { FoldersBefore = null }, OutputFolder = before.Parts, BatchFolder = before.Batch,
-                        ProfileFolder = before.Profiles, BearingFolder = before.Bearings,
-                    };
+                _folder = known = (DateTime.UtcNow, _pdmLite.Setup().Folder);
             }
 
-            var session = new PdmSession(_pdmLite, new PdmConfig("", root!, ""));
-            string In(string? now, string folder) => now is not null && session.IsInsideVault(now) ? now : folder;
-            return s with
-            {
-                Pdm = next with { FoldersBefore = before ?? new FoldersBefore(s.OutputFolder, s.BatchFolder, s.ProfileFolder, s.BearingFolder) },
-                OutputFolder = In(s.OutputFolder, library.Parts), BatchFolder = In(s.BatchFolder, library.Parts),
-                ProfileFolder = In(s.ProfileFolder, library.WeldmentProfiles), BearingFolder = In(s.BearingFolder, library.Bearings),
-            };
-        }).Pdm!;
+            return LibraryPaths.InPdmLite(known.Value.Path, store.Load().Pdm?.LibraryFolder);
+        }
+        catch (VaultException)
+        {
+            return null; // the plan and the save say what is wrong
+        }
+    }
+
+    /// <summary>The settings with what the page needs to know about the folders in use.</summary>
+    public UserSettings ForPage() => store.Load() with { TabFolders = Library() is { } library ? LibraryTab.All.ToDictionary(t => t.Page, library.For) : null };
+
+    /// <summary>Remembers the folder that was saved in. With PDMLite the tab decides, so there is nothing to remember.</summary>
+    public void Remember(Func<UserSettings, UserSettings> change)
+    {
+        if (PdmLite is null)
+        {
+            store.Change(change);
+        }
     }
 
     /// <summary>PDM mode is switched on.</summary>
@@ -143,7 +181,10 @@ internal sealed class PdmService(UserSettingsStore store) : IDisposable
             var root = _pdmLite.Setup().Folder;
             _pdmLite.Connect("");
             problem = null;
-            return new PdmSession(_pdmLite, new PdmConfig("PDMLite", root, Comment(settings)));
+            return new PdmSession(_pdmLite, new PdmConfig("PDMLite", root, Comment(settings))
+            {
+                LibraryRoot = LibraryPaths.InPdmLite(root, settings.LibraryFolder).Root,
+            });
         }
         catch (Exception ex) when (ex is VaultException or IOException or UnauthorizedAccessException)
         {

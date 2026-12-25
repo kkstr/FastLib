@@ -37,7 +37,7 @@ const PLANNED = [
 
 /** The same for PDMLite, which reads the card from the part itself. */
 const WITH_PDMLITE = [
-  'New parts are saved into the vault folder and checked in, each with its part number',
+  'New parts are saved into the vault and checked in, each with its part number, in a folder for each tab of the ribbon',
   'A batch checks out the parts already in the vault, replaces them and checks them in',
   'A part of the same name is offered instead, wherever it is in the vault',
   'Released parts and parts checked out by someone else are never touched; the batch plan says so first',
@@ -170,7 +170,7 @@ function PdmCard() {
 }
 
 /** The vault settings, edited and saved here. Opened fresh each time the menu drops. */
-function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings) => void }) {
+function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings, notes: string[]) => void }) {
   const [draft, setDraft] = useState(pdm)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -178,8 +178,9 @@ function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings)
   const save = async () => {
     setError(null)
     try {
-      const next = await api.savePdm(draft)
-      onSaved(next)
+      const { pdm: next, notes } = await api.savePdm(draft)
+      onSaved(next, notes)
+      foldersChanged(await api.settings())
       setDraft(next)
       setSaved(true)
     } catch (e) {
@@ -219,9 +220,10 @@ function PdmForm({ pdm, onSaved }: { pdm: PdmSettings; onSaved: (p: PdmSettings)
  * The PDM mode switch at the top right. With it off nothing about a vault shows or is asked for. With it on the
  * vault's locations and names are kept here, batches and saves go through the vault, and the connection can be tested.
  */
-export function PdmMenu() {
+export function PdmMenu({ openLibrary }: { openLibrary: () => void }) {
   const [pdm, setPdm] = useState<PdmSettings>(OFF)
   const [error, setError] = useState<string | null>(null)
+  const [notes, setNotes] = useState<string[]>([])
 
   useEffect(() => {
     api.settings().then(
@@ -241,9 +243,12 @@ export function PdmMenu() {
       pdmState.set({ enabled: next.enabled, pdmLite: next.system === 'pdmlite' })
     }
     setError(null)
+    setNotes([])
     show({ ...pdm, ...change })
     try {
-      show(await api.savePdm({ ...pdm, ...change }))
+      const saved = await api.savePdm({ ...pdm, ...change })
+      show(saved.pdm)
+      setNotes(saved.notes)
       foldersChanged(await api.settings())
     } catch (e) {
       show(previous)
@@ -269,6 +274,7 @@ export function PdmMenu() {
             <span>Use a PDM vault</span>
           </label>
           {error && <p className="status bad" role="alert">{error}</p>}
+          {notes.map((n) => <p key={n} className="status idle">{n}</p>)}
           {pdm.enabled ? (
             <>
               <fieldset>
@@ -288,7 +294,14 @@ export function PdmMenu() {
                   settings, then test the connection.
                 </p>
               )}
-              <PdmForm key={`${pdm.system} ${pdm.vaultRoot}`} pdm={pdm} onSaved={setPdm} />
+              <PdmForm key={`${pdm.system} ${pdm.vaultRoot}`} pdm={pdm} onSaved={(next, said) => { setPdm(next); setNotes(said) }} />
+              {lite && (
+                <fieldset>
+                  <legend>SOLIDWORKS</legend>
+                  <p className="pdm-note">Library Set-up makes SOLIDWORKS' Design Library and weldment profiles come from the vault. Switching PDMLite off puts them back.</p>
+                  <button type="button" onClick={openLibrary}>Library Set-up</button>
+                </fieldset>
+              )}
               {lite && <PdmCard />}
               <PdmCheck onSettings={setPdm} />
               <details>

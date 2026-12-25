@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using FastenerStudio.Cad.Inventor;
 using FastenerStudio.Cad.SolidWorks;
+using FastenerStudio.Core.Library;
 
 namespace FastenerStudio.App;
 
@@ -38,7 +39,7 @@ internal static class ManageApi
         });
 
         // Empty clears one; anything else must be a folder that exists.
-        api.MapPost("/settings/folders", (FolderSettings request, UserSettingsStore store) =>
+        api.MapPost("/settings/folders", (FolderSettings request, UserSettingsStore store, PdmService pdm) =>
         {
             var problems = new List<string>();
             string? Folder(string name, string? text)
@@ -66,12 +67,12 @@ internal static class ManageApi
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["folder"] = [.. problems] });
             }
 
-            var saved = store.Change(s => s with { OutputFolder = parts, BatchFolder = batch, ProfileFolder = profiles, BearingFolder = bearings });
-            return Results.Ok(saved);
+            store.Change(s => s with { OutputFolder = parts, BatchFolder = batch, ProfileFolder = profiles, BearingFolder = bearings });
+            return Results.Ok(pdm.ForPage());
         });
 
         // Choose one with Windows' picker, and remember it at once. Cancelled, nothing changes.
-        api.MapPost("/folders/pick", async (OpenFolderRequest request, UserSettingsStore store) =>
+        api.MapPost("/folders/pick", async (OpenFolderRequest request, UserSettingsStore store, PdmService pdm) =>
         {
             var settings = store.Load();
             (string Title, string? Now, Func<UserSettings, string, UserSettings> Set)? which = request.Which switch
@@ -97,23 +98,23 @@ internal static class ManageApi
                 store.Change(s => chosen.Set(s, folder));
             }
 
-            return Results.Ok(store.Load());
+            return Results.Ok(pdm.ForPage());
         });
 
         // Only the program's own folders, chosen by name: the page never says which path to open.
-        api.MapPost("/folders/open", async (OpenFolderRequest request, CadWorker cad, UserSettingsStore store, PdmService pdm) =>
+        api.MapPost("/folders/open", async (OpenFolderRequest request, CadRouter cads, UserSettingsStore store, PdmService pdm) =>
         {
             var settings = store.Load();
-            var library = request.Which == "library" ? (await LibraryApi.WhereAsync(cad, store, pdm)).Paths?.Root : null;
+            var library = request.Which == "library" ? (await LibraryApi.WhereAsync(cads.SolidWorks, store, pdm)).Paths?.Root : null;
             var folder = request.Which switch
             {
                 "data" => store.Folder,
                 "library" => library,
                 "parts" => settings.OutputFolder,
                 "batch" => settings.BatchFolder,
-                "profiles" => settings.ProfileFolder,
-                "bearings" => settings.BearingFolder,
-                _ => null,
+                "profiles" when pdm.PdmLite is null => settings.ProfileFolder,
+                "bearings" when pdm.PdmLite is null => settings.BearingFolder,
+                _ => LibraryTab.Find(request.Which) is { } tab ? pdm.Library()?.For(tab) : null,
             };
             if (request.Which == "data")
             {

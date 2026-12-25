@@ -21,7 +21,7 @@ export function BearingBatchPanel(props: {
   const { progress, setProgress, running } = props.batch
   const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
-  const [folder, setFolder] = useRememberedFolder('bearingFolder')
+  const [folder, setFolder] = useRememberedFolder('bearingFolder', 'bearings')
   const [whole, setWhole] = useState(false)
   const [replace, setReplace] = useState(false)
   const [plan, setPlan] = useState<BatchPlan | null>(null)

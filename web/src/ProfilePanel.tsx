@@ -211,6 +211,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
             label={`Weldment profiles folder (saved under ${result.subFolder})`}
             placeholder="C:\Weldment Profiles"
             remembered="profileFolder"
+            page="profiles"
             fileName={result.fileName}
             save={(folder, overwrite, title) => api.saveProfile(title ?? result.document, folder, overwrite, testSaved)}
             onSaved={(r) => setMember(r.test)}
@@ -223,7 +224,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
             </p>
           )}
           <p className="hint">
-            To use saved profiles, add the folder once in SOLIDWORKS: Tools &gt; Options &gt; File Locations &gt; Weldment Profiles.
+            To use saved profiles, SOLIDWORKS has to know the folder: Manage &gt; Library Set-up adds it.
           </p>
           <CheckTable checks={result.checks} />
         </Group>

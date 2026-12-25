@@ -111,7 +111,8 @@ public class ProfileTests
         var e = Evaluate("AU_SHS", "50 x 50 x 3.0");
 
         Assert.Equal("SHS 50 x 50 x 3.0", e.Description);
-        Assert.Equal("50x50x3.0", e.FileStem);
+        Assert.Equal("50x50x3.0_SHS_AS-NZS1163", e.FileStem);
+        Assert.Equal("50x50x3.0", e.EarlierFileStem);
         Assert.Equal(("AS-NZS", "SHS"), (e.RegionFolder, e.TypeFolder));
         Assert.Equal("AS/NZS 1163", e.Standard);
         Assert.Equal("C350L0", e.Grade);
@@ -160,7 +161,7 @@ public class ProfileTests
 
         Assert.True(e.IsCustom);
         Assert.Equal("SHS 50 x 50 x 3.0 (CUSTOM)", e.Description);
-        Assert.Equal("50x50x3.0_CUSTOM", e.FileStem);
+        Assert.Equal("50x50x3.0_SHS_AS-NZS1163_CUSTOM", e.FileStem);
         Assert.Equal("Custom (based on AS/NZS 1163)", e.Standard);
     }
 
@@ -169,7 +170,7 @@ public class ProfileTests
     {
         var e = ProfileEvaluator.Evaluate(new ProfileRequest("AU_SHS", "50 x 50 x 3.0", FileName: " frame tube "));
         Assert.Equal("frame tube", e.FileStem);
-        Assert.Equal("50x50x3.0", e.DefaultFileStem);
+        Assert.Equal("50x50x3.0_SHS_AS-NZS1163", e.DefaultFileStem);
 
         var bad = ProfileEvaluator.Evaluate(new ProfileRequest("AU_SHS", "50 x 50 x 3.0", FileName: @"..\other"));
         Assert.False(bad.IsValid);

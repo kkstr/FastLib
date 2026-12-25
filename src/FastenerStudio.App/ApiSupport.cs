@@ -60,14 +60,14 @@ internal static class ApiSupport
         // A folder of the vault is made when the batch starts
         var usable = folder is not null && (Directory.Exists(folder) || pdm.Enabled);
         object? vault = null;
+        PdmPlan? vaultPlan = null;
         if (usable && pdm.Enabled)
         {
             var session = pdm.Session(out var problem);
             try
             {
-                vault = session is null
-                    ? new { problem }
-                    : new { plan = session.Plan(items, folder!) };
+                vaultPlan = session?.Plan(items, folder!);
+                vault = vaultPlan is null ? new { problem } : new { plan = vaultPlan };
             }
             catch (VaultException ex)
             {
@@ -80,7 +80,15 @@ internal static class ApiSupport
         {
             // Read-only only means checked in here. What the vault won't let go of is in its own plan.
             state = state with { Replaceable = state.Replaceable + state.ReadOnly, ReadOnly = 0 };
+            if (vaultPlan is not null)
+            {
+                // What the vault has is there already, also in another folder or not downloaded yet
+                state = new BatchFolderState(state.New - vaultPlan.NotHere - vaultPlan.NotHereLeftAlone,
+                    state.Replaceable + vaultPlan.NotHere, vaultPlan.NotHereLeftAlone);
+            }
         }
+
+        var earlier = usable ? BatchPlanner.Earlier(items, folder!) : [];
 
         return Results.Ok(new
         {
@@ -89,6 +97,7 @@ internal static class ApiSupport
             invalid = items.Where(i => !i.IsValid).Select(i => new { i.Label, message = string.Join(" ", i.Problems) }),
             folder = state,
             vault,
+            earlier = earlier.Count == 0 ? null : new { earlier.Count, Example = earlier[0] },
         });
     }
 

@@ -52,6 +52,7 @@ public static class ProfileBatchPlanner
         {
             SubFolder = folder,
             TestMember = test,
+            EarlierFileName = e.EarlierFileStem + Extension,
         };
     }
 }

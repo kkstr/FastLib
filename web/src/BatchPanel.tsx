@@ -22,7 +22,7 @@ export function BatchPanel(props: {
   const { progress, setProgress, running } = props.batch
   const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
-  const [folder, setFolder] = useRememberedFolder('batchFolder')
+  const [folder, setFolder] = useRememberedFolder('batchFolder', type.page)
   const [range, setRange] = useState({ typeId: '', from: '', to: '' })
   const [includeFine, setIncludeFine] = useState(false)
   const [replace, setReplace] = useState(false)

@@ -52,7 +52,7 @@ internal static class CadApi
         api.MapGet("/cad/materials", async (CadWorker cad) => Results.Ok(await cad.Invoke(a => a.Materials())));
 
         // Never saves on its own: only this explicit call saves, and it asks before overwriting.
-        api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, PdmService pdm, UserSettingsStore store) =>
+        api.MapPost("/cad/save", async (SaveRequest request, CadWorker cad, PdmService pdm) =>
         {
             var fileName = request.FileName?.Trim() ?? "";
             if (fileName.Length == 0 || Path.GetFileName(fileName) != fileName || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
@@ -88,7 +88,7 @@ internal static class CadApi
                 }
 
                 await cad.RefreshLibraries();
-                store.Change(s => request.Bearing ? s with { BearingFolder = folder } : s with { OutputFolder = folder });
+                pdm.Remember(s => request.Bearing ? s with { BearingFolder = folder } : s with { OutputFolder = folder });
             }
 
             return Results.Ok(result);

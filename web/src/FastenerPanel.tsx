@@ -323,6 +323,7 @@ export function FastenerPanel(props: {
             label="Save to folder"
             placeholder="C:\Fasteners"
             remembered="outputFolder"
+            page={type.page}
             fileName={result.fileName}
             save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite)}
           />

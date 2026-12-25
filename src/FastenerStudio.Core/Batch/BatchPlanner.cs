@@ -90,6 +90,14 @@ public static class BatchPlanner
         return new BatchFolderState(added, replaceable, readOnly);
     }
 
+    /// <summary>The parts that are in the folder under the name such parts had before.</summary>
+    public static IReadOnlyList<string> Earlier(IReadOnlyList<BatchItem> items, string folder)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return [.. items.Where(i => i.EarlierFileName.Length > 0 && i.EarlierFileName != i.FileName
+            && File.Exists(BatchRunner.PathFor(folder, i with { FileName = i.EarlierFileName }))).Select(i => i.EarlierFileName)];
+    }
+
     private static IEnumerable<double?> Pitches(FastenerType type, MetricSize size, bool includeFine)
     {
         yield return null; // coarse

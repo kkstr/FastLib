@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace FastenerStudio.App;
 
@@ -6,7 +7,12 @@ namespace FastenerStudio.App;
 public sealed record UserSettings(string? OutputFolder = null, string? BatchFolder = null, string? ProfileFolder = null,
     string? BearingFolder = null, string? Look = null, bool StartupDefaulted = false,
     PdmSettings? Pdm = null, bool LibraryInProgram = false,
-    bool AutoSave = false);
+    bool AutoSave = false)
+{
+    /// <summary>With PDMLite: the folder of each tab in the vault, by the page's name for the tab. Worked out for the page, never stored.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? TabFolders { get; init; }
+}
 
 /// <summary>
 /// The PDM vault mode (the top bar's PDM menu); docs/pdm-features.md says what it does.
@@ -25,7 +31,8 @@ public sealed record PdmSettings(bool Enabled = false, string? VaultName = null,
     public bool UsesPdmLite => System == PdmLite;
 }
 
-/// <summary>The folders to save in from before a vault took them over.</summary>
+/// <summary>The folders to save in from before a vault took them over. Only read: until 2026-12-25 the settings kept the vault's
+/// folders in their place.</summary>
 public sealed record FoldersBefore(string? Parts, string? Batch, string? Profiles, string? Bearings);
 
 /// <summary>

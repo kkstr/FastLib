@@ -165,6 +165,7 @@ export function GearPanel(props: { active: boolean; connected: boolean; busy: Bu
             label="Save to folder"
             placeholder="C:\Parts"
             remembered="outputFolder"
+            page="gears"
             fileName={result.fileName}
             save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite)}
           />

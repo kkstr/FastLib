@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { activity } from './activity'
-import { api, type BuildResult, type CadSystem, type FolderKind, type FolderSetting, type LibraryState, type ManageInfo, type UserSettings } from './api'
+import { api, type BuildResult, type CadSystem, type FolderKind, type FolderSetting, type LibraryPage, type LibraryState, type ManageInfo, type UserSettings } from './api'
 import type { Backend } from './backend'
 import type { Busy } from './busy'
 import { useCad } from './cad'
@@ -29,7 +29,7 @@ const FOLDERS: { key: FolderSetting; kind: FolderKind; label: string }[] = [
   { key: 'bearingFolder', kind: 'bearings', label: 'Bearings' },
 ]
 
-/** Where each kind of file is saved: the same folders the save boxes remember. */
+/** Where each kind of file is saved: the same folders the save boxes remember. With PDMLite the tab decides. */
 export function FoldersDialog({ close }: { close: () => void }) {
   const [saved, setSaved] = useState<UserSettings | null>(null)
   const [typed, setTyped] = useState<Partial<UserSettings>>({})
@@ -80,6 +80,26 @@ export function FoldersDialog({ close }: { close: () => void }) {
     }
   }
 
+  const tabs = saved?.tabFolders
+  if (tabs) {
+    return (
+      <Dialog title="Save folders" close={close} className="folders-dialog">
+        <p className="hint">Parts are saved in the vault, in a folder for each tab. The folder that holds them is set at the top right, under PDM.</p>
+        <div className="folders">
+          {(Object.keys(tabs) as LibraryPage[]).map((page) => (
+            <Fragment key={page}>
+              <label htmlFor={`folder-${page}`}>{tabs[page].split('\\').pop()}</label>
+              <input id={`folder-${page}`} type="text" value={tabs[page]} title={tabs[page]} readOnly />
+              <span />
+              <button type="button" onClick={() => void open(page)}>Open</button>
+            </Fragment>
+          ))}
+        </div>
+        {outcome && <p className={`status ${outcome.ok ? 'ok' : 'bad'}`} role="status">{outcome.text}</p>}
+      </Dialog>
+    )
+  }
+
   return (
     <Dialog title="Save folders" close={close} className="folders-dialog">
       <p className="hint">Where each kind of file is saved unless you type another folder. Nothing is saved on its own.</p>
@@ -102,12 +122,15 @@ export function FoldersDialog({ close }: { close: () => void }) {
 /**
  * Auto configure: FastLib's own library folder (next to the program, or in the PDM vault), added to SOLIDWORKS' Design
  * Library and weldment profile locations beside the defaults, and the save folders pointed at it. Shows what would
- * change; Revert puts the lists and the save folders back as they were.
+ * change; Revert puts the lists and the save folders back as they were. With PDMLite the vault's folders take the
+ * place of the others in those lists, except the ones ticked to stay.
  */
 export function LibraryDialog({ close }: { close: () => void }) {
   const [state, setState] = useState<LibraryState | null>(null)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The folders outside the vault that were ticked or unticked, by list and path
+  const [ticked, setTicked] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     api.library().then(setState, (e: unknown) => setError(message(e)))
@@ -120,6 +143,7 @@ export function LibraryDialog({ close }: { close: () => void }) {
     try {
       const next = await job()
       setState(next)
+      setTicked({})
       void api.settings().then(foldersChanged, () => undefined)
     } catch (e) {
       setError(message(e))
@@ -129,16 +153,35 @@ export function LibraryDialog({ close }: { close: () => void }) {
   }
 
   const change = state?.locations?.filter((l) => l.changes).length ?? 0
+  type Location = NonNullable<LibraryState['locations']>[number]
+  const kept = (l: Location) => l.outside.filter((o) => ticked[`${l.key} ${o.path}`] ?? o.keep).map((o) => o.path)
+  const setUp = () => {
+    if (!state?.byTab) {
+      return run(api.libraryApply, `Create ${state?.root} and set it up?${change > 0 ? '\n\nSOLIDWORKS’ file locations are changed (a backup is kept, Put back restores them).' : ''}`)
+    }
+    const lists = state.locations ?? []
+    const out = lists.flatMap((l) => l.outside.filter((o) => !kept(l).includes(o.path) && l.current.includes(o.path)).map((o) => o.path))
+    const keep = state.locations ? Object.fromEntries(lists.map((l) => [l.key, kept(l)])) : undefined
+    return run(
+      () => api.libraryApply(keep),
+      `SOLIDWORKS’ Design Library and weldment profiles will come from ${state.root}.${out.length > 0 ? `\n\nTaken out of its lists (the folders and files stay):\n${out.join('\n')}` : ''}\n\nPut back, or switching PDMLite off, restores the lists.`,
+    )
+  }
   return (
     <Dialog title="Library set-up" close={close} className="folders-dialog">
       <p className="hint">
-        {state?.inVault
+        {state?.byTab
+          ? 'The library is in the vault, with a folder for each tab. Set up makes SOLIDWORKS take its Design Library and weldment profiles from there. Untick a folder below to take it out of their lists too; the folder itself stays.'
+          : state?.inVault
           ? 'PDM mode is on: the library goes inside the vault’s local folder, so the parts are kept in the vault.'
           : state?.inProgram
             ? 'FastLib keeps its own library in the program’s folder, apart from SOLIDWORKS’ own design library, so it is easy to copy or export.'
             : 'FastLib keeps its own library beside SOLIDWORKS’ design library, in a folder of its own, so SOLIDWORKS’ default library is left alone.'}{' '}
-        Its FastLib folder is added to SOLIDWORKS’ Design Library list, and the default folders stay in it.
+        {!state?.byTab && 'Its FastLib folder is added to SOLIDWORKS’ Design Library list, and the default folders stay in it.'}
       </p>
+      {state?.vaultLeft && (
+        <p className="status bad" role="alert">PDMLite is off, but SOLIDWORKS still uses the vault’s folders. Start SOLIDWORKS and press Put back.</p>
+      )}
       {state && !state.inVault && (
         <fieldset className="library-where" disabled={working || state.applied}>
           <label>
@@ -157,7 +200,13 @@ export function LibraryDialog({ close }: { close: () => void }) {
           <p className="library-root" title={state.root}>{state.root}</p>
           <table>
             <tbody>
-              {state.saveFolders?.map((f) => (
+              {state.byTab && (
+                <tr>
+                  <th>Folders in it</th>
+                  <td>{state.saveFolders?.map((f) => f.label).join(', ')}</td>
+                </tr>
+              )}
+              {!state.byTab && state.saveFolders?.map((f) => (
                 <tr key={f.label}>
                   <th>{f.label} saved in</th>
                   <td title={f.after}>{f.after}{f.current && f.current !== f.after ? ` (now ${f.current})` : ''}</td>
@@ -166,7 +215,17 @@ export function LibraryDialog({ close }: { close: () => void }) {
               {state.locations?.map((l) => (
                 <tr key={l.key}>
                   <th>SOLIDWORKS {l.label}</th>
-                  <td>{l.changes ? `${l.current.length} folder(s) now, the library is added` : 'the library is already in the list'}</td>
+                  <td>
+                    {state.byTab
+                      ? l.current.some((c) => c.toLowerCase() === l.after[0].toLowerCase()) ? 'comes from the vault' : 'does not come from the vault yet'
+                      : l.changes ? `${l.current.length} folder(s) now, the library is added` : 'the library is already in the list'}
+                    {state.byTab && l.outside.map((o) => (
+                      <label key={o.path} className="check" title={o.path}>
+                        <input type="checkbox" disabled={working} checked={ticked[`${l.key} ${o.path}`] ?? o.keep} onChange={(e) => setTicked({ ...ticked, [`${l.key} ${o.path}`]: e.target.checked })} />
+                        Keep {o.path} ({o.origin === 'Cad' ? 'SOLIDWORKS’ own' : o.origin === 'FastLib' ? 'FastLib’s earlier library' : 'added by you'}, outside the vault)
+                      </label>
+                    ))}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -175,10 +234,10 @@ export function LibraryDialog({ close }: { close: () => void }) {
         </>
       )}
       <div className="library-buttons">
-        <button type="button" className="primary" disabled={working || !state?.root} onClick={() => void run(api.libraryApply, `Create ${state?.root} and set it up?${change > 0 ? '\n\nSOLIDWORKS’ file locations are changed (a backup is kept, Put back restores them).' : ''}`)}>
+        <button type="button" className="primary" disabled={working || !state?.root || state.vaultLeft} onClick={() => void setUp()}>
           {state?.applied ? 'Set up again' : 'Set up'}
         </button>
-        <button type="button" disabled={working || !state?.applied} onClick={() => void run(api.libraryRevert, 'Put the SOLIDWORKS lists and the save folders back as they were? The library folder and its files stay.')}>Put back</button>
+        <button type="button" disabled={working || !state?.applied} onClick={() => void run(api.libraryRevert, state?.byTab || state?.vaultLeft ? 'Put SOLIDWORKS’ lists back as they were? The vault’s folders and files stay.' : 'Put the SOLIDWORKS lists and the save folders back as they were? The library folder and its files stay.')}>Put back</button>
         <button type="button" disabled={!state?.folders?.[0]?.exists} onClick={() => void api.openFolder('library').catch((e: unknown) => setError(message(e)))}>Open folder</button>
       </div>
       {state?.notes.map((n) => <p key={n} className="status idle">{n}</p>)}

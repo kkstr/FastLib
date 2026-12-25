@@ -37,6 +37,9 @@ public sealed record VaultFileInfo(bool InVault, string? CheckedOutBy = null, bo
     /// else, or the file is released.</summary>
     public string? Refusal { get; init; }
 
+    /// <summary>Where the vault's copy belongs on this computer, when that isn't the path that was asked about.</summary>
+    public string? Elsewhere { get; init; }
+
     /// <summary>The vault's folder that has it, when the vault says.</summary>
     public string? Folder { get; init; }
 
