@@ -56,6 +56,21 @@ public class LibraryTests
         Assert.Equal(settings, (await host.Get("/settings"))["outputFolder"]?.ToString());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_backup_that_cannot_be_written_is_reported_and_nothing_is_changed(bool vault)
+    {
+        await using var host = await Host.Start(vault);
+        var before = Lists(host);
+        // A folder where the new copy would be written
+        Directory.CreateDirectory((vault ? host.Backup : host.BackupWithoutVault) + ".new");
+
+        var said = await host.Post("/library/apply", new { }, status: 409);
+        Assert.Contains("Access", (string?)said["detail"], StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(before, Lists(host));
+    }
+
     [Fact]
     public async Task A_backup_is_kept_until_everything_is_put_back()
     {

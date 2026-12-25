@@ -31,6 +31,11 @@ internal static class LibraryApi
         {
             return Results.Problem(title: "The backup can't be read", detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The backup is written before anything is changed, and the one that was there stays whole
+            return Results.Problem(title: "Can't save", detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
+        }
         finally
         {
             Gate.Release();
