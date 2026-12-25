@@ -2,6 +2,8 @@
 # Everything is made for the test and thrown away: the vault, its server on this computer, the sign-in, the vault folder and
 # FastLib's settings. SOLIDWORKS and FastLib run on a Windows desktop of their own, so nothing appears on the screen.
 # It refuses to start with SOLIDWORKS open, or when its settings point anywhere but at its own server and folder.
+# SOLIDWORKS keeps its lists of library folders for each Windows user, so those are written down before the run and put back
+# after it, and it fails if any of them differs then. After a run that was killed, the next one puts them back first.
 #
 #   tests\vault\run.ps1 -PdmLite <PDMLite's source folder, after "cargo build">
 #
@@ -38,12 +40,40 @@ if (-not $Unseen) {
 $root = Split-Path (Split-Path $PSScriptRoot)
 $fastLib = Join-Path $root 'src\FastenerStudio.App\bin\Debug\net10.0-windows\FastLib.exe'
 $built = Join-Path (Resolve-Path $PdmLite) 'target\debug'
-foreach ($needed in $fastLib, "$built\pdm.exe", "$built\pdm-server.exe", "$built\pdm-helper.exe") {
+foreach ($needed in $fastLib, "$built\pdm.exe", "$built\pdm-server.exe", "$built\pdm-helper.exe", "$built\pdm-explorer.exe") {
     if (-not (Test-Path $needed)) { throw "Build this first: $needed" }
 }
-$temp = Join-Path ([IO.Path]::GetTempPath()) ('fastlib-vault-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
+# Not in the Temp folder, where Windows doesn't let PDMLite list files that aren't downloaded
+$temp = Join-Path $env:LOCALAPPDATA ('fastlib-vault-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $programs, $work, $elsewhere = 'programs', 'work', 'work of another' | ForEach-Object { Join-Path $temp $_ }
 New-Item $programs, $work, $elsewhere, "$temp\settings" -ItemType Directory | Out-Null
+
+# ---- SOLIDWORKS' lists of folders, as this Windows user has them
+$listsKey = 'HKCU:\Software\SolidWorks\SOLIDWORKS 2026\ExtReferences'
+$listsSaved = "$env:LOCALAPPDATA\FastLibTest-lists.json"
+function Lists {
+    $lists = [ordered]@{}
+    $key = Get-Item $listsKey
+    $key.GetValueNames() | Sort-Object | ForEach-Object { $lists[$_] = "$($key.GetValue($_, $null, 'DoNotExpandEnvironmentNames'))" }
+    $lists
+}
+function Restore-Lists {
+    $wanted = Get-Content $listsSaved -Raw -Encoding UTF8 | ConvertFrom-Json
+    $now = Lists
+    foreach ($one in $wanted.PSObject.Properties | Where-Object { $now[$_.Name] -cne $_.Value }) {
+        Write-Host "SOLIDWORKS' $($one.Name) is put back: it was $($now[$one.Name])"
+        Set-ItemProperty $listsKey $one.Name $one.Value -Type (Get-Item $listsKey).GetValueKind($one.Name)
+    }
+    # Proved by reading them again, and only then forgotten
+    $now = Lists
+    $wrong = @($wanted.PSObject.Properties | Where-Object { $now[$_.Name] -cne $_.Value }).Count + @($now.Keys | Where-Object { $null -eq $wanted.PSObject.Properties[$_] }).Count
+    if ($wrong) { Write-Host "SOLIDWORKS' lists of folders are NOT as they were: see $listsSaved"; return $false }
+    Remove-Item $listsSaved
+    Write-Host "SOLIDWORKS' lists of folders are the same as before the run ($($now.Count) compared)"
+    $true
+}
+if (Test-Path $listsSaved) { if (-not (Restore-Lists)) { throw 'An earlier run left other lists of folders.' } }
+Lists | ConvertTo-Json | Set-Content $listsSaved -Encoding UTF8
 
 # ---- PDMLite's program for checking in, from its source
 $compiler = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
@@ -126,6 +156,35 @@ function Halfway([scriptblock]$what) {
         if ($script:server.HasExited) { Start-Server }
     }
 }
+# PDMLite's File Explorer program for the test's folder only, without its menus. It lists files that aren't downloaded.
+function Start-Explorer {
+    $script:explorer = Start-Process "$built\pdm-explorer.exe" '--folder-only --every 1000' -WindowStyle Hidden -PassThru
+    $roots = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager'
+    for ($i = 0; $i -lt 300; $i++) {
+        foreach ($root in Get-ChildItem $roots -ErrorAction SilentlyContinue | Where-Object PSChildName -like 'PDMLite!*') {
+            $users = Get-Item "$($root.PSPath)\UserSyncRoots" -ErrorAction SilentlyContinue
+            if ($users -and @($users.GetValueNames() | ForEach-Object { $users.GetValue($_) }) -contains $work -and $root.GetValue('NamespaceCLSID')) {
+                # Windows adds a place to File Explorer for it, which nobody has to see
+                $script:place = "HKCU:\Software\Classes\CLSID\$($root.GetValue('NamespaceCLSID'))"
+                New-Item $place -Force | Out-Null
+                Set-ItemProperty $place 'System.IsPinnedToNameSpaceTree' 0 -Type DWord
+                return
+            }
+        }
+        Start-Sleep -Milliseconds 100
+    }
+    throw "The vault folder was not listed: $(Get-Content "$temp\helper.log" -ErrorAction SilentlyContinue)"
+}
+function Stop-Explorer {
+    if (-not $script:explorer) { return }
+    if (-not $script:explorer.HasExited) { $script:explorer | Stop-Process -Force; $script:explorer.WaitForExit() }
+    $script:explorer = $null
+    (Start-Process "$built\pdm-explorer.exe" '--folder-only --remove' -WindowStyle Hidden -PassThru).WaitForExit(30000) | Out-Null
+    if ($script:place) { Remove-Item $script:place -Recurse -Force -ErrorAction SilentlyContinue }
+}
+# Listed, with its content still in the vault only
+function Online-Only($path) { (Test-Path $path) -and ([int][IO.File]::GetAttributes($path) -band 0x400000) -ne 0 }
+function Remove-Copy($path) { $file = Get-Item $path; $file.IsReadOnly = $false; $file.Delete() }
 function Stop-Server { $script:server | Stop-Process; $script:server.WaitForExit() }
 
 # What must be true of every part that was checked in
@@ -170,7 +229,7 @@ $env:PDM_HELPER_SETTINGS = "$temp\helper.json"
 $env:FASTENERSTUDIO_PDMLITE_DIR = $programs
 $env:FASTENERSTUDIO_SETTINGS_DIR = "$temp\settings"
 $env:ASPNETCORE_ENVIRONMENT = 'Development' # no icon by the clock, no browser, and not the one program that may run
-$server = $null; $sw = 0; $app = 0
+$server = $null; $sw = 0; $app = 0; $explorer = $null; $place = $null; $same = $false
 try {
     & "$built\pdm.exe" init | Out-Null
     $free = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), 0
@@ -219,6 +278,7 @@ try {
     }
 }
 finally {
+    if ($app -and -not (Get-Process -Id $app -ErrorAction SilentlyContinue)) { Write-Host "FastLib stopped by itself: $(Get-Content "$temp\fastlib.log" -Tail 20 | Out-String)" }
     if ($app) { Stop-Process -Id $app -Force -ErrorAction SilentlyContinue }
     if ($sw) {
         try { [FastLibTest.Sw]::Exit($sw) } catch { Write-Host "SOLIDWORKS did not close by itself: $_" }
@@ -227,6 +287,8 @@ finally {
         $ours = Get-Process -Id $sw -ErrorAction SilentlyContinue | Where-Object ProcessName -eq 'SLDWORKS'
         if ($ours -and -not $ours.WaitForExit(60000)) { Write-Host 'SOLIDWORKS is stopped.'; $ours | Stop-Process -Force }
     }
+    try { Stop-Explorer } catch { Write-Host "PDMLite's File Explorer program: $_" }
+    $same = Restore-Lists
     if ($server -and -not $server.HasExited) { $server | Stop-Process }
     $env:PDM_VAULT, $env:PDM_HELPER_SETTINGS, $env:FASTENERSTUDIO_PDMLITE_DIR, $env:FASTENERSTUDIO_SETTINGS_DIR, $env:ASPNETCORE_ENVIRONMENT = $before
     if ($KeepFiles) { Write-Host "Files are in $temp" }
@@ -235,5 +297,6 @@ finally {
         Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+if (-not $same) { $failed++ }
 Write-Host $(if ($failed) { "`nFAIL: $failed" } else { "`nAll passed" })
 exit $failed

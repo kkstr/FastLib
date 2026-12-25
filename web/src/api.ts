@@ -26,6 +26,8 @@ export type FastenerType = {
   name: string
   shortName: string
   group: string
+  /** The tab that offers it. */
+  page: LibraryPage
   coarseStandard: string
   fineStandard: string | null
   grades: string[]
@@ -91,7 +93,12 @@ export type DrawingSheet = {
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
 export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null; checkInFailed?: boolean }
-export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean; autoSave: boolean }
+export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean; autoSave: boolean
+  /** With PDMLite: each tab's folder in the vault, where its parts are saved. */
+  tabFolders?: Record<LibraryPage, string> | null }
+
+/** The tabs whose parts are saved as files. */
+export type LibraryPage = 'bolts' | 'nuts' | 'misc' | 'profiles' | 'bearings' | 'gears'
 
 /** A part that is in the vault already. */
 export type VaultPart = { name: string; partNumber: string | null; state: string | null; folder: string | null; checkedOutBy: string | null }
@@ -177,8 +184,12 @@ export type BatchPlan = {
   /** Only in PDM mode: what the vault would do, or why it can't be asked. */
   vault?: {
     problem?: string | null
-    plan?: { add: number; checkOut: number; lockedByOthers: number; outside: number; lockedList: string[]; limited: boolean; refused: number; refusedList: string[] }
+    plan?: { add: number; checkOut: number; lockedByOthers: number; outside: number; lockedList: string[]; limited: boolean; refused: number; refusedList: string[]
+      /** How many of those in the vault are in another folder of the library, where they stay. */
+      elsewhere: number; elsewhereFolders: string[] }
   } | null
+  /** Files that are there under the names these profiles had before. */
+  earlier?: { count: number; example: string } | null
 }
 
 export type BatchProgress = {
@@ -510,7 +521,7 @@ export const api = {
   openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
   library: () => call<LibraryState>('/api/library'),
   libraryLocation: (inProgram: boolean) => call<LibraryState>('/api/library/location', post({ inProgram })),
-  libraryApply: () => call<LibraryState>('/api/library/apply', post({})),
+  libraryApply: (keep?: Record<string, string[]>) => call<LibraryState>('/api/library/apply', post({ keep })),
   libraryRevert: () => call<LibraryState>('/api/library/revert', post({})),
   pickFolder: (which: FolderKind) => call<UserSettings>('/api/folders/pick', post({ which })),
   pdmTest: () => call<{ connected: boolean; message: string; vault: string | null; root: string | null }>('/api/pdm/test', post({})),
@@ -526,7 +537,7 @@ export const api = {
   /** Makes the card variables that are missing, which takes an administrator of the vault. */
   pdmCardAdd: () => call<{ lines: CardLine[] }>('/api/pdm/card', post({})),
   setAutoSave: (enabled: boolean) => call<{ enabled: boolean }>('/api/settings/autosave', post({ enabled })),
-  savePdm: (pdm: PdmSettings) => call<PdmSettings>('/api/settings/pdm', post(pdm)),
+  savePdm: (pdm: PdmSettings) => call<{ pdm: PdmSettings; notes: string[] }>('/api/settings/pdm', post(pdm)),
   saveLook: (look: string) => call<{ look: string }>('/api/settings/look', post({ look })),
   batchPlan: (batch: BatchRequest, folder: string) => call<BatchPlan>('/api/batch/plan', post({ batch, folder })),
   batchStart: (batch: BatchRequest, folder: string, replaceExisting: boolean) =>
@@ -578,7 +589,7 @@ export const api = {
     call<{ progress: BatchProgress | null }>('/api/bearings/batch/start', post({ batch, folder, replaceExisting })),
 }
 
-export type FolderKind = 'data' | 'parts' | 'batch' | 'profiles' | 'bearings' | 'library'
+export type FolderKind = 'data' | 'parts' | 'batch' | 'profiles' | 'library' | LibraryPage
 
 /** The library set-up: where it goes, what SOLIDWORKS' lists become, and the save folders. */
 export type LibraryState = {
@@ -589,9 +600,15 @@ export type LibraryState = {
   problem: string | null
   /** Set up has been run and can be put back. */
   applied: boolean
+  /** In PDMLite's vault: a folder for each tab, and the vault's folders take the place of the others in SOLIDWORKS. */
+  byTab: boolean
+  /** PDMLite is off, but SOLIDWORKS still uses the vault's folders. */
+  vaultLeft: boolean
   folders: { path: string; exists: boolean }[] | null
   saveFolders: { label: string; current: string | null; after: string }[] | null
-  locations: { key: string; label: string; current: string[]; after: string[]; changes: boolean }[] | null
+  locations: { key: string; label: string; current: string[]; after: string[]; changes: boolean
+    /** With PDMLite: the folders that aren't in the vault, and whether they stay in SOLIDWORKS' list. */
+    outside: { path: string; origin: 'Cad' | 'FastLib' | 'Own'; keep: boolean }[] }[] | null
   locationsNote: string | null
   notes: string[]
 }

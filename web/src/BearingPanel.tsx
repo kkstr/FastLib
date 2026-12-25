@@ -178,6 +178,7 @@ export function BearingPanel(props: {
             label="Save to folder"
             placeholder="C:\Bearings"
             remembered="bearingFolder"
+            page="bearings"
             fileName={result.fileName}
             save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite, true)}
           />

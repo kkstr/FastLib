@@ -211,6 +211,7 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
         return new VaultFileInfo(true, by, here, state, file?["revision"]?.ToString())
         {
             Refusal = refusal,
+            Elsewhere = renamed || string.IsNullOrEmpty(elsewhere) ? null : elsewhere,
             Folder = Text(file, "folder"),
             VaultName = name,
             PartNumber = number,

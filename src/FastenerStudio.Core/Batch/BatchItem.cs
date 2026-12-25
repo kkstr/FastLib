@@ -16,6 +16,9 @@ public sealed record BatchItem(string Label, string FileName, IReadOnlyList<stri
     /// <summary>After saving a weldment profile, insert it as a structural member to prove it works.</summary>
     public bool TestMember { get; init; }
 
+    /// <summary>What files of this part were called before the names were changed, or "". Those are left where they are.</summary>
+    public string EarlierFileName { get; init; } = "";
+
     /// <summary>The evaluation behind a fastener item.</summary>
     public FastenerEvaluation? Fastener { get; init; }
 

@@ -1346,6 +1346,10 @@ progress {
 .folders-dialog td {
   overflow-wrap: anywhere;
 }
+.folders-dialog td .check {
+  align-items: flex-start;
+  font-weight: 400;
+}
 .library-buttons {
   display: flex;
   flex-wrap: wrap;

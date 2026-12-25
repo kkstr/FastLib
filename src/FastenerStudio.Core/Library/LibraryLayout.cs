@@ -43,15 +43,31 @@ public sealed record LibraryPaths(string Root, string DesignLibraryEntry, string
     /// <summary>The folder for bought and standard parts in a PDMLite vault when none is chosen.</summary>
     public const string PdmLiteName = "Hardware";
 
-    /// <summary>The library in a PDMLite vault: folders people browse, so by what is in them and without this program's name.</summary>
+    /// <summary>The library in a PDMLite vault: folders people browse, so one for each tab and without this program's name.</summary>
     public static LibraryPaths InPdmLite(string vaultRoot, string? folder)
     {
         var root = InVault(vaultRoot, string.IsNullOrWhiteSpace(folder) ? PdmLiteName : folder).Root;
-        return new LibraryPaths(root, root, Path.Combine(root, "Weldments"), Path.Combine(root, "Fasteners"), Path.Combine(root, "Bearings"));
+        string In(LibraryTab tab) => Path.Combine(root, tab.Label);
+        return new LibraryPaths(root, root, In(LibraryTab.Weldments), In(LibraryTab.Bolts), In(LibraryTab.Bearings)) { ByTab = true };
+    }
+
+    /// <summary>Each tab's parts have a folder of their own, instead of one for everything that isn't a bearing or a profile.</summary>
+    public bool ByTab { get; private init; }
+
+    /// <summary>The folder for what a tab makes.</summary>
+    public string For(LibraryTab tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        return ByTab ? Path.Combine(Root, tab.Label)
+            : tab == LibraryTab.Weldments ? WeldmentProfiles
+            : tab == LibraryTab.Bearings ? Bearings
+            : Parts;
     }
 
     /// <summary>Every folder to make.</summary>
-    public IReadOnlyList<string> All => [Root, DesignLibraryEntry, WeldmentProfiles, Parts, Bearings];
+    public IReadOnlyList<string> All => ByTab
+        ? [Root, .. LibraryTab.All.Select(For)]
+        : [Root, DesignLibraryEntry, WeldmentProfiles, Parts, Bearings];
 }
 
 /// <summary>A CAD system's list of folders for one purpose (the Design Library, the weldment profiles), and what it becomes.</summary>
@@ -59,7 +75,28 @@ public sealed record LibraryPaths(string Root, string DesignLibraryEntry, string
 public sealed record FileLocationChange(string Key, string Label, IReadOnlyList<string> Current, IReadOnlyList<string> After)
 {
     public bool Changes => !Current.SequenceEqual(After, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>With a vault: the folders that aren't in it, and whether they stay in the list.</summary>
+    public IReadOnlyList<OutsideFolder> Outside { get; init; } = [];
 }
+
+public enum FolderOrigin
+{
+    /// <summary>The CAD system came with it.</summary>
+    Cad,
+
+    /// <summary>FastLib's own library from before the vault.</summary>
+    FastLib,
+
+    /// <summary>Somebody added it.</summary>
+    Own,
+}
+
+/// <summary>A folder in one of the CAD system's lists that isn't in the vault.</summary>
+public sealed record OutsideFolder(string Path, FolderOrigin Origin, bool Keep);
+
+/// <summary>What the CAD system's lists were before the vault's folders took over, and the folders that were put in.</summary>
+public sealed record VaultLocationsBackup(IReadOnlyDictionary<string, string[]> Before, IReadOnlyDictionary<string, string[]> Added);
 
 public static class FileLocations
 {
@@ -101,5 +138,72 @@ public static class FileLocations
             new(DesignLibrary, "Design Library", Now(DesignLibrary), Added(Now(DesignLibrary), library.DesignLibraryEntry)),
             new(WeldmentProfiles, "Weldment profiles", Now(WeldmentProfiles), Added(Now(WeldmentProfiles), library.WeldmentProfiles)),
         ];
+    }
+
+    private static readonly (string Key, string Label)[] Lists = [(DesignLibrary, "Design Library"), (WeldmentProfiles, "Weldment profiles")];
+
+    private static bool Same(string a, string b) => string.Equals(Plain(a), Plain(b), StringComparison.OrdinalIgnoreCase);
+
+    // These are Windows paths, also where the core is tested on Linux
+    private static string Plain(string path) => path.Trim().TrimEnd('\\', '/');
+
+    /// <summary>
+    /// What each list becomes with the library in a vault: the vault's folder first, and of the others only those that are
+    /// to stay. Without a choice the CAD system's own and FastLib's earlier ones go, so that no standard part comes from
+    /// outside the vault, and folders that somebody added stay.
+    /// </summary>
+    /// <param name="backup">From when the vault's folders were put in, or null when they weren't.</param>
+    /// <param name="keep">The folders to keep in each list, or null for the usual choice.</param>
+    /// <param name="cadFolders">Where the CAD system's installer puts its own files.</param>
+    public static IReadOnlyList<FileLocationChange> PlanVault(LibraryPaths library, IReadOnlyDictionary<string, IReadOnlyList<string>> current,
+        VaultLocationsBackup? backup, IReadOnlyDictionary<string, string[]>? keep, IReadOnlyList<string> cadFolders)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentNullException.ThrowIfNull(cadFolders);
+        return [.. Lists.Select(list =>
+        {
+            var now = current.TryGetValue(list.Key, out var all) ? all : [];
+            var before = backup?.Before.GetValueOrDefault(list.Key);
+            var entry = list.Key == DesignLibrary ? library.DesignLibraryEntry : library.WeldmentProfiles;
+            string[] ours = [entry, .. backup?.Added.GetValueOrDefault(list.Key) ?? []];
+            var outside = new List<OutsideFolder>();
+            foreach (var folder in (string[])[.. before ?? [], .. now])
+            {
+                if (ours.Any(o => Same(o, folder)) || outside.Exists(o => Same(o.Path, folder)))
+                {
+                    continue;
+                }
+
+                var origin = Origin(folder, cadFolders);
+                var stays = keep is not null ? keep.GetValueOrDefault(list.Key)?.Any(k => Same(k, folder)) == true
+                    : before is not null ? now.Any(n => Same(n, folder))
+                    : origin == FolderOrigin.Own;
+                outside.Add(new OutsideFolder(folder, origin, stays));
+            }
+
+            return new FileLocationChange(list.Key, list.Label, now, [entry, .. outside.Where(o => o.Keep).Select(o => o.Path)]) { Outside = outside };
+        })];
+    }
+
+    private static FolderOrigin Origin(string folder, IReadOnlyList<string> cadFolders)
+    {
+        var path = Plain(folder);
+        if (path.Split('\\', '/').Contains(LibraryPaths.DefaultName, StringComparer.OrdinalIgnoreCase))
+        {
+            return FolderOrigin.FastLib;
+        }
+
+        return cadFolders.Any(c => Same(c, path) || path.StartsWith(Plain(c) + '\\', StringComparison.OrdinalIgnoreCase)) ? FolderOrigin.Cad : FolderOrigin.Own;
+    }
+
+    /// <summary>A list as it was before the vault's folder was put in, with what somebody has added to it since at the end.</summary>
+    public static IReadOnlyList<string> PutBack(string key, IReadOnlyList<string> current, VaultLocationsBackup backup)
+    {
+        ArgumentNullException.ThrowIfNull(current);
+        ArgumentNullException.ThrowIfNull(backup);
+        var before = backup.Before.GetValueOrDefault(key) ?? [];
+        var ours = backup.Added.GetValueOrDefault(key) ?? [];
+        return [.. before, .. current.Where(c => !before.Any(b => Same(b, c)) && !ours.Any(o => Same(o, c)))];
     }
 }

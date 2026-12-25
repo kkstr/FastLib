@@ -20,6 +20,9 @@ public sealed class CadRouter : IDisposable
 
     public IEnumerable<CadWorker> Systems => _workers.Values;
 
+    /// <summary>For what is SOLIDWORKS' own, whichever system builds.</summary>
+    public CadWorker SolidWorks => _workers[Default];
+
     public CadWorker For(HttpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

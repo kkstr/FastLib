@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FastenerStudio.Core.Fasteners;
+using FastenerStudio.Core.Library;
 using FastenerStudio.Core.Misc;
 
 namespace FastenerStudio.Core.Search;
@@ -119,7 +120,7 @@ public static partial class PartSearch
             var size = label is null ? null : label;
             var useLength = length is not null && type.NeedsLength ? length : null;
             var detail = size is null ? type.CoarseStandard : $"{(size.StartsWith('M') ? size : $"⌀{size}")}{(useLength is null ? "" : $" × {Pretty(useLength.Value)}")}";
-            var page = type.Group is "Nuts" or "Washers" ? "nuts" : type.Group == "Pins" ? "misc" : "bolts";
+            var page = LibraryTab.For(type).Page;
             scored.Add((score, order, new SearchResult("fastener", page, type.Id, type.Name, type.CoarseStandard, size, useLength, pitch is not null && type.HasThread ? pitch : null, detail)));
         }
 

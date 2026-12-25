@@ -1,6 +1,7 @@
 using FastenerStudio.Core.Batch;
 using FastenerStudio.Core.Drawing;
 using FastenerStudio.Core.Fasteners;
+using FastenerStudio.Core.Library;
 
 namespace FastenerStudio.App;
 
@@ -18,6 +19,7 @@ internal static class FastenerApi
             t.Name,
             t.ShortName,
             t.Group,
+            LibraryTab.For(t).Page,
             t.CoarseStandard,
             t.FineStandard,
             t.Grades,
@@ -69,14 +71,14 @@ internal static class FastenerApi
         api.MapPost("/batch/plan", (BatchPlanRequest request, CadWorker cad, PdmService pdm) =>
             ApiSupport.Plan(ApiSupport.ForCad(BatchPlanner.Plan(request.Batch), cad), ApiSupport.CleanFolder(request.Folder), pdm));
 
-        api.MapPost("/batch/start", async (BatchStartRequest request, CadWorker cad, BatchService batch, PdmService pdm, UserSettingsStore store) =>
+        api.MapPost("/batch/start", async (BatchStartRequest request, CadWorker cad, BatchService batch, PdmService pdm) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, pdm, ApiSupport.ForCad(BatchPlanner.Plan(request.Batch), cad), folder,
                 request.ReplaceExisting);
             if (started)
             {
-                store.Change(s => s with { BatchFolder = folder });
+                pdm.Remember(s => s with { BatchFolder = folder });
             }
 
             return problem ?? Results.Ok(new { progress = batch.Progress });

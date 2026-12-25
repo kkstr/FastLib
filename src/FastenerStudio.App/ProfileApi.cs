@@ -60,7 +60,7 @@ internal static class ProfileApi
             ApiSupport.Plan(ProfileBatchPlanner.Plan(request.Batch), ApiSupport.CleanFolder(request.Folder), pdm));
 
         api.MapPost("/profiles/batch/start", async (ProfileBatchStartRequest request, CadWorker cad, BatchService batch,
-            PdmService pdm, UserSettingsStore store) =>
+            PdmService pdm) =>
         {
             if (!cad.SupportsProfiles)
             {
@@ -72,7 +72,7 @@ internal static class ProfileApi
                 request.ReplaceExisting);
             if (started)
             {
-                store.Change(s => s with { ProfileFolder = folder });
+                pdm.Remember(s => s with { ProfileFolder = folder });
             }
 
             return problem ?? Results.Ok(new { progress = batch.Progress });
@@ -102,7 +102,7 @@ internal static class ProfileApi
             var result = await cad.Invoke(a => a.Build(recipe));
             var fileName = evaluation.FileStem + ProfileBatchPlanner.Extension;
             var subFolder = Path.Combine(evaluation.RegionFolder, evaluation.TypeFolder);
-            Built[result.DocumentTitle] = new BuiltProfile(subFolder, fileName, expected);
+            Built[result.DocumentTitle] = new BuiltProfile(subFolder, fileName, evaluation.EarlierFileStem + ProfileBatchPlanner.Extension, expected);
             return Results.Ok(new
             {
                 document = result.DocumentTitle,
@@ -119,7 +119,7 @@ internal static class ProfileApi
         }
     }
 
-    private static async Task<IResult> SaveAsync(ProfileSaveRequest request, CadWorker cad, PdmService pdm, UserSettingsStore store)
+    private static async Task<IResult> SaveAsync(ProfileSaveRequest request, CadWorker cad, PdmService pdm)
     {
         if (!cad.SupportsProfiles)
         {
@@ -154,7 +154,7 @@ internal static class ProfileApi
             CheckResult? test = null;
             if (result.Status == CadSaveStatus.Saved)
             {
-                store.Change(s => s with { ProfileFolder = root });
+                pdm.Remember(s => s with { ProfileFolder = root });
                 if (result.DocumentTitle is { } title)
                 {
                     Built[title] = profile;
@@ -162,7 +162,13 @@ internal static class ProfileApi
 
                 if (request.Test)
                 {
-                    test = await cad.Invoke(a => a.TestWeldmentProfile(path).Check(profile.Sketch));
+                    var saved = result.Path ?? path; // the vault may have had it in another folder
+                    test = await cad.Invoke(a => a.TestWeldmentProfile(saved).Check(profile.Sketch));
+                }
+
+                if (profile.EarlierFileName != profile.FileName && File.Exists(Path.Combine(folder, profile.EarlierFileName)))
+                {
+                    result = result with { Message = $"{result.Message} The same profile is there under its earlier name too, {profile.EarlierFileName}: that file is left as it is." };
                 }
             }
 
@@ -178,7 +184,7 @@ internal static class ProfileApi
         }
     }
 
-    private sealed record BuiltProfile(string SubFolder, string FileName, ExpectedSketch Sketch);
+    private sealed record BuiltProfile(string SubFolder, string FileName, string EarlierFileName, ExpectedSketch Sketch);
 }
 
 internal sealed record ProfileSaveRequest(string? DocumentTitle, string? Folder, bool Overwrite = false, bool Test = false,

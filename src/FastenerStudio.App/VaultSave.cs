@@ -35,11 +35,14 @@ internal static class VaultSave
             return new CadSaveResult(CadSaveStatus.ReadOnly, blocked);
         }
 
-        if (vaultFile is { Info.InVault: true } && !overwrite)
+        if (vaultFile is { Info: { InVault: true } known } && !overwrite)
         {
+            var where = string.Join(", as ", ((string?[])[known.Folder is { Length: > 0 } f ? $"in {f}" : null, known.PartNumber]).Where(t => !string.IsNullOrEmpty(t)));
             return new CadSaveResult(CadSaveStatus.Exists,
-                $"{Path.GetFileName(path)} is already in the vault. Replace it to check it out and check the new one in.");
+                $"{Path.GetFileName(path)} is already in the vault{(where.Length > 0 ? $", {where}" : "")}. Replacing it checks that one out and the new one in.");
         }
+
+        path = vaultFile?.Path ?? path; // where the vault has it, which may be another folder
 
         CadSaveResult result;
         try

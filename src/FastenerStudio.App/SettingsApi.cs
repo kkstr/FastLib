@@ -8,10 +8,10 @@ internal static class SettingsApi
 {
     public static void MapSettings(this RouteGroupBuilder api)
     {
-        api.MapGet("/settings", (UserSettingsStore store) => store.Load());
+        api.MapGet("/settings", (PdmService pdm) => pdm.ForPage());
 
         // The PDM mode and what it needs to know about the vault.
-        api.MapPost("/settings/pdm", (PdmSettings request, PdmService service) =>
+        api.MapPost("/settings/pdm", async (PdmSettings request, PdmService service, CadRouter cads, UserSettingsStore store) =>
         {
             string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
             var pdm = request with
@@ -40,7 +40,10 @@ internal static class SettingsApi
 
             try
             {
-                return Results.Ok(service.Use(pdm));
+                var used = service.Use(pdm);
+                // The owner's click on the switch, so SOLIDWORKS' lists go back with it
+                var notes = service.PdmLite is null ? await LibraryApi.PutBackVaultAsync(cads.SolidWorks, store) : [];
+                return Results.Ok(new { pdm = used, notes });
             }
             catch (VaultException ex)
             {

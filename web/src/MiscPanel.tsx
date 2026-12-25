@@ -186,6 +186,7 @@ export function MiscPanel(props: {
             label="Save to folder"
             placeholder="C:\Parts"
             remembered="outputFolder"
+            page="misc"
             fileName={result.fileName}
             save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite)}
           />

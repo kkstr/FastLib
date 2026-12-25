@@ -63,6 +63,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 
 var app = builder.Build();
 ProfileExtras.Load(app.Services.GetRequiredService<UserSettingsStore>());
+app.Services.GetRequiredService<PdmService>().BringUpToDate();
 if (desktop)
 {
     StartWithWindows.EnsureDefault(app.Services.GetRequiredService<UserSettingsStore>());

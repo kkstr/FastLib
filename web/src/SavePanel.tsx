@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type FolderSetting, type SaveResult, type VaultPart } from './api'
+import { api, type FolderSetting, type LibraryPage, type SaveResult, type VaultPart } from './api'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
 import { message } from './message'
@@ -13,6 +13,8 @@ export function SavePanel<T extends SaveResult>(props: {
   placeholder: string
   /** The last folder used for this kind of file. */
   remembered: FolderSetting
+  /** The tab the part belongs to, which has its own folder in a PDMLite vault. */
+  page: LibraryPage
   /** `title`: the document's name since it was saved before, when it is saved again. */
   save: (folder: string, overwrite: boolean, title?: string) => Promise<T>
   onSaved?: (result: T) => void
@@ -20,7 +22,7 @@ export function SavePanel<T extends SaveResult>(props: {
   const pdm = usePdmState()
   const [auto, setAuto] = useAutoSave()
   const tried = useRef(false)
-  const [folder, setFolder] = useRememberedFolder(props.remembered)
+  const [folder, setFolder] = useRememberedFolder(props.remembered, props.page)
   const [saving, setSaving] = useState(false)
   const [outcome, setOutcome] = useState<SaveResult | null>(null)
   const [error, setError] = useState<string | null>(null)

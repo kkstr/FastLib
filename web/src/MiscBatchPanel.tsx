@@ -15,7 +15,7 @@ export function MiscBatchPanel(props: { type: MiscType; request: MiscRequest; co
   const { progress, setProgress, running } = props.batch
   const cad = useCad().id // which files count as already there
   const [open, setOpen] = useState(false)
-  const [folder, setFolder] = useRememberedFolder('batchFolder')
+  const [folder, setFolder] = useRememberedFolder('batchFolder', 'misc')
   const [range, setRange] = useState<{ typeId: string; from: string; to: string } | null>(null)
   const [replace, setReplace] = useState(false)
   const [plan, setPlan] = useState<BatchPlan | null>(null)

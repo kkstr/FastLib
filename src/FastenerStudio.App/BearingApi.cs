@@ -56,14 +56,14 @@ internal static class BearingApi
                 ApiSupport.CleanFolder(request.Folder), pdm));
 
         api.MapPost("/bearings/batch/start", async (BearingStartRequest request, CadWorker cad, BatchService batch,
-            PdmService pdm, UserSettingsStore store) =>
+            PdmService pdm) =>
         {
             var folder = ApiSupport.CleanFolder(request.Folder);
             var items = ApiSupport.ForCad(BearingBatchPlanner.Plan(request.Batch, cad.SupportsBearingInternals), cad);
             var (started, problem) = await ApiSupport.StartBatch(cad, batch, pdm, items, folder, request.ReplaceExisting);
             if (started)
             {
-                store.Change(s => s with { BearingFolder = folder });
+                pdm.Remember(s => s with { BearingFolder = folder });
             }
 
             return problem ?? Results.Ok(new { progress = batch.Progress });

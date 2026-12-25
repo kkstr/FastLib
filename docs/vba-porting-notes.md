@@ -166,4 +166,9 @@ iterations. They are the spec. This file records what they do and the lessons th
   (`HEX HEAD BOLT M10 x 50 - 8.8 - ISO 4014`) and the Standard property. Files from the macro are not recognised as the
   same part. **Consequence**: parts of different standards with the same code, size, length and grade (a hex bolt and a
   socket cap screw M10x50 12.9) get the same file name.
-- Profiles: `<file name>[_CUSTOM][_INS<n>].SLDLFP` in `<Standard folder>\<Type folder>\`.
+- Profiles: `<size>_<type>_<standard>[_CUSTOM][_INS<n>].SLDLFP` in `<Standard folder>\<Type folder>\`, such as
+  `26.9x2.0_CHS_AS-NZS1163`. **Changed from the macro 2026-12-25 (owner: "weldments include standard")**: 502 profiles shared a name
+  with another. The type is left out when the size has it (`150UB14.0_AS-NZS3679.1`, `HSS2x1x0.125_ASTM-A500`), and strut and T-slot,
+  which have no standard, get their region's folder (`41x41x2.5_Strut_AS-NZS`). `Core/Profiles/ProfileNames`; a test holds the whole
+  catalogue against itself and the other parts. The catalogue and an own-sizes CSV hold the size only. Files from the macro, or
+  from before that date, are not recognised as the same profile: they stay, and the page mentions them.

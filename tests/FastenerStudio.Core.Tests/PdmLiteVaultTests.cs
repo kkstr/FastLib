@@ -72,6 +72,15 @@ public class PdmLiteVaultTests
         Assert.Contains(says, Look(Row(file, more)).Refusal, StringComparison.Ordinal);
 
     [Fact]
+    public void Where_the_vault_has_it_is_told_unless_it_was_renamed()
+    {
+        const string There = "\"expected\":\"C:\\\\PDM Vault\\\\Hardware\\\\Fasteners\\\\N.SLDPRT\",";
+        Assert.Equal(Root + @"\Hardware\Fasteners\N.SLDPRT", Look(Row("""{"name":"N.SLDPRT","state_kind":"editable"}""", There)).Elsewhere);
+        Assert.Null(Look(Row("""{"name":"Nut.SLDPRT","state_kind":"editable"}""", There)).Elsewhere);
+        Assert.Null(Look(Row("""{"name":"N.SLDPRT","state_kind":"editable"}""")).Elsewhere);
+    }
+
+    [Fact]
     public void Who_has_it_out_is_named()
     {
         var info = Look(Row("""{"name":"N.SLDPRT","state_kind":"editable","checkout":{"user":"ann","computer":"PC-2"}}"""));

@@ -50,6 +50,9 @@ public sealed record ProfileEvaluation
 
     public string DefaultFileStem { get; init; } = "";
 
+    /// <summary>What it was called before 2026-12-25, without the type and the standard.</summary>
+    public string EarlierFileStem { get; init; } = "";
+
     /// <summary>Folder under the profiles folder for the standard, e.g. "AS-NZS".</summary>
     public string RegionFolder { get; init; } = "";
 
@@ -119,10 +122,11 @@ public static partial class ProfileEvaluator
 
         var description = (type.Prefix.Length == 0 ? "" : type.Prefix + " ") + size.Label + (custom ? " (CUSTOM)" : "") +
             (insulation is null ? "" : $" + {insulation} {type.Unit} insulation");
-        var defaultStem = size.FileName + (custom ? "_CUSTOM" : "") +
-            (insulation is null ? "" : "_INS" + insulation.Replace('.', 'p'));
+        var changes = (custom ? "_CUSTOM" : "") + (insulation is null ? "" : "_INS" + insulation.Replace('.', 'p'));
+        var catalogueStem = ProfileNames.Stem(type, size.FileName);
+        var defaultStem = catalogueStem + changes;
         var typed = request.FileName?.Trim() ?? "";
-        var stem = typed.Length > 0 && typed != size.FileName ? SafeName(typed) : defaultStem;
+        var stem = typed.Length > 0 && typed != catalogueStem ? SafeName(typed) : defaultStem;
 
         // Insulation is something added around a standard section, not a change to it.
         List<string> deviations =
@@ -153,6 +157,7 @@ public static partial class ProfileEvaluator
             Description = description,
             FileStem = stem,
             DefaultFileStem = defaultStem,
+            EarlierFileStem = size.FileName + changes,
             RegionFolder = type.RegionFolder,
             TypeFolder = SafeName(type.Folder),
         };
