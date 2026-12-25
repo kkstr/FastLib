@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { useCad } from './cad'
 import { api, type DrawingSheet } from './api'
+import { message } from './message'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 
 /** Scrolls the PropertyManager to the Save or Batch box, opens it and, for Save, presses its button. */
@@ -73,7 +74,7 @@ export function CommandButtons(props: {
             disabled: !props.sheet,
             onClick: () => {
               const sheet = props.sheet
-              if (sheet) void api.exportDxf(sheet).then((text) => download(text, `${sheetName(sheet)}.dxf`)).catch(() => undefined)
+              if (sheet) void api.exportDxf(sheet).then((text) => download(text, `${sheetName(sheet)}.dxf`)).catch((e: unknown) => window.alert(`The DXF file wasn’t made. ${message(e)}`))
             },
           },
           { key: 'print', icon: 'STANDARD_PRINT', label: 'Print', title: 'Print the drawing (or save it as PDF)', disabled: !props.canPrint, onClick: () => window.print() },

@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react'
-import { api, type BatchPlan, type ProfileBatchRequest, type ProfileType } from './api'
-import type { Batch } from './batch'
-import { BatchReport } from './BatchReport'
-import { PdmPlanLine } from './PdmPlanLine'
+import { useState } from 'react'
+import { api, type ProfileBatchRequest, type ProfileType } from './api'
+import { useBatchPlan, type Batch, type BatchKind } from './batch'
+import { BatchStart } from './BatchStart'
 import type { Busy } from './busy'
 import { useRememberedFolder } from './folders'
 import { Field } from './Workspace'
-import { message } from './message'
+
+const KIND: BatchKind<ProfileBatchRequest> = {
+  // Testing them doesn't change what is made
+  plan: (batch, folder) => api.profileBatchPlan({ ...batch, testMembers: false }, folder),
+  start: api.profileBatchStart,
+}
 
 /** Saves many catalogue profiles into the standard / type folders of a weldment profiles folder. */
 export function ProfileBatchPanel(props: {
@@ -17,52 +21,16 @@ export function ProfileBatchPanel(props: {
   batch: Batch
 }) {
   const { type, grade, busy } = props
-  const { progress, setProgress, running } = props.batch
+  const { running, occupied } = props.batch
   const [open, setOpen] = useState(false)
   const [folder, setFolder] = useRememberedFolder('profileFolder', 'profiles')
   const [scope, setScope] = useState<ProfileBatchRequest['scope']>('Type')
   const [replace, setReplace] = useState(false)
   const [test, setTest] = useState(false)
-  const [plan, setPlan] = useState<BatchPlan | null>(null)
-  const [error, setError] = useState<string | null>(null)
 
-  // What the batch would do, kept up to date while the panel is open
-  useEffect(() => {
-    if (!open || running) return
-    let active = true
-    const timer = setTimeout(() => {
-      api.profileBatchPlan({ typeKey: type.key, scope, grade, testMembers: false }, folder).then(
-        (p) => {
-          if (active) setPlan(p)
-        },
-        () => {
-          if (active) setPlan(null)
-        },
-      )
-    }, 250)
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [open, running, type.key, scope, grade, folder, progress?.done])
-
-  const existing = plan?.folder ? plan.folder.replaceable + plan.folder.readOnly : 0
-  const count = plan?.folder ? plan.folder.new + (replace ? plan.folder.replaceable : 0) : 0
-
-  const start = async () => {
-    if (replace && plan?.folder && plan.folder.replaceable > 0) {
-      const question =
-        `${plan.folder.replaceable} profile(s) with the same names already in\n${folder}\nwill be replaced ` +
-        '(read-only / checked-in files are left alone).\n\nContinue?'
-      if (!window.confirm(question)) return
-    }
-    setError(null)
-    try {
-      setProgress((await api.profileBatchStart({ typeKey: type.key, scope, grade, testMembers: test }, folder, replace)).progress)
-    } catch (e) {
-      setError(message(e))
-    }
-  }
+  const wanted: ProfileBatchRequest = { typeKey: type.key, scope, grade, testMembers: test }
+  const planned = useBatchPlan({ batch: props.batch, kind: KIND, wanted, folder, replace, open, noun: 'profile' })
+  const earlier = planned.plan?.earlier
 
   return (
     <details className="group batch" open={open || running} onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -75,7 +43,7 @@ export function ProfileBatchPanel(props: {
 
       <div>
         <Field icon="CONFIGURATION_TABLE" label="What">
-          <select aria-label="What" value={scope} disabled={running} onChange={(e) => setScope(e.target.value as ProfileBatchRequest['scope'])}>
+          <select aria-label="What" value={scope} disabled={occupied} onChange={(e) => setScope(e.target.value as ProfileBatchRequest['scope'])}>
             <option value="Type">Every size of {type.label}</option>
             <option value="Region">Every type of {type.region}</option>
             <option value="All">The whole catalogue</option>
@@ -87,7 +55,7 @@ export function ProfileBatchPanel(props: {
             type="text"
             value={folder}
             placeholder="C:\Weldment Profiles"
-            disabled={running}
+            disabled={occupied}
             onChange={(e) => setFolder(e.target.value)}
           />
         </Field>
@@ -95,43 +63,23 @@ export function ProfileBatchPanel(props: {
 
       <div>
         <label className="check">
-          <input type="checkbox" checked={replace} disabled={running} onChange={(e) => setReplace(e.target.checked)} />
+          <input type="checkbox" checked={replace} disabled={occupied} onChange={(e) => setReplace(e.target.checked)} />
           Replace existing files
         </label>
         <label className="check">
-          <input type="checkbox" checked={test} disabled={running} onChange={(e) => setTest(e.target.checked)} />
+          <input type="checkbox" checked={test} disabled={occupied} onChange={(e) => setTest(e.target.checked)} />
           Test each file as a structural member (about twice as long)
         </label>
       </div>
 
-      {!running && plan && (
-        <p className="status idle">
-          {plan.total} profiles
-          {plan.folder
-            ? `. In this folder: ${plan.folder.new} new, ${existing} already there${
-                plan.folder.readOnly > 0 ? ` (${plan.folder.readOnly} read-only, never replaced)` : ''
-              }.`
-            : '. Enter the full path of an existing folder.'}
-        </p>
-      )}
-
-      {!running && plan?.earlier && (
-        <p className="status idle">
-          {plan.earlier.count} of these profiles {plan.earlier.count === 1 ? 'is' : 'are'} there under the earlier name too, such as{' '}
-          {plan.earlier.example}. Those files stay as they are, and the new ones are made beside them.
-        </p>
-      )}
-
-      {!running && plan && <PdmPlanLine plan={plan} />}
-
-      {!running && (
-        <button type="button" className="primary" onClick={() => void start()} disabled={!props.connected || busy !== null || count === 0}>
-          Build and save {count} profile{count === 1 ? '' : 's'}
-        </button>
-      )}
-      {error && <p className="status bad" role="alert">{error}</p>}
-
-      <BatchReport batch={props.batch} />
+      <BatchStart batch={props.batch} planned={planned} noun="profile" connected={props.connected} busy={busy}>
+        {earlier && (
+          <p className="status idle">
+            {earlier.count} of these profiles {earlier.count === 1 ? 'is' : 'are'} there under the earlier name too, such as{' '}
+            {earlier.example}. Those files stay as they are, and the new ones are made beside them.
+          </p>
+        )}
+      </BatchStart>
       </div>
     </details>
   )

@@ -26,7 +26,8 @@ this section is Claude's design.
   still one of the vault's versions, and one that has changed without a check-out is never replaced. That also holds with the check-in tick off (owner, 2026-12-25). The batch plan says how many and why before anything is built. The report counts them as left alone, and
   they don't stop a batch.
 - **When the check-in fails**, for instance because the server has gone: a part from the Save box stays in the vault folder and
-  the button becomes **Check in again**. A new part from a batch is removed again, so that the next run makes it instead of
+  the button becomes **Check in again**. When another part or tab is chosen, it moves to a bar at the bottom until it is dismissed
+  or done. A new part from a batch is removed again, so that the next run makes it instead of
   skipping it as already there. One that was being replaced stays checked out, and saving it again checks it in, until somebody
   changes it or FastLib is restarted. Then check it in, or undo its check-out, in PDMLite.
 - **When the save itself fails**, also halfway, the vault's version is put back in the folder and the check-out is given up.

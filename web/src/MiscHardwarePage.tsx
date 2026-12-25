@@ -6,6 +6,7 @@ import { FastenerPanel } from './FastenerPanel'
 import { buttonTypes } from './hardened'
 import { HardwareButtons } from './HardwareButtons'
 import { MiscPanel } from './MiscPanel'
+import { PagePane } from './PagePane'
 import { RibbonButton, RibbonGroup } from './Ribbon'
 import type { TypeChooser } from './typeChooser'
 
@@ -47,11 +48,6 @@ export function MiscHardwarePage(props: {
     }
   }
 
-  // The circlip, O-ring or seal chosen: the misc page picks it once the view has changed
-  useEffect(() => {
-    if (jump?.kind === 'misc') misc.current?.choose(jump.typeId)
-  }, [jump])
-
   const pinButtons = (
     <RibbonGroup label="Pins">
       {buttonTypes(pins).map((t) => (
@@ -82,13 +78,13 @@ export function MiscHardwarePage(props: {
 
   return (
     <>
-      <div className="page" hidden={view !== 'misc'}>
-        <MiscPanel {...own} ref={misc} active={props.active && view === 'misc'} ribbonEnd={pinButtons} />
-      </div>
+      <PagePane shown={view === 'misc'}>
+        <MiscPanel {...own} jump={jump?.kind === 'misc' ? jump : undefined} ref={misc} active={props.active && view === 'misc'} ribbonEnd={pinButtons} />
+      </PagePane>
       {firstPin !== null && (
-        <div className="page" hidden={view !== 'pins'}>
+        <PagePane shown={view === 'pins'}>
           <FastenerPanel {...own} jump={jump?.kind === 'fastener' ? jump : undefined} ref={pinPage} active={props.active && view === 'pins'} groups={['Pins']} startType={firstPin} startSize="6" ribbonStart={hardwareButtons} />
-        </div>
+        </PagePane>
       )}
     </>
   )

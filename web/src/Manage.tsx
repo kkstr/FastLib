@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { activity } from './activity'
-import { api, type BuildResult, type CadSystem, type FolderKind, type FolderSetting, type LibraryPage, type LibraryState, type ManageInfo, type UserSettings } from './api'
+import { api, ApiError, type BuildResult, type CadSystem, type FolderKind, type FolderSetting, type LibraryPage, type LibraryState, type ManageInfo, type UserSettings } from './api'
 import type { Backend } from './backend'
 import type { Busy } from './busy'
 import { useCad } from './cad'
@@ -9,8 +9,18 @@ import { foldersChanged } from './folders'
 import { useForCad } from './forCad'
 import { capabilities, statusText } from './report'
 import { message } from './message'
+import { UNREADABLE, unreadable } from './number'
+import { NumberBox } from './NumberBox'
 
 function Dialog(props: { title: string; close: () => void; className?: string; children: ReactNode }) {
+  const { close } = props
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [close])
   return (
     <section className={props.className ? `dialog ${props.className}` : 'dialog'} aria-label={props.title}>
       <header className="dialog-head">
@@ -147,6 +157,11 @@ export function LibraryDialog({ close }: { close: () => void }) {
       void api.settings().then(foldersChanged, () => undefined)
     } catch (e) {
       setError(message(e))
+      // Refused because the library would go somewhere else by now: show where
+      if (e instanceof ApiError && e.status === 409) {
+        setTicked({})
+        await api.library().then(setState, () => setState(null))
+      }
     } finally {
       setWorking(false)
     }
@@ -156,14 +171,15 @@ export function LibraryDialog({ close }: { close: () => void }) {
   type Location = NonNullable<LibraryState['locations']>[number]
   const kept = (l: Location) => l.outside.filter((o) => ticked[`${l.key} ${o.path}`] ?? o.keep).map((o) => o.path)
   const setUp = () => {
-    if (!state?.byTab) {
-      return run(api.libraryApply, `Create ${state?.root} and set it up?${change > 0 ? '\n\nSOLIDWORKS’ file locations are changed (a backup is kept, Put back restores them).' : ''}`)
+    if (!state) return
+    if (!state.byTab) {
+      return run(() => api.libraryApply(state.inVault), `Create ${state.root} and set it up?${change > 0 ? '\n\nSOLIDWORKS’ file locations are changed (a backup is kept, Put back restores them).' : ''}`)
     }
     const lists = state.locations ?? []
     const out = lists.flatMap((l) => l.outside.filter((o) => !kept(l).includes(o.path) && l.current.includes(o.path)).map((o) => o.path))
     const keep = state.locations ? Object.fromEntries(lists.map((l) => [l.key, kept(l)])) : undefined
     return run(
-      () => api.libraryApply(keep),
+      () => api.libraryApply(state.inVault, keep),
       `SOLIDWORKS’ Design Library and weldment profiles will come from ${state.root}.${out.length > 0 ? `\n\nTaken out of its lists (the folders and files stay):\n${out.join('\n')}` : ''}\n\nPut back, or switching PDMLite off, restores the lists.`,
     )
   }
@@ -325,18 +341,20 @@ export function DiagnosticsDialog(props: {
 
 function TestCylinder(props: { connected: boolean; busy: Busy; setBusy: (b: Busy) => void }) {
   const cad = useCad()
-  const [diameter, setDiameter] = useState('20')
-  const [length, setLength] = useState('50')
+  const [diameter, setDiameter] = useState<number | undefined>(20)
+  const [length, setLength] = useState<number | undefined>(50)
+  const bad = unreadable([diameter, length])
   const [result, setResult] = useForCad<BuildResult>()
   const [error, setError] = useState<string | null>(null)
 
   const build = async (e: FormEvent) => {
     e.preventDefault()
+    if (diameter === undefined || length === undefined) return
     props.setBusy('build')
     setResult(null)
     setError(null)
     try {
-      setResult(await api.testCylinder(Number(diameter), Number(length)))
+      setResult(await api.testCylinder(diameter, length))
     } catch (err) {
       setError(message(err))
     } finally {
@@ -353,17 +371,18 @@ function TestCylinder(props: { connected: boolean; busy: Busy; setBusy: (b: Busy
       <form onSubmit={(e) => void build(e)}>
         <label className="field">
           Diameter (mm)
-          <input type="number" step="any" value={diameter} onChange={(e) => setDiameter(e.target.value)} required />
+          <NumberBox label="Diameter (mm)" value={diameter} onChange={setDiameter} />
         </label>
         <label className="field">
           Length (mm)
-          <input type="number" step="any" value={length} onChange={(e) => setLength(e.target.value)} required />
+          <NumberBox label="Length (mm)" value={length} onChange={setLength} />
         </label>
-        <button type="submit" className="primary" disabled={!props.connected || props.busy !== null}>
+        <button type="submit" className="primary" disabled={!props.connected || props.busy !== null || diameter === undefined || length === undefined || bad}>
           {props.busy === 'build' ? 'Building…' : `Build in ${cad.name}`}
         </button>
       </form>
 
+      {bad && <p className="status bad" role="alert">{UNREADABLE}</p>}
       {error && <p className="status bad" role="alert">{error}</p>}
 
       {result && (

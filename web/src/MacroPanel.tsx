@@ -6,6 +6,7 @@ import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { Field, Group, Workspace } from './Workspace'
 import { message } from './message'
+import { readNumber, UNREADABLE } from './number'
 
 // LAYER_NAME -> "Layer name"
 const words = (name: string) => {
@@ -25,6 +26,9 @@ const SYSTEMS = [
 /** Our own picture for a category (PartIcon). */
 const picture = (group: string) => `part:macro-${group.toLowerCase().replace(/[^a-z]+/g, '-')}`
 
+/** A number that can't be read. */
+const misread = (setting: MacroSetting, value: string) => setting.type === 'number' && value !== setting.value && !Number.isFinite(readNumber(value))
+
 /** One of a macro's settings: a tick box, a list or a box to type in. */
 function Setting({ setting, value, change }: { setting: MacroSetting; value: string; change: (v: string) => void }) {
   const label = words(setting.name)
@@ -43,7 +47,7 @@ function Setting({ setting, value, change }: { setting: MacroSetting; value: str
               {setting.choices.map((c) => <option key={c} value={c}>{short(c)}</option>)}
             </select>
           ) : (
-            <input type="text" inputMode={setting.type === 'number' ? 'decimal' : undefined} value={value} onChange={(e) => change(e.target.value)} />
+            <input type="text" inputMode={setting.type === 'number' ? 'decimal' : undefined} aria-invalid={misread(setting, value) || undefined} value={value} onChange={(e) => change(e.target.value)} />
           )}
         </label>
       )}
@@ -137,7 +141,8 @@ export function MacroPanel(props: { active: boolean; statuses: CadStatuses; busy
   const chosen = shown?.macro
   // The macros run in the system they are shown for, whichever one builds parts
   const isRunning = isOpen(props.statuses[system.id])
-  const canRun = chosen !== undefined && chosen.blocked === null && isRunning && props.busy === null
+  const bad = shown?.settings.some((s) => misread(s, values[s.name] ?? s.value)) ?? false
+  const canRun = !bad && chosen !== undefined && chosen.blocked === null && isRunning && props.busy === null
 
   const categories = [...new Set(macros.map((m) => m.group))].sort().map((name) => ({
     key: name,
@@ -151,6 +156,9 @@ export function MacroPanel(props: { active: boolean; statuses: CadStatuses; busy
   const run = async () => {
     if (!shown) return
     const { macro } = shown
+    // A comma for the decimals is as good here; a macro takes a point
+    const numbers = shown.settings.filter((s) => s.type === 'number' && values[s.name] !== undefined && values[s.name] !== s.value)
+    const settings = { ...values, ...Object.fromEntries(numbers.map((s) => [s.name, String(readNumber(values[s.name]))])) }
     if (
       macro.cautions.length > 0 &&
       !window.confirm(`${macro.name}\n\nThis macro: ${macro.cautions.join(', ').toLowerCase()}.\nIt works on what is open in ${system.name}, and not everything can be undone. Run it?`)
@@ -161,10 +169,10 @@ export function MacroPanel(props: { active: boolean; statuses: CadStatuses; busy
     setOutcome(null)
     try {
       if (system.id === 'solidworks') {
-        await api.runMacro(macro.id, values)
+        await api.runMacro(macro.id, settings)
         setOutcome({ ok: true, text: `${macro.name} has run. ${system.name} doesn’t report what a macro did: check there.` })
       } else {
-        const done = await api.runCadMacro(macro.id, values, system.id)
+        const done = await api.runCadMacro(macro.id, settings, system.id)
         setOutcome({ ok: true, text: done.report || `${macro.name} has run.` })
       }
     } catch (e) {
@@ -203,6 +211,7 @@ export function MacroPanel(props: { active: boolean; statuses: CadStatuses; busy
               {shown.settings.map((s) => (
                 <Setting key={`${shown.macro.id} ${s.name}`} setting={s} value={values[s.name] ?? s.value} change={(v) => setValues((now) => ({ ...now, [s.name]: v }))} />
               ))}
+              {bad && <p className="status bad" role="alert">{UNREADABLE}</p>}
               <button type="button" disabled={Object.keys(values).length === 0} onClick={() => setValues({})}>
                 Back to the macro’s own
               </button>

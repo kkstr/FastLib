@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   api,
   type FastenerBuildResult,
@@ -11,18 +11,18 @@ import {
 import { BatchPanel } from './BatchPanel'
 import type { Batch } from './batch'
 import type { Busy } from './busy'
-import { CheckTable } from './CheckTable'
+import { useBuild } from './built'
+import { BuiltGroup } from './BuiltGroup'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
 import { MaterialField } from './MaterialField'
-import { useForCad } from './forCad'
+import { NumberBox } from './NumberBox'
 import { buttonTypes } from './hardened'
 import { useLiveCheck } from './liveCheck'
 import { useCad } from './cad'
 import { Ribbon, RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
-import { SavePanel } from './SavePanel'
 import type { TypeChooser } from './typeChooser'
-import { DesignChecker, Field, Group, Workspace } from './Workspace'
+import { CheckProblem, DesignChecker, Field, Group, Workspace } from './Workspace'
 import { message } from './message'
 
 /** The ribbon's picture for a type, by its group. */
@@ -80,8 +80,8 @@ export function FastenerPanel(props: {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<FastenerRequest>(start)
   const [options, setOptions] = useState<SizeOptions | null>(null)
-  const [result, setResult] = useForCad<FastenerBuildResult>()
-  const [buildError, setBuildError] = useForCad<string>()
+  const { built, error: buildError, clear, build } = useBuild<FastenerBuildResult>(props.setBusy)
+  const lengths = useId()
   const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.id === request.typeId)
@@ -117,13 +117,12 @@ export function FastenerPanel(props: {
   )
 
   // Live check: standard, file name, problems, drawing
-  const checked = useLiveCheck(wanted, api.checkFastener, setLoadError)
-  const evaluation = checked?.evaluation ?? null
-  const sheet = checked?.sheet ?? null
+  const check = useLiveCheck(wanted, api.checkFastener)
+  const { evaluation } = check
+  const sheet = evaluation?.valid ? check.sheet : null
 
   const update = (patch: Partial<FastenerRequest>) => {
-    setResult(null)
-    setBuildError(null)
+    clear()
     setRequest((r) => ({ ...r, ...patch }))
   }
 
@@ -135,8 +134,7 @@ export function FastenerPanel(props: {
     const target = types.find((t) => t.id === jump.typeId)
     if (target) {
       const size = jump.size && target.sizes.includes(jump.size) ? jump.size : target.sizes.includes(request.size) ? request.size : target.sizes[0]
-      setResult(null)
-      setBuildError(null)
+      clear()
       setRequest((r) => ({ ...r, typeId: target.id, size, length: jump.length ?? undefined, pitch: jump.pitch ?? undefined, grade: undefined, material: undefined, dimensions: undefined }))
     }
   }
@@ -152,38 +150,32 @@ export function FastenerPanel(props: {
   }
   useImperativeHandle(props.ref, () => ({ choose: changeType }))
 
-  const setDimension = (key: string, text: string) => {
-    const dims = { ...request.dimensions }
-    const v = Number(text)
-    if (text.trim() === '' || !Number.isFinite(v) || v <= 0) delete dims[key]
-    else dims[key] = v
-    update({ dimensions: dims })
+  // The type offered instead keeps all that was chosen, or it would be another part
+  const takeSuggestion = (typeId: string) => {
+    const next = types.find((t) => t.id === typeId)
+    if (!next) return
+    const { thr: _, ...dimensions } = request.dimensions ?? {} // it has a thread of its own
+    update({ typeId, grade: request.grade && next.grades.includes(request.grade) ? request.grade : undefined, dimensions })
   }
 
-  const build = async () => {
-    props.setBusy('build')
-    setResult(null)
-    setBuildError(null)
-    try {
-      setResult(await api.buildFastener(wanted))
-    } catch (e) {
-      setBuildError(message(e))
-    } finally {
-      props.setBusy(null)
-    }
+  const setDimension = (key: string, value: number | undefined) => {
+    const dims = { ...request.dimensions }
+    if (value === undefined) delete dims[key]
+    else dims[key] = value
+    update({ dimensions: dims })
   }
 
   if (loadError && types.length === 0) return <p className="status bad page-message">{loadError}</p>
   if (!type) return <p className="status idle page-message">Loading…</p>
 
-  const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
-  const canBuild = props.connected && props.busy === null && (evaluation?.valid ?? false)
+  const canBuild = props.connected && props.busy === null && check.current && (evaluation?.valid ?? false)
 
   const reset = () => update({ ...start, grade: undefined, length: undefined, pitch: undefined, material: undefined, dimensions: undefined })
 
   const panel = (
     <>
-      {evaluation && (
+      <CheckProblem check={check} />
+      {evaluation && !check.error && (
         <DesignChecker
           problems={evaluation.problems}
           deviations={evaluation.deviations}
@@ -196,7 +188,7 @@ export function FastenerPanel(props: {
             </>
           }
           action={evaluation.suggestion && (
-            <button type="button" onClick={() => changeType(evaluation.suggestion!.typeId)}>
+            <button type="button" onClick={() => takeSuggestion(evaluation.suggestion!.typeId)}>
               {evaluation.suggestion.message}
             </button>
           )}
@@ -236,20 +228,15 @@ export function FastenerPanel(props: {
               {options?.pitches.map((p) => (
                 <option key={p.value} value={p.value}>Pitch {p.label}</option>
               ))}
+              {/* one that was typed in the search */}
+              {request.pitch !== undefined && options && !options.pitches.some((p) => p.value === request.pitch) && <option value={request.pitch}>Pitch {request.pitch}</option>}
             </select>
           </Field>
         )}
         {type.needsLength && (
           <Field icon="FEAT_DEPTHD" label="Length (mm)" unit="mm">
-            <input
-              aria-label="Length (mm)"
-              type="number"
-              step="any"
-              list="lengths"
-              value={request.length ?? options?.defaultLength ?? ''}
-              onChange={(e) => update({ length: e.target.value === '' ? undefined : Number(e.target.value) })}
-            />
-            <datalist id="lengths">
+            <NumberBox label="Length (mm)" list={lengths} filled usual={options?.defaultLength} value={request.length} onChange={(length) => update({ length })} />
+            <datalist id={lengths}>
               {options?.lengths.map((l) => <option key={l} value={l} />)}
             </datalist>
           </Field>
@@ -293,14 +280,7 @@ export function FastenerPanel(props: {
               <tr key={d.key} className={d.applies ? '' : 'muted'}>
                 <td>{d.label}</td>
                 <td>
-                  <input
-                    type="number"
-                    step="any"
-                    disabled={!d.applies}
-                    placeholder={String(d.standardValue)}
-                    value={request.dimensions?.[d.key] ?? ''}
-                    onChange={(e) => setDimension(d.key, e.target.value)}
-                  />
+                  <NumberBox label={d.label} positive disabled={!d.applies} usual={d.standardValue} value={request.dimensions?.[d.key]} onChange={(v) => setDimension(d.key, v)} />
                 </td>
                 <td>{d.standardValue}</td>
               </tr>
@@ -309,27 +289,7 @@ export function FastenerPanel(props: {
         </table>
       </Group>
 
-      {buildError && <p className="status bad" role="alert">{buildError}</p>}
-
-      {result && (
-        <Group title="Result">
-          <p className={`status ${allPass ? 'ok' : 'bad'}`}>
-            Built <strong>{result.document}</strong> ({result.fileName}):{' '}
-            {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
-          </p>
-          {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
-          <SavePanel
-            key={result.document}
-            label="Save to folder"
-            placeholder="C:\Fasteners"
-            remembered="outputFolder"
-            page={type.page}
-            fileName={result.fileName}
-            save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite)}
-          />
-          <CheckTable checks={result.checks} />
-        </Group>
-      )}
+      <BuiltGroup naming built={built} error={buildError} placeholder="C:\Fasteners" remembered="outputFolder" page={type.page} />
 
       <BatchPanel type={type} request={wanted} connected={props.connected} busy={props.busy} batch={props.batch} />
     </>
@@ -357,9 +317,9 @@ export function FastenerPanel(props: {
             </RibbonGroup>
           )
         })}
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} sheet={evaluation?.valid ? sheet : null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={built !== null} canPrint={check.current && sheet !== null} sheet={check.current ? sheet : null} onBuild={() => void build(() => api.buildFastener(wanted))} onReset={reset} />
       </Ribbon>
-      <DrawingView sheet={evaluation?.valid ? sheet : null} />
+      <DrawingView sheet={sheet} />
     </Workspace>
   )
 }

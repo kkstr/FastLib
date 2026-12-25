@@ -92,7 +92,9 @@ export type DrawingSheet = {
 }
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
-export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null; checkInFailed?: boolean }
+export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null; checkInFailed?: boolean
+  /** Set by the page: it was saved, but the test after it failed. */
+  problem?: boolean }
 export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean; autoSave: boolean
   /** With PDMLite: each tab's folder in the vault, where its parts are saved. */
   tabFolders?: Record<LibraryPage, string> | null }
@@ -330,14 +332,28 @@ export type MiscEvaluation = {
 
 export type MiscBatchRequest = { typeId: string; from?: string; to?: string; material?: string }
 
-type Problem = { title?: string; detail?: string; errors?: Record<string, string[]> }
+type Problem = { title?: string; detail?: string; error?: string; errors?: Record<string, string[]> }
 
 /** Whether the owner's own profile sizes are in, and what loading them did. */
 export type ProfileCsvState = { active: boolean; report: string | null; types: number }
 
 export type Checked<E> = { evaluation: E; sheet: DrawingSheet | null }
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  /** The answer's HTTP status; undefined when there was no answer. */
+  readonly status?: number
+  constructor(message: string, status?: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** What an error answer says, in either of the shapes the program uses. */
+async function said(response: Response) {
+  const problem = (await response.json().catch(() => ({}))) as Problem
+  const details = problem.errors ? Object.values(problem.errors).flat().join(' ') : problem.detail
+  return problem.error ?? ([problem.title, details].filter(Boolean).join(': ') || `HTTP ${response.status}`)
+}
 
 // Which CAD system requests are about: the one chosen at the top right, or found open.
 let cad = 'solidworks'
@@ -366,11 +382,9 @@ async function call<T>(path: string, init?: RequestInit, system = cad): Promise<
     return answer
   }
 
-  const problem = (await response.json().catch(() => ({}))) as Problem
-  const details = problem.errors ? Object.values(problem.errors).flat().join(' ') : problem.detail
-  const failed = [problem.title, details].filter(Boolean).join(': ') || `HTTP ${response.status}`
+  const failed = await said(response)
   note(failed, false)
-  throw new ApiError(failed)
+  throw new ApiError(failed, response.status)
 }
 
 /** Like `call`, for an answer that is a file's text. */
@@ -382,8 +396,7 @@ async function callText(path: string, init: RequestInit): Promise<string> {
     throw new ApiError('The FastLib program is not running. Start it and reload this page.')
   }
   if (response.ok) return response.text()
-  const problem = (await response.json().catch(() => ({}))) as Problem & { error?: string }
-  throw new ApiError(problem.error ?? problem.title ?? `HTTP ${response.status}`)
+  throw new ApiError(await said(response), response.status)
 }
 
 const post = (body?: unknown): RequestInit => ({
@@ -521,7 +534,8 @@ export const api = {
   openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
   library: () => call<LibraryState>('/api/library'),
   libraryLocation: (inProgram: boolean) => call<LibraryState>('/api/library/location', post({ inProgram })),
-  libraryApply: (keep?: Record<string, string[]>) => call<LibraryState>('/api/library/apply', post({ keep })),
+  /** `expectedInVault`: what the page showed. The program refuses (409) when it would do the other thing by now. */
+  libraryApply: (expectedInVault: boolean, keep?: Record<string, string[]>) => call<LibraryState>('/api/library/apply', post({ keep, expectedInVault })),
   libraryRevert: () => call<LibraryState>('/api/library/revert', post({})),
   pickFolder: (which: FolderKind) => call<UserSettings>('/api/folders/pick', post({ which })),
   pdmTest: () => call<{ connected: boolean; message: string; vault: string | null; root: string | null }>('/api/pdm/test', post({})),
@@ -551,14 +565,15 @@ export const api = {
   exportProfileCsv: () => callText('/api/profiles/csv/export', {}),
   checkProfile: (request: ProfileRequest) => call<Checked<ProfileEvaluation>>('/api/profiles/check', post(request)),
   buildProfile: (request: ProfileRequest) => call<ProfileBuildResult>('/api/profiles/build', post(request)),
-  saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean) =>
-    call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined })),
+  saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean, system: string) =>
+    call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined }), system),
   profileBatchPlan: (batch: ProfileBatchRequest, folder: string) =>
     call<BatchPlan>('/api/profiles/batch/plan', post({ batch, folder })),
   profileBatchStart: (batch: ProfileBatchRequest, folder: string, replaceExisting: boolean) =>
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
-  save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
-    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined })),
+  /** `system`: the CAD system the part was built in, which may not be the chosen one any more. */
+  save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing: boolean, system: string) =>
+    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined }), system),
   /** The sheet as a DXF file's text. */
   exportDxf: (sheet: DrawingSheet) => callText('/api/drawing/dxf', post(sheet)),
   search: (q: string) => call<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`),

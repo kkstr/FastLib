@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react'
 import { Icon } from './Icon'
+import type { LiveCheck } from './liveCheck'
 
 /** The working area: a PropertyManager on the left, the graphics area on the right. NX's look floats the panel
  * on the graphics as a dialog. */
@@ -33,6 +34,19 @@ export function Group({ title, closed, children }: { title: string; closed?: boo
       <summary>{title}</summary>
       <div className="group-body">{children}</div>
     </details>
+  )
+}
+
+/** Why there is no verdict on what is chosen, in the place of the Design checker. */
+export function CheckProblem({ check: { error, again } }: { check: LiveCheck<unknown> }) {
+  if (!error) return null
+  return (
+    <Group title="Design checker">
+      <div className="status bad" role="alert">
+        {error}
+        {again && <button type="button" onClick={again}>Check again</button>}
+      </div>
+    </Group>
   )
 }
 
