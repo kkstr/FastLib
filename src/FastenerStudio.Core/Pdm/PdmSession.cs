@@ -263,7 +263,6 @@ public sealed class PdmFile
     private bool _checkedOutByUs;
     private bool _saving;
     private bool _wasThere;
-    private bool _wasLeftHere;
 
     internal PdmFile(PdmSession session, string path, VaultFileInfo info, string? blocked)
     {
@@ -300,7 +299,6 @@ public sealed class PdmFile
         }
 
         _wasThere = File.Exists(Path);
-        _wasLeftHere = PdmSession.IsLeftHere(Path);
         if (NeedsCheckOut)
         {
             _session.Vault.CheckOut(Path);
@@ -354,9 +352,11 @@ public sealed class PdmFile
             {
                 File.Delete(Path);
             }
-            else if (written && Info.CheckedOutHere && !_wasLeftHere && _session.Vault.Inspect(Path).HasChanges == true)
+            else if (written && Info.CheckedOutHere && !PdmSession.IsLeftHere(Path) && _session.Vault.Inspect(Path).HasChanges == true)
             {
+                // Not the vault's, and not what a failed check-in left: what this save spoiled
                 _session.Vault.PutBack(Path);
+                PdmSession.NotLeftHere(Path);
             }
 
             return null;

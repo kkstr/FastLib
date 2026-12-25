@@ -59,6 +59,22 @@ public class SaveTests
         Assert.Equal("ReadOnly", (string?)(await host.SaveBolt(overwrite: true)).Answer["status"]);
     }
 
+    [Fact]
+    public async Task A_save_that_dies_halfway_after_a_failed_check_in_does_not_block_the_part()
+    {
+        await using var host = await Host.Start();
+        var (_, name) = await host.SaveBolt();
+        host.Vault.CheckInFails = "The server is gone";
+        await host.SaveBolt(overwrite: true);
+
+        host.Cad.DiesSaving = true;
+        await host.SaveBolt(overwrite: true, status: 502);
+        Assert.Equal((host.Vault.Latest(name), true), (await File.ReadAllTextAsync(Path.Combine(host.Bolts, name)), host.Vault.IsOut(name)));
+
+        host.Cad.DiesSaving = false;
+        Assert.Equal("Saved", (string?)(await host.SaveBolt(overwrite: true)).Answer["status"]);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
