@@ -43,6 +43,20 @@ public class PartSearchTests
     [Fact]
     public void APitchIsCarried() => Assert.Equal(1.25, PartSearch.Find("hex bolt m10x1.25x40").First(r => r.TypeId == "iso4014").Pitch);
 
+    [Theory]
+    [InlineData("M8x1x30", "M8", 1.0, 30)]
+    [InlineData("m8 x 1 x 30", "M8", 1.0, 30)]
+    [InlineData("M10x40", "M10", null, 40)]
+    [InlineData("M10x5", "M10", null, 5)]
+    public void AWholePitchIsNotTheLength(string query, string size, double? pitch, double length)
+    {
+        var hit = PartSearch.Find(query + " socket head")[0];
+        Assert.Equal((size, pitch, length), (hit.Size, hit.Pitch, hit.Length));
+    }
+
+    [Fact]
+    public void ABearingsThreeSizesAreNoScrew() => Assert.Empty(PartSearch.Find("30x47x7"));
+
     [Fact]
     public void NutsAndWashersHaveNoLength()
     {
