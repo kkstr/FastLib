@@ -17,7 +17,7 @@ this section is Claude's design.
   there. FastLib never moves, renames or deletes one: that is done in PDMLite.
 - **How it talks to the vault:** through PDMLite's own programs in `Program Files\PDMLite`, which hold the sign-in.
   `pdm-helper.exe` looks files up and checks them out. `PdmLite.Menu.exe --quiet check-in` checks a part in, because that is
-  the same check-in as by hand: it writes the part number, weight, material and title block. FastLib never sees a password
+  the same check-in as by hand: it writes the part number, weight, material and title block. Drawn By stays empty (owner, 2026-12-25). FastLib never sees a password
   or key. An older PDMLite without `--quiet` is refused, because it would open a window and wait.
 - **Saving:** a new part is saved and checked in while it is open, and the page says its part number. One of the same name is
   shown with its number, state and folder, wherever it is in the vault, with a button to open it instead.
