@@ -123,7 +123,11 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
   **Releases include SKF's and NSK's catalogue figures and the CAD systems' artwork by default** (owner, 2026-12-18: "make the nsk skf and cad artwork included by default for all future releases"; v0.2.0, v0.3.1 and v0.3.2 were made so). The owner knows those companies could have it taken down (NSK's PDF is marked no-copy). `-Public` is the opt-out (-> `publish\public\`; figures and debug data with local paths left out, and checked). `data/` itself is still never committed, so a release can only be built on a PC that has `data/skf-catalogue.csv`, `data/nsk-catalogue.csv` and `data/art`. Unsigned.
 - The app build runs `npm ci` / `npm run build` in `web/` when the web sources changed and embeds
   `web/dist`; `-p:SkipWebBuild=true` skips that.
-- Web: `npm run lint`, `npm run build` in `web/`.
+- Web: `npm run lint`, `npm run build`, `npm test` in `web/`. The tests (`web/tests`, Playwright) drive the page in the Edge or
+  Chrome that is already installed, without a window, with a made-up program behind it (`program.ts`): no .NET, CAD or vault.
+- Every number box is `NumberBox`: comma or point, and what can't be read is NaN, which `useLiveCheck` never sends and Build waits
+  for. Building is `useBuild` + `BuiltGroup`, saving is `saves.ts` (a save outlives its page), batches are `useBatchPlan` +
+  `BatchStart`: use those for a new kind of part.
 - Server routes live in one `*Api.cs` per area (`CadApi`, `FastenerApi`, `ProfileApi`, ...), mapped from `Program.cs`, which
   only hosts. Every part build goes through `ApiSupport.BuildPart` (build, geometry check, warnings, feature tree): don't
   copy that sequence into a new family. In the page, an error's text comes from `web/src/message.ts`.
