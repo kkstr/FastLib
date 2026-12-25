@@ -8,6 +8,8 @@ iterations. They are the spec. This file records what they do and the lessons th
   flange bolt 4162, socket head 4762 (fine 12474), countersunk 10642, button head 7380-1/-2,
   set screws 4026-4029, nuts 4032/4035/4033/4034 (fine 8673/8675/8674), flange nut 4161,
   nyloc 7040 (fine 10512), washers 7089/7090/7092/7093-1/7094, dowel pins 2338 / 8734.
+  A few of the macros' numbers were wrong and are not copied: nyloc heights from M10, three ISO 7093-1 washers and two
+  thrust bearing corner radii. `MetricData` and `BearingData` say where the right ones come from.
 - Pitch: coarse by default, +/- one step from the ISO 261 series offered; fine-pitch standards
   apply from M8 with ISO 261 pitches only; anything else is built and marked CUSTOM.
 - Grades (8.8, 10.9, 12.9, A2-70, A4-80, nut class 8/10, 200 HV ...) in Description, a "Grade"

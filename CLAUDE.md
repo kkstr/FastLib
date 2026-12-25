@@ -100,6 +100,7 @@ Browser (React + TypeScript, SVG drawing)  <--HTTP/JSON on localhost-->  FastLib
 - 2026-12-24: **FastLib works around PDMLite** (owner): it is used by itself where it is installed, and parts are saved into its vault. Everything goes through PDMLite's own programs, never its server or key. See `docs/pdm-features.md`.
 - 2026-12-16: CI (GitHub Actions) builds/tests **Core + web only**: the SOLIDWORKS adapter and the app need
   the interop DLLs from a local SOLIDWORKS install. Build those locally.
+- 2026-12-25: some tables differ from the macros on purpose, corrected against the standards or catalogues; the source is beside each in `MetricData` and `BearingData`.
 
 ## Commands
 - Editing files with a Python script fed through bash stdin: set `PYTHONIOENCODING=utf-8` first, or non-ASCII text (curly quotes) becomes mojibake (`â€™`) in the source. In TSX text a `\u2019` is not an escape: write the character.
