@@ -7,7 +7,8 @@ namespace FastenerStudio.App;
 /// <summary>
 /// "Auto configure": FastLib's own library folder (in the program's folder, or in the PDM vault when PDM mode is on),
 /// added to SOLIDWORKS' Design Library and weldment profile locations without touching what is there, with the save
-/// folders pointed at it. Everything changed is written to a backup first, so Revert puts it back exactly.
+/// folders pointed at it. Everything changed is written to a backup first, so Revert puts it back, and keeps what was
+/// added since. A backup that can't be read is never overwritten: it may be all there is of the owner's lists.
 /// With PDMLite the vault's folders take the place of the others in those lists (owner, 2026-12-25: standard parts come
 /// from the vault), except the ones that are ticked to stay. That has a backup of its own, put back when PDMLite is
 /// switched off.
@@ -16,13 +17,33 @@ internal static class LibraryApi
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
+    // Setting up, putting back and switching the vault are each several steps on the same lists and backups
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+
+    internal static async Task<IResult> Alone(Func<Task<IResult>> work)
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            return await work();
+        }
+        catch (BackupException ex)
+        {
+            return Results.Problem(title: "The backup can't be read", detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
     public static void MapLibrary(this RouteGroupBuilder api)
     {
         api.MapGet("/library", async (CadRouter cads, UserSettingsStore store, PdmService pdm) =>
             Results.Ok(await StateAsync(cads.SolidWorks, store, pdm, [])));
 
         // Where the library goes when PDM mode is off: beside SOLIDWORKS' design library (the default), or next to the program.
-        api.MapPost("/library/location", async (LibraryLocationRequest request, CadRouter cads, UserSettingsStore store, PdmService pdm) =>
+        api.MapPost("/library/location", (LibraryLocationRequest request, CadRouter cads, UserSettingsStore store, PdmService pdm) => Alone(async () =>
         {
             if (LoadBackup(store) is not null)
             {
@@ -31,11 +52,19 @@ internal static class LibraryApi
 
             store.Change(s => s with { LibraryInProgram = request.InProgram });
             return Results.Ok(await StateAsync(cads.SolidWorks, store, pdm, []));
-        });
+        }));
 
-        api.MapPost("/library/apply", async (LibraryApplyRequest request, CadRouter cads, UserSettingsStore store, PdmService pdm) =>
+        api.MapPost("/library/apply", (LibraryApplyRequest request, CadRouter cads, UserSettingsStore store, PdmService pdm) => Alone(async () =>
         {
             var cad = cads.SolidWorks;
+            if (request.ExpectedInVault is { } expected && expected != pdm.Enabled)
+            {
+                return Results.Conflict(new
+                {
+                    error = $"The PDM setting was changed after this page was shown: the library would now go {(pdm.Enabled ? "into" : "outside")} the vault. Nothing was changed. Look again, then press Set up.",
+                });
+            }
+
             if (pdm.PdmLite is null && LoadVaultBackup(store) is not null)
             {
                 return Results.Problem(title: "Put the library back first", detail: "SOLIDWORKS still has the vault's folders: put its lists back first.", statusCode: StatusCodes.Status409Conflict);
@@ -67,7 +96,7 @@ internal static class LibraryApi
                 return Results.Ok(await StateAsync(cad, store, pdm, notes));
             }
 
-            var backup = LoadBackup(store) ?? new LibraryBackup(paths.Root, [], []);
+            var backup = LoadBackup(store) ?? new LibraryBackup(paths.Root, [], []) { Added = [] };
             var settings = store.Load();
 
             // The save folders: only the first run remembers the originals.
@@ -89,6 +118,10 @@ internal static class LibraryApi
                 foreach (var change in changes.Where(c => c.Changes))
                 {
                     backup.Locations.TryAdd(change.Key, [.. change.Current]);
+                    if (backup.Added is { } added)
+                    {
+                        added[change.Key] = [.. (added.GetValueOrDefault(change.Key) ?? []).Append(change.After[^1]).Distinct(StringComparer.OrdinalIgnoreCase)];
+                    }
                 }
             }
             catch (CadException ex)
@@ -116,9 +149,9 @@ internal static class LibraryApi
             }
 
             return Results.Ok(await StateAsync(cad, store, pdm, notes));
-        });
+        }));
 
-        api.MapPost("/library/revert", async (CadRouter cads, UserSettingsStore store, PdmService pdm) =>
+        api.MapPost("/library/revert", (CadRouter cads, UserSettingsStore store, PdmService pdm) => Alone(async () =>
         {
             var cad = cads.SolidWorks;
             var notes = new List<string>();
@@ -139,15 +172,31 @@ internal static class LibraryApi
                 OutputFolder = Was("parts", s.OutputFolder), BatchFolder = Was("batch", s.BatchFolder),
                 ProfileFolder = Was("profiles", s.ProfileFolder), BearingFolder = Was("bearings", s.BearingFolder),
             });
-            backup.SaveFolders.Clear();
+            if (backup.SaveFolders.Count > 0)
+            {
+                notes.Add("The save folders are as they were before.");
+                backup.SaveFolders.Clear();
+            }
 
-            foreach (var (key, original) in backup.Locations.ToList())
+            // From before it was kept, what was added follows from the library's folder
+            var ours = backup.Added ?? new Dictionary<string, string[]>
+            {
+                [FileLocations.DesignLibrary] = [LibraryPaths.At(backup.Root).DesignLibraryEntry],
+                [FileLocations.WeldmentProfiles] = [LibraryPaths.At(backup.Root).WeldmentProfiles],
+            };
+            if (backup.Locations.Count == 0)
+            {
+                notes.Add("Set up had not changed SOLIDWORKS' lists, so nothing in them is put back.");
+            }
+
+            var before = new VaultLocationsBackup(backup.Locations.ToDictionary(), ours);
+            foreach (var key in before.Before.Keys)
             {
                 try
                 {
                     await cad.Invoke(a =>
                     {
-                        a.SetFileLocation(key, original);
+                        a.SetFileLocation(key, FileLocations.PutBack(key, a.GetFileLocation(key), before));
                         return 0;
                     });
                     backup.Locations.Remove(key);
@@ -161,7 +210,7 @@ internal static class LibraryApi
 
             if (backup.Locations.Count == 0)
             {
-                File.Delete(BackupPath(store));
+                Forget(BackupPath(store), notes);
             }
             else
             {
@@ -170,7 +219,7 @@ internal static class LibraryApi
 
             notes.Add("The library folder and its files are left where they are.");
             return Results.Ok(await StateAsync(cad, store, pdm, notes));
-        });
+        }));
     }
 
     /// <summary>Where the library goes, and why not if it can't.</summary>
@@ -191,6 +240,10 @@ internal static class LibraryApi
                 return own is null
                     ? (null, false, "SOLIDWORKS has no design library folder listed.")
                     : (LibraryPaths.NextTo(own), false, null);
+            }
+            catch (BackupException ex)
+            {
+                return (null, false, ex.Message);
             }
             catch (CadException ex)
             {
@@ -228,10 +281,12 @@ internal static class LibraryApi
             var changes = FileLocations.PlanVault(paths, current, known, keep, CadFolders);
             // Only the first time remembers what was there
             var backup = known ?? new VaultLocationsBackup(current.ToDictionary(c => c.Key, c => c.Value.ToArray()), new Dictionary<string, string[]>());
-            SaveVaultBackup(store, backup with
+            var added = changes.ToDictionary(c => c.Key, c => (string[])[.. (backup.Added.GetValueOrDefault(c.Key) ?? []).Append(c.After[0]).Distinct(StringComparer.OrdinalIgnoreCase)]);
+            if (known is null || added.Any(a => a.Value.Length != (backup.Added.GetValueOrDefault(a.Key)?.Length ?? 0)))
             {
-                Added = changes.ToDictionary(c => c.Key, c => (string[])[.. (backup.Added.GetValueOrDefault(c.Key) ?? []).Append(c.After[0]).Distinct(StringComparer.OrdinalIgnoreCase)]),
-            });
+                SafeFile.Write(VaultBackupPath(store), JsonSerializer.Serialize(backup with { Added = added }, Json));
+            }
+
             foreach (var change in changes)
             {
                 try
@@ -271,7 +326,17 @@ internal static class LibraryApi
     internal static async Task<List<string>> PutBackVaultAsync(CadWorker cad, UserSettingsStore store)
     {
         var notes = new List<string>();
-        if (LoadVaultBackup(store) is not { } backup)
+        VaultLocationsBackup? backup;
+        try
+        {
+            backup = LoadVaultBackup(store);
+        }
+        catch (BackupException ex)
+        {
+            return [$"SOLIDWORKS' lists of folders are not put back. {ex.Message}"];
+        }
+
+        if (backup is null)
         {
             return notes;
         }
@@ -298,7 +363,7 @@ internal static class LibraryApi
 
         if (!failed)
         {
-            File.Delete(VaultBackupPath(store));
+            Forget(VaultBackupPath(store), notes);
             await cad.RefreshLibraries();
         }
 
@@ -319,7 +384,19 @@ internal static class LibraryApi
     private static async Task<object> StateAsync(CadWorker cad, UserSettingsStore store, PdmService pdm, List<string> notes)
     {
         var (paths, inVault, problem) = await WhereAsync(cad, store, pdm);
-        var vaultBackup = LoadVaultBackup(store);
+        VaultLocationsBackup? vaultBackup = null;
+        var applied = false;
+        try
+        {
+            vaultBackup = LoadVaultBackup(store);
+            applied = vaultBackup is not null || (pdm.PdmLite is null && LoadBackup(store) is not null);
+        }
+        catch (BackupException ex)
+        {
+            // Said instead of a plan, which would be a guess without it
+            (paths, problem) = (null, ex.Message);
+        }
+
         object? locations = null;
         string? locationsNote = null;
         if (paths is not null)
@@ -345,7 +422,7 @@ internal static class LibraryApi
             inVault,
             inProgram = store.Load().LibraryInProgram,
             problem,
-            applied = vaultBackup is not null || (pdm.PdmLite is null && LoadBackup(store) is not null),
+            applied,
             byTab = paths?.ByTab == true,
             vaultLeft = pdm.PdmLite is null && vaultBackup is not null,
             folders = paths?.All.Select(f => new { path = f, exists = Directory.Exists(f) }),
@@ -365,39 +442,69 @@ internal static class LibraryApi
     private static string VaultBackupPath(UserSettingsStore store) => Path.Combine(store.Folder, "library-backup-vault.json");
 
     private static VaultLocationsBackup? LoadVaultBackup(UserSettingsStore store) =>
-        File.Exists(VaultBackupPath(store)) ? JsonSerializer.Deserialize<VaultLocationsBackup>(File.ReadAllText(VaultBackupPath(store))) : null;
-
-    private static void SaveVaultBackup(UserSettingsStore store, VaultLocationsBackup backup)
-    {
-        Directory.CreateDirectory(store.Folder);
-        File.WriteAllText(VaultBackupPath(store), JsonSerializer.Serialize(backup, Json));
-    }
+        Read<VaultLocationsBackup>(VaultBackupPath(store), b => b is { Before: not null, Added: not null });
 
     private static string BackupPath(UserSettingsStore store) => Path.Combine(store.Folder, "library-backup.json");
 
-    private static LibraryBackup? LoadBackup(UserSettingsStore store)
+    private static LibraryBackup? LoadBackup(UserSettingsStore store) =>
+        Read<LibraryBackup>(BackupPath(store), b => b is { Root: not null, Locations: not null, SaveFolders: not null });
+
+    private static void SaveBackup(UserSettingsStore store, LibraryBackup backup) =>
+        SafeFile.Write(BackupPath(store), JsonSerializer.Serialize(backup, Json));
+
+    /// <returns>Null when there is no such file.</returns>
+    /// <exception cref="BackupException">There is one, but what it says is lost or can't be read now.</exception>
+    private static T? Read<T>(string path, Func<T, bool> whole) where T : class
     {
-        try
-        {
-            return File.Exists(BackupPath(store)) ? JsonSerializer.Deserialize<LibraryBackup>(File.ReadAllText(BackupPath(store))) : null;
-        }
-        catch (Exception ex) when (ex is IOException or JsonException)
+        if (!File.Exists(path))
         {
             return null;
         }
+
+        const string Instead = "It says what SOLIDWORKS' lists of folders were before Set up, so it is left as it is and nothing is changed. " +
+            "Mend it, or set the lists right in SOLIDWORKS (System Options, File Locations), move the file away and look here again.";
+        try
+        {
+            return JsonSerializer.Deserialize<T>(File.ReadAllText(path)) is { } read && whole(read)
+                ? read
+                : throw new BackupException($"The backup {path} is damaged. {Instead}");
+        }
+        catch (JsonException ex)
+        {
+            throw new BackupException($"The backup {path} is damaged. {Instead}", ex);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new BackupException($"The backup {path} can't be read now ({ex.Message.TrimEnd('.')}). Nothing is changed. Try again.", ex);
+        }
     }
 
-    private static void SaveBackup(UserSettingsStore store, LibraryBackup backup)
+    /// <summary>Everything is put back, so the backup has done its work.</summary>
+    private static void Forget(string path, List<string> notes)
     {
-        Directory.CreateDirectory(store.Folder);
-        File.WriteAllText(BackupPath(store), JsonSerializer.Serialize(backup, Json));
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            notes.Add($"The backup {path} could not be removed: {ex.Message} Press Put back again.");
+        }
     }
 }
 
 internal sealed record LibraryLocationRequest(bool InProgram);
 
 /// <param name="Keep">With PDMLite: the folders outside the vault that stay in each list. Null = the usual choice.</param>
-internal sealed record LibraryApplyRequest(Dictionary<string, string[]>? Keep = null);
+/// <param name="ExpectedInVault">What the page showed as the state's inVault. When it is no longer so, nothing is changed (409).</param>
+internal sealed record LibraryApplyRequest(Dictionary<string, string[]>? Keep = null, bool? ExpectedInVault = null);
 
 /// <summary>What Set up replaced, kept so Revert can put it back: the CAD lists as they were, and the save folders.</summary>
-internal sealed record LibraryBackup(string Root, Dictionary<string, string[]> Locations, Dictionary<string, string?> SaveFolders);
+internal sealed record LibraryBackup(string Root, Dictionary<string, string[]> Locations, Dictionary<string, string?> SaveFolders)
+{
+    /// <summary>What Set up put into each list. Null in a backup from before this was kept.</summary>
+    public Dictionary<string, string[]>? Added { get; init; }
+}
+
+/// <summary>There is a backup of the owner's lists, but it can't be read.</summary>
+internal sealed class BackupException(string message, Exception? inner = null) : Exception(message, inner);

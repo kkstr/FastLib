@@ -115,11 +115,7 @@ public sealed class UserSettingsStore
     {
         lock (_lock)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            // Beside it first, so that being cut off halfway never leaves half a file.
-            var next = _path + ".new";
-            File.WriteAllText(next, JsonSerializer.Serialize(settings, Json));
-            File.Move(next, _path, overwrite: true);
+            SafeFile.Write(_path, JsonSerializer.Serialize(settings, Json));
         }
     }
 

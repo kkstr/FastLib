@@ -48,7 +48,9 @@ Only the button in **Library Set-up** does this, and it says first what goes. SO
 and its weldment profile list gets `Hardware\Weldments`, both first. SOLIDWORKS' own folders and FastLib's library from before go
 out of the lists. Folders that somebody added stay. Each one that is outside the vault is shown with a tick to keep it. The
 lists from before are in `library-backup-vault.json` next to the settings. **Put back**, or switching PDMLite off, restores them
-and keeps what was added since. That takes a running SOLIDWORKS; without one the page says what is left to do.
+and keeps what was added since. That takes a running SOLIDWORKS; without one the page says what is left to do. A backup that is
+damaged is reported and never overwritten: until it is mended or moved away, Set up and Put back do nothing. Switching PDMLite off
+still works then, and says that the lists were not put back.
 
 `Hardware\Weldments\<standard>\<type>\<size>.SLDLFP` is the depth SOLIDWORKS wants for its Standard, Type and Size boxes.
 
