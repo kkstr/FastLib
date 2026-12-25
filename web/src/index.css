@@ -1346,6 +1346,9 @@ progress {
 .folders-dialog td {
   overflow-wrap: anywhere;
 }
+.folders-dialog th {
+  vertical-align: top;
+}
 .folders-dialog td .check {
   align-items: flex-start;
   font-weight: 400;

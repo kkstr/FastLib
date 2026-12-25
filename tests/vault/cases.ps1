@@ -47,6 +47,8 @@ $cases['a part that is in another folder'] = {
     $plan = Api '/batch/plan' @{ batch = @{ template = $bolt; fromSize = 'M10'; toSize = 'M10' }; folder = "$work\$bolts" }
     Same 'the plan counts it too' '2 1 Hardware/Fasteners' "$($plan.vault.plan.checkOut) $($plan.vault.plan.elsewhere) $($plan.vault.plan.elsewhereFolders)"
     Same 'not as a new one' "$($plan.valid - 2) 2" "$($plan.folder.new) $($plan.folder.replaceable)"
+    [FastLibTest.Sw]::CloseAll($sw) # the first one is open, and FastLib doesn't replace an open part
+    $part = Build $short
     $saved = Save $part "$work\$bolts" -Overwrite
     Same 'and is replaced where it is' "Saved $work\$earlier\$($part.fileName)" "$($saved.status) $($saved.path)"
     Write-Host "     $($saved.message)"

@@ -171,7 +171,7 @@ export function LibraryDialog({ close }: { close: () => void }) {
     <Dialog title="Library set-up" close={close} className="folders-dialog">
       <p className="hint">
         {state?.byTab
-          ? 'The library is in the vault, with a folder for each tab. Set up makes SOLIDWORKS take its Design Library and weldment profiles from there, so a standard part never comes from outside the vault.'
+          ? 'The library is in the vault, with a folder for each tab. Set up makes SOLIDWORKS take its Design Library and weldment profiles from there. Untick a folder below to take it out of their lists too; the folder itself stays.'
           : state?.inVault
           ? 'PDM mode is on: the library goes inside the vault’s local folder, so the parts are kept in the vault.'
           : state?.inProgram
@@ -200,7 +200,13 @@ export function LibraryDialog({ close }: { close: () => void }) {
           <p className="library-root" title={state.root}>{state.root}</p>
           <table>
             <tbody>
-              {state.saveFolders?.map((f) => (
+              {state.byTab && (
+                <tr>
+                  <th>Folders in it</th>
+                  <td>{state.saveFolders?.map((f) => f.label).join(', ')}</td>
+                </tr>
+              )}
+              {!state.byTab && state.saveFolders?.map((f) => (
                 <tr key={f.label}>
                   <th>{f.label} saved in</th>
                   <td title={f.after}>{f.after}{f.current && f.current !== f.after ? ` (now ${f.current})` : ''}</td>
@@ -211,7 +217,7 @@ export function LibraryDialog({ close }: { close: () => void }) {
                   <th>SOLIDWORKS {l.label}</th>
                   <td>
                     {state.byTab
-                      ? l.current.some((c) => c.toLowerCase() === l.after[0].toLowerCase()) ? `uses ${l.after[0]}` : `doesn’t use ${l.after[0]} yet`
+                      ? l.current.some((c) => c.toLowerCase() === l.after[0].toLowerCase()) ? 'comes from the vault' : 'does not come from the vault yet'
                       : l.changes ? `${l.current.length} folder(s) now, the library is added` : 'the library is already in the list'}
                     {state.byTab && l.outside.map((o) => (
                       <label key={o.path} className="check" title={o.path}>
