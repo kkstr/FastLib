@@ -9,6 +9,7 @@ import type { Busy } from './busy'
 import { FastenerPanel } from './FastenerPanel'
 import { GearPanel } from './GearPanel'
 import { LookMenu } from './LookMenu'
+import { usePdmState } from './pdmState'
 import { PdmMenu } from './PdmMenu'
 import { MacroPanel } from './MacroPanel'
 import { useCopyReport } from './copyReport'
@@ -47,6 +48,7 @@ const FASTENER_TABS = [
 export default function App() {
   const [busy, setBusy] = useState<Busy>(null)
   const batch = useBatch(busy, setBusy)
+  const pdmVersion = usePdmState().version
   const [page, setPage] = useState<Page>(() => TABS.find((t): t is { id: Page; label: string } => t.id !== 'manage' && location.hash === `#${t.id}`)?.id ?? 'bolts')
   const [tab, setTab] = useState<Tab>(page)
   // A page is loaded when first opened and then kept, so switching doesn't lose what was chosen.
@@ -202,8 +204,8 @@ export default function App() {
               </div>
             )}
           </RibbonSlot>
-          {dialog === 'folders' && <FoldersDialog close={close} />}
-          {dialog === 'library' && <LibraryDialog close={close} />}
+          {dialog === 'folders' && <FoldersDialog key={pdmVersion} close={close} />}
+          {dialog === 'library' && <LibraryDialog key={pdmVersion} close={close} />}
           {dialog === 'diagnostics' && (
             <DiagnosticsDialog close={close} systems={systems} backend={backend} look={look} connected={connected} busy={busy} setBusy={setBusy} copy={copy} copied={copied} />
           )}

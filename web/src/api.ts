@@ -330,14 +330,28 @@ export type MiscEvaluation = {
 
 export type MiscBatchRequest = { typeId: string; from?: string; to?: string; material?: string }
 
-type Problem = { title?: string; detail?: string; errors?: Record<string, string[]> }
+type Problem = { title?: string; detail?: string; error?: string; errors?: Record<string, string[]> }
 
 /** Whether the owner's own profile sizes are in, and what loading them did. */
 export type ProfileCsvState = { active: boolean; report: string | null; types: number }
 
 export type Checked<E> = { evaluation: E; sheet: DrawingSheet | null }
 
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  /** The answer's HTTP status; undefined when there was no answer. */
+  readonly status?: number
+  constructor(message: string, status?: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+/** What an error answer says, in either of the shapes the program uses. */
+async function said(response: Response) {
+  const problem = (await response.json().catch(() => ({}))) as Problem
+  const details = problem.errors ? Object.values(problem.errors).flat().join(' ') : problem.detail
+  return problem.error ?? ([problem.title, details].filter(Boolean).join(': ') || `HTTP ${response.status}`)
+}
 
 // Which CAD system requests are about: the one chosen at the top right, or found open.
 let cad = 'solidworks'
@@ -366,9 +380,7 @@ async function call<T>(path: string, init?: RequestInit, system = cad): Promise<
     return answer
   }
 
-  const problem = (await response.json().catch(() => ({}))) as Problem
-  const details = problem.errors ? Object.values(problem.errors).flat().join(' ') : problem.detail
-  const failed = [problem.title, details].filter(Boolean).join(': ') || `HTTP ${response.status}`
+  const failed = await said(response)
   note(failed, false)
   throw new ApiError(failed)
 }
@@ -382,8 +394,7 @@ async function callText(path: string, init: RequestInit): Promise<string> {
     throw new ApiError('The FastLib program is not running. Start it and reload this page.')
   }
   if (response.ok) return response.text()
-  const problem = (await response.json().catch(() => ({}))) as Problem & { error?: string }
-  throw new ApiError(problem.error ?? problem.title ?? `HTTP ${response.status}`)
+  throw new ApiError(await said(response), response.status)
 }
 
 const post = (body?: unknown): RequestInit => ({
@@ -521,7 +532,8 @@ export const api = {
   openFolder: (which: FolderKind) => call<{ opened: string }>('/api/folders/open', post({ which })),
   library: () => call<LibraryState>('/api/library'),
   libraryLocation: (inProgram: boolean) => call<LibraryState>('/api/library/location', post({ inProgram })),
-  libraryApply: (keep?: Record<string, string[]>) => call<LibraryState>('/api/library/apply', post({ keep })),
+  /** `expectedInVault`: what the page showed. The program refuses (409) when it would do the other thing by now. */
+  libraryApply: (expectedInVault: boolean, keep?: Record<string, string[]>) => call<LibraryState>('/api/library/apply', post({ keep, expectedInVault })),
   libraryRevert: () => call<LibraryState>('/api/library/revert', post({})),
   pickFolder: (which: FolderKind) => call<UserSettings>('/api/folders/pick', post({ which })),
   pdmTest: () => call<{ connected: boolean; message: string; vault: string | null; root: string | null }>('/api/pdm/test', post({})),

@@ -464,8 +464,61 @@ main {
   background-color: #f0f0f0;
   color: #838383;
 }
-.property-manager input[type='number']::-webkit-inner-spin-button {
-  opacity: 1;
+/* a box for a number, with the steps at its end as Windows draws them */
+.number-box {
+  position: relative;
+  display: inline-flex;
+}
+.pm-control > .number-box,
+.field .number-box {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.pm-control > .number-box > input {
+  width: 100%;
+}
+.number-box > input {
+  padding-right: 20px;
+}
+.number-box > input::-webkit-calendar-picker-indicator {
+  display: none !important; /* the steps are in its place; typing still offers the list */
+}
+.spin {
+  position: absolute;
+  inset: 2px 3px 2px auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.app .number-box .spin button {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 8px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.spin button::before {
+  content: '';
+  border: solid transparent;
+  border-width: 0 4px 4px;
+  border-bottom-color: #838383;
+}
+.spin button:last-child::before {
+  border-width: 4px 4px 0;
+  border-top-color: #838383;
+}
+.app .spin button:hover:not(:disabled)::before {
+  border-bottom-color: #1b1b1b;
+  border-top-color: #1b1b1b;
+}
+.app[data-look] input[aria-invalid] {
+  border-color: #de2500;
+  outline: none;
+  box-shadow: 0 0 0 1px #de2500;
 }
 .property-manager input[type='checkbox'] {
   appearance: none;
@@ -1138,12 +1191,12 @@ progress {
   margin: 4px 0 6px;
   color: var(--muted);
 }
-.pdm-form fieldset {
+.pdm-list fieldset {
   margin: 0 0 6px;
   padding: 4px 6px 6px;
   border: 1px solid var(--line);
 }
-.pdm-form legend {
+.pdm-list legend {
   padding: 0 4px;
   color: var(--muted);
 }
@@ -1190,6 +1243,12 @@ progress {
 .gear-values { width: 100%; table-layout: fixed; }
 .gear-values th { width: 40%; text-align: left; font-weight: normal; white-space: normal; }
 .gear-values input, .gear-values select { width: 100%; box-sizing: border-box; }
+.pdm-list fieldset > label:has(> input[type='radio']) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
 .gear-values td:nth-child(3) { width: 30px; white-space: nowrap; }
 
 /* ---- the macro library: the CAD systems on its ribbon, and a category's list beside the chosen macro */
