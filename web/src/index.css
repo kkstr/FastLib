@@ -892,6 +892,27 @@ progress {
   font-size: inherit;
   line-height: 1.5;
 }
+/* what became of a part that was saved, once its Save box has gone */
+.save-tray {
+  flex: none;
+  max-height: 30vh;
+  overflow-y: auto;
+  border-top: 1px solid var(--status-line);
+}
+.save-tray .status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.3rem 0.75rem;
+}
+.save-tray .status span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.save-tray button {
+  flex: none;
+}
 .lamp {
   width: 0.7rem;
   height: 0.7rem;
@@ -972,6 +993,20 @@ progress {
 /* columns keep their widths whatever the filter leaves in them */
 .results .bearings {
   table-layout: fixed;
+}
+/* beside the drawing in a narrow window: room for the longest figures, scrolling sideways */
+@media (max-width: 1250px) {
+  .results .bearings {
+    min-width: 29rem;
+  }
+  .results .bearings th:nth-child(7) {
+    width: 17%;
+  }
+}
+/* a number is never broken in two */
+.results .bearings td + td {
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 .results .bearings th:first-child {
   width: 28%;
@@ -1054,6 +1089,7 @@ progress {
   .title-bar,
   .command-manager,
   .status-bar,
+  .save-tray,
   .property-manager,
   .dialog {
     display: none !important;
@@ -1207,6 +1243,12 @@ progress {
   gap: 6px;
   margin-top: 3px;
 }
+.pdm-list fieldset > label:has(> input[type='radio']) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
 .pdm-form input[type='text'] {
   min-width: 0;
   height: 20px;
@@ -1243,12 +1285,6 @@ progress {
 .gear-values { width: 100%; table-layout: fixed; }
 .gear-values th { width: 40%; text-align: left; font-weight: normal; white-space: normal; }
 .gear-values input, .gear-values select { width: 100%; box-sizing: border-box; }
-.pdm-list fieldset > label:has(> input[type='radio']) {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 3px;
-}
 .gear-values td:nth-child(3) { width: 30px; white-space: nowrap; }
 
 /* ---- the macro library: the CAD systems on its ribbon, and a category's list beside the chosen macro */

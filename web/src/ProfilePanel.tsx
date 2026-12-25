@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type CheckResult, type ProfileBuildResult, type ProfileRequest, type ProfileType } from './api'
+import { api, type ProfileBuildResult, type ProfileRequest, type ProfileType } from './api'
 import type { Batch } from './batch'
+import { useBuild } from './built'
+import { BuiltGroup } from './BuiltGroup'
 import type { Busy } from './busy'
-import { CheckTable } from './CheckTable'
 import { useCad } from './cad'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
-import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { ProfileBatchPanel } from './ProfileBatchPanel'
 import { ProfileCsvBox } from './ProfileCsvBox'
+import { NumberBox } from './NumberBox'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
-import { SavePanel } from './SavePanel'
-import { DesignChecker, Field, Group, Workspace } from './Workspace'
+import { CheckProblem, DesignChecker, Field, Group, Workspace } from './Workspace'
 import { message } from './message'
 
 const DEFAULTS: ProfileRequest = { typeKey: 'AU_SHS', size: '50 x 50 x 3.0' }
@@ -27,10 +27,8 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<ProfileRequest>(DEFAULTS)
   const cad = useCad()
-  const [result, setResult] = useForCad<ProfileBuildResult>()
-  const [buildError, setBuildError] = useForCad<string>()
+  const { built, error: buildError, clear, build } = useBuild<ProfileBuildResult>(props.setBusy)
   const [testSaved, setTestSaved] = useState(true)
-  const [member, setMember] = useForCad<CheckResult>()
   const panelRef = useRef<HTMLElement>(null)
 
   const type = types.find((t) => t.key === request.typeKey)
@@ -44,19 +42,16 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
     api.profileTypes().then((list) => {
       setTypes(list)
       setRequest((r) => (list.find((t) => t.key === r.typeKey)?.sizes.includes(r.size) ? { ...r } : DEFAULTS))
-      setResult(null)
+      clear()
     }, (e: unknown) => setLoadError(message(e)))
   }
 
   // Live check: standard, file name, problems, drawing
-  const checked = useLiveCheck(request, api.checkProfile, setLoadError)
-  const evaluation = checked?.evaluation ?? null
-  const sheet = checked?.sheet ?? null
+  const check = useLiveCheck(request, api.checkProfile)
+  const { evaluation } = check
 
   const update = (patch: Partial<ProfileRequest>) => {
-    setResult(null)
-    setBuildError(null)
-    setMember(null)
+    clear()
     setRequest((r) => ({ ...r, ...patch }))
   }
 
@@ -67,26 +62,11 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
     update({ typeKey, size, grade: undefined, dimensions: undefined, fileName: undefined })
   }
 
-  const setDimension = (key: string, text: string) => {
+  const setDimension = (key: string, value: number | undefined) => {
     const dims = { ...request.dimensions }
-    const v = Number(text)
-    if (text.trim() === '' || !Number.isFinite(v)) delete dims[key]
-    else dims[key] = v
+    if (value === undefined) delete dims[key]
+    else dims[key] = value
     update({ dimensions: dims })
-  }
-
-  const build = async () => {
-    props.setBusy('build')
-    setResult(null)
-    setBuildError(null)
-    setMember(null)
-    try {
-      setResult(await api.buildProfile(request))
-    } catch (e) {
-      setBuildError(message(e))
-    } finally {
-      props.setBusy(null)
-    }
   }
 
   if (loadError && types.length === 0) return <p className="status bad page-message">{loadError}</p>
@@ -95,9 +75,9 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
   const regions = [...new Set(types.map((t) => t.region))]
   // The last check may still be for the previous choice
   const current = evaluation?.typeKey === request.typeKey && evaluation.size === request.size ? evaluation : null
-  const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
+  const sheet = current?.isValid ? check.sheet : null
   const connected = props.connected && cad.profiles
-  const canBuild = connected && props.busy === null && (current?.isValid ?? false)
+  const canBuild = connected && props.busy === null && check.current && (current?.isValid ?? false)
 
   const reset = () => update({ ...DEFAULTS, grade: undefined, dimensions: undefined, fileName: undefined })
 
@@ -107,7 +87,8 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
         <p className="status bad" role="status">Weldment profiles can only be made in SOLIDWORKS: choose it at the top right.</p>
       )}
 
-      {current && (
+      <CheckProblem check={check} />
+      {current && !check.error && (
         <DesignChecker
           problems={current.problems}
           deviations={current.deviations}
@@ -163,13 +144,7 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
               <tr key={d.key}>
                 <td>{d.label}</td>
                 <td>
-                  <input
-                    type="number"
-                    step="any"
-                    placeholder={String(d.standardValue)}
-                    value={request.dimensions?.[d.key] ?? ''}
-                    onChange={(e) => setDimension(d.key, e.target.value)}
-                  />
+                  <NumberBox label={d.label} usual={d.standardValue} value={request.dimensions?.[d.key]} onChange={(v) => setDimension(d.key, v)} />
                 </td>
                 <td>{d.standardValue}</td>
               </tr>
@@ -193,44 +168,41 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
         </Group>
       )}
 
-      {buildError && <p className="status bad" role="alert">{buildError}</p>}
-
-      {result && (
-        <Group title="Result">
-          <p className={`status ${allPass ? 'ok' : 'bad'}`}>
-            Built <strong>{result.document}</strong>:{' '}
-            {allPass ? 'sketch matches the core.' : 'sketch check FAILED, see below.'}
-          </p>
-          {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
+      <BuiltGroup
+        built={built}
+        error={buildError}
+        checked="sketch"
+        label={`Weldment profiles folder (saved under ${built?.part.subFolder})`}
+        placeholder="C:\Weldment Profiles"
+        remembered="profileFolder"
+        page="profiles"
+        save={async (folder, overwrite, title) => {
+          const { test, ...saved } = await api.saveProfile(title ?? built!.part.document, folder, overwrite, testSaved, cad.id)
+          if (!test) return saved
+          return {
+            ...saved,
+            problem: !test.pass,
+            message: `${saved.message} ${
+              test.pass
+                ? `Works as a structural member (100 mm member: ${test.actual} mm³, as expected).`
+                : `Structural member test FAILED: expected ${test.expected} mm³, got ${test.actual}.`
+            }`,
+          }
+        }}
+        before={
           <label className="check">
             <input type="checkbox" checked={testSaved} onChange={(e) => setTestSaved(e.target.checked)} />
             After saving, test it as a structural member
           </label>
-          <SavePanel
-            key={result.document}
-            label={`Weldment profiles folder (saved under ${result.subFolder})`}
-            placeholder="C:\Weldment Profiles"
-            remembered="profileFolder"
-            page="profiles"
-            fileName={result.fileName}
-            save={(folder, overwrite, title) => api.saveProfile(title ?? result.document, folder, overwrite, testSaved)}
-            onSaved={(r) => setMember(r.test)}
-          />
-          {member && (
-            <p className={`status ${member.pass ? 'ok' : 'bad'}`}>
-              {member.pass
-                ? `Works as a structural member (100 mm member: ${member.actual} mm³, as expected).`
-                : `Structural member test FAILED: expected ${member.expected} mm³, got ${member.actual}.`}
-            </p>
-          )}
+        }
+        after={
           <p className="hint">
             To use saved profiles, SOLIDWORKS has to know the folder: Manage &gt; Library Set-up adds it.
           </p>
-          <CheckTable checks={result.checks} />
-        </Group>
-      )}
+        }
+      />
 
-      <ProfileCsvBox onChanged={reloadTypes} />
+      <ProfileCsvBox types={types} onChanged={reloadTypes} />
 
       <ProfileBatchPanel type={type} grade={request.grade} connected={connected} busy={props.busy} batch={props.batch} />
     </>
@@ -244,9 +216,9 @@ export function ProfilePanel(props: { active: boolean; connected: boolean; busy:
             <RibbonButton key={r} icon={regionIcon(r)} label={r.split(' (')[0]} title={`${r} profiles`} pressed={r === type.region} onClick={() => changeType(types.find((t) => t.region === r)!.key)} />
           ))}
         </RibbonGroup>
-        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={current?.isValid === true && sheet !== null} sheet={current?.isValid ? sheet : null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={built !== null} canPrint={check.current && sheet !== null} sheet={check.current ? sheet : null} onBuild={() => void build(() => api.buildProfile(request))} onReset={reset} />
       </Ribbon>
-      <DrawingView sheet={current?.isValid ? sheet : null} />
+      <DrawingView sheet={sheet} />
     </Workspace>
   )
 }

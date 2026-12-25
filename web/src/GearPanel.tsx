@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type BearingBuildResult, type GearField, type GearPage, type GearRequest } from './api'
+import { useBuild } from './built'
+import { BuiltGroup } from './BuiltGroup'
 import type { Busy } from './busy'
 import { useCad } from './cad'
-import { CheckTable } from './CheckTable'
 import { CommandButtons } from './CommandButtons'
 import { DrawingView } from './DrawingView'
-import { useForCad } from './forCad'
 import { useLiveCheck } from './liveCheck'
 import { MaterialField } from './MaterialField'
+import { NumberBox } from './NumberBox'
 import { Ribbon, RibbonButton, RibbonGroup } from './Ribbon'
-import { SavePanel } from './SavePanel'
-import { DesignChecker, Group, Workspace } from './Workspace'
+import { CheckProblem, DesignChecker, Group, Workspace } from './Workspace'
 import { message } from './message'
 
 const defaults: GearRequest = { typeId: 'spur' }
@@ -20,24 +20,20 @@ export function GearPanel(props: { active: boolean; connected: boolean; busy: Bu
   const [page, setPage] = useState<GearPage | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [request, setRequest] = useState<GearRequest>(defaults)
-  // What is in each box, as typed: a half-typed number isn't sent
-  const [typed, setTyped] = useState<Record<string, string>>({})
   const panelRef = useRef<HTMLElement>(null)
   const cad = useCad()
-  const [result, setResult] = useForCad<BearingBuildResult>()
-  const [buildError, setBuildError] = useForCad<string>()
+  const { built, error: buildError, clear, build } = useBuild<BearingBuildResult>(props.setBusy)
 
   useEffect(() => {
     api.gearPage().then(setPage, (e: unknown) => setLoadError(message(e)))
   }, [])
 
-  const checked = useLiveCheck(request, api.checkGear, setLoadError, 150)
-  const evaluation = checked?.evaluation ?? null
-  const sheet = checked?.sheet ?? null
+  const check = useLiveCheck(request, api.checkGear)
+  const { evaluation } = check
+  const sheet = evaluation?.valid ? check.sheet : null
 
   const update = (next: GearRequest) => {
-    setResult(null)
-    setBuildError(null)
+    clear()
     setRequest(next)
   }
 
@@ -49,47 +45,28 @@ export function GearPanel(props: { active: boolean; connected: boolean; busy: Bu
     if (!next) return
     const keep = (key: string) => key === 'module' || key === 'pressureAngle' || key === 'hand' || key === 'starts' || key === 'diameter'
     const values = Object.fromEntries(Object.entries(request.values ?? {}).filter(([key]) => keep(key) && next.fields.some((f) => f.key === key)))
-    setTyped(Object.fromEntries(Object.entries(typed).filter(([key]) => key in values)))
     update({ typeId, values })
   }
 
   if (loadError && !page) return <p className="status bad page-message">{loadError}</p>
   if (!page || !type) return <p className="status idle page-message">Loading…</p>
 
-  const set = (field: GearField, text: string) => {
-    setTyped((t) => ({ ...t, [field.key]: text }))
+  const set = (field: GearField, value: number | undefined) => {
     const values = { ...request.values }
-    const v = Number(text)
-    if (text.trim() === '' || !Number.isFinite(v)) delete values[field.key]
-    else values[field.key] = v
+    if (value === undefined) delete values[field.key]
+    else values[field.key] = value
     update({ ...request, values })
   }
 
   const cut = !type.needsTeethCut || cad.gearTeeth
 
-  const build = async () => {
-    props.setBusy('build')
-    setResult(null)
-    setBuildError(null)
-    try {
-      setResult(await api.buildGear(request))
-    } catch (e) {
-      setBuildError(message(e))
-    } finally {
-      props.setBusy(null)
-    }
-  }
-
-  const allPass = result ? result.checks.length > 0 && result.checks.every((c) => c.pass) : false
-  const canBuild = props.connected && props.busy === null && cut && (evaluation?.valid ?? false)
-  const reset = () => {
-    setTyped({})
-    update({ typeId: request.typeId })
-  }
+  const canBuild = props.connected && props.busy === null && cut && check.current && (evaluation?.valid ?? false)
+  const reset = () => update({ typeId: request.typeId })
 
   const panel = (
     <>
-      {evaluation && (
+      <CheckProblem check={check} />
+      {evaluation && !check.error && (
         <DesignChecker
           problems={evaluation.problems}
           deviations={evaluation.deviations}
@@ -112,11 +89,11 @@ export function GearPanel(props: { active: boolean; connected: boolean; busy: Bu
                 <th scope="row">{f.label}</th>
                 <td>
                   {f.choices ? (
-                    <select aria-label={f.label} value={String(request.values?.[f.key] ?? f.default)} onChange={(e) => set(f, e.target.value)}>
+                    <select aria-label={f.label} value={String(request.values?.[f.key] ?? f.default)} onChange={(e) => set(f, Number(e.target.value))}>
                       {f.choices.map((c) => <option key={c.value} value={String(c.value)}>{c.label}</option>)}
                     </select>
                   ) : (
-                    <input aria-label={f.label} type="number" step="any" min="0" value={typed[f.key] ?? String(f.default)} onChange={(e) => set(f, e.target.value)} />
+                    <NumberBox label={f.label} filled usual={f.default} value={request.values?.[f.key]} onChange={(v) => set(f, v)} />
                   )}
                 </td>
                 <td>{f.choices ? '' : f.unit}</td>
@@ -151,27 +128,7 @@ export function GearPanel(props: { active: boolean; connected: boolean; busy: Bu
         </table>
       </Group>
 
-      {buildError && <p className="status bad" role="alert">{buildError}</p>}
-
-      {result && (
-        <Group title="Result">
-          <p className={`status ${allPass ? 'ok' : 'bad'}`}>
-            Built <strong>{result.document}</strong>:{' '}
-            {allPass ? 'geometry matches the core.' : 'geometry check FAILED, see below.'}
-          </p>
-          {result.warnings.map((w) => <p key={w} className="status idle">{w}</p>)}
-          <SavePanel
-            key={result.document}
-            label="Save to folder"
-            placeholder="C:\Parts"
-            remembered="outputFolder"
-            page="gears"
-            fileName={result.fileName}
-            save={(folder, overwrite, title) => api.save(title ?? result.document, folder, result.fileName, overwrite)}
-          />
-          <CheckTable checks={result.checks} />
-        </Group>
-      )}
+      <BuiltGroup built={built} error={buildError} placeholder="C:\Parts" remembered="outputFolder" page="gears" />
     </>
   )
 
@@ -185,9 +142,9 @@ export function GearPanel(props: { active: boolean; connected: boolean; busy: Bu
             ))}
           </RibbonGroup>
         ))}
-        <CommandButtons noBatch panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={result !== null} canPrint={evaluation?.valid === true && sheet !== null} sheet={evaluation?.valid ? sheet : null} onBuild={() => void build()} onReset={reset} />
+        <CommandButtons noBatch panel={panelRef} canBuild={canBuild} building={props.busy === 'build'} canSave={built !== null} canPrint={check.current && sheet !== null} sheet={check.current ? sheet : null} onBuild={() => void build(() => api.buildGear(request))} onReset={reset} />
       </Ribbon>
-      <DrawingView sheet={evaluation?.valid ? sheet : null} />
+      <DrawingView sheet={sheet} />
     </Workspace>
   )
 }

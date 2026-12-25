@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { api, type ProfileCsvState } from './api'
+import { api, type ProfileCsvState, type ProfileType } from './api'
 import { Group } from './Workspace'
 import { message } from './message'
 
+/** Whether any row can be a size: the program keeps whatever it is given, in the place of what it had. */
+const hasSizes = (text: string, types: ProfileType[]) =>
+  text.split(/\r?\n/).some((line) => {
+    const key = line.split(/[,;]/)[0].replaceAll('"', '').replace('\uFEFF', '').trim().toUpperCase()
+    return key === '#TYPE' || types.some((t) => t.key.toUpperCase() === key)
+  })
+
 /** Your own profile sizes: a CSV of types and sizes put over the built-in catalogue, as the macro's "Extra sizes CSV". */
-export function ProfileCsvBox({ onChanged }: { onChanged: () => void }) {
+export function ProfileCsvBox({ types, onChanged }: { types: ProfileType[]; onChanged: () => void }) {
   const [state, setState] = useState<ProfileCsvState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
@@ -17,7 +24,13 @@ export function ProfileCsvBox({ onChanged }: { onChanged: () => void }) {
     if (!chosen) return
     setError(null)
     try {
-      setState(await api.importProfileCsv(await chosen.text()))
+      const text = await chosen.text()
+      if (!hasSizes(text, types)) {
+        setError(`${chosen.name} has no sizes in it: a row starts with a type’s key, as in Export catalogue. Nothing was changed.`)
+        return
+      }
+      if (state?.active && !window.confirm(`Your sizes that are loaded now are replaced by the ones in ${chosen.name}. Continue?`)) return
+      setState(await api.importProfileCsv(text))
       onChanged()
     } catch (e) {
       setError(message(e))
@@ -25,6 +38,7 @@ export function ProfileCsvBox({ onChanged }: { onChanged: () => void }) {
   }
 
   const clear = async () => {
+    if (!window.confirm('Remove your own sizes? They are only kept here: to use them again you need your CSV file.')) return
     setError(null)
     try {
       setState(await api.clearProfileCsv())

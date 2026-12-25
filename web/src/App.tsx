@@ -9,7 +9,7 @@ import type { Busy } from './busy'
 import { FastenerPanel } from './FastenerPanel'
 import { GearPanel } from './GearPanel'
 import { LookMenu } from './LookMenu'
-import { usePdmState } from './pdmState'
+import { PagePane } from './PagePane'
 import { PdmMenu } from './PdmMenu'
 import { MacroPanel } from './MacroPanel'
 import { useCopyReport } from './copyReport'
@@ -17,6 +17,9 @@ import { DiagnosticsDialog, FoldersDialog, LibraryDialog } from './Manage'
 import { MiscHardwarePage } from './MiscHardwarePage'
 import { ProfilePanel } from './ProfilePanel'
 import { RibbonSlot } from './ribbonSlot'
+import { SaveTray } from './SaveTray'
+import { useSaves } from './saves'
+import { usePdmState } from './pdmState'
 import { SearchBox } from './SearchBox'
 import { RibbonButton, RibbonGroup, RibbonStack } from './Ribbon'
 import { message } from './message'
@@ -45,11 +48,16 @@ const FASTENER_TABS = [
   { id: 'nuts', groups: ['Nuts', 'Washers'], startType: 'iso4032', startSize: 'M10' },
 ] as const
 
+/** The page that the address names. */
+const linked = () => TABS.find((t): t is { id: Page; label: string } => t.id !== 'manage' && location.hash === `#${t.id}`)?.id
+
 export default function App() {
-  const [busy, setBusy] = useState<Busy>(null)
-  const batch = useBatch(busy, setBusy)
+  const [job, setBusy] = useState<Busy>(null)
+  const batch = useBatch(job, setBusy)
+  const saving = useSaves().some((s) => s.running)
+  const busy: Busy = job ?? (saving ? 'save' : null)
   const pdmVersion = usePdmState().version
-  const [page, setPage] = useState<Page>(() => TABS.find((t): t is { id: Page; label: string } => t.id !== 'manage' && location.hash === `#${t.id}`)?.id ?? 'bolts')
+  const [page, setPage] = useState<Page>(() => linked() ?? 'bolts')
   const [tab, setTab] = useState<Tab>(page)
   // A page is loaded when first opened and then kept, so switching doesn't lose what was chosen.
   const [opened, setOpened] = useState<Page[]>([page])
@@ -75,8 +83,18 @@ export default function App() {
     setDialog(null) // its buttons are on the Manage tab
     setPage(next)
     setOpened((pages) => (pages.includes(next) ? pages : [...pages, next]))
-    location.hash = next
+    if (linked() !== next) location.hash = next
   }
+
+  // Back and forward in the browser
+  useEffect(() => {
+    const moved = () => {
+      const next = linked()
+      if (next) show(next)
+    }
+    window.addEventListener('hashchange', moved)
+    return () => window.removeEventListener('hashchange', moved)
+  }, [])
 
   const go = (r: SearchResult) => {
     show(r.page)
@@ -173,35 +191,35 @@ export default function App() {
             {FASTENER_TABS.map(
               (f) =>
                 opened.includes(f.id) && (
-                  <div key={f.id} className="page" hidden={page !== f.id}>
+                  <PagePane key={f.id} shown={page === f.id}>
                     <FastenerPanel active={tab === f.id} groups={[...f.groups]} startType={f.startType} startSize={f.startSize} {...panel} jump={jump?.page === f.id ? jump : undefined} />
-                  </div>
+                  </PagePane>
                 ),
             )}
             {opened.includes('misc') && (
-              <div className="page" hidden={page !== 'misc'}>
+              <PagePane shown={page === 'misc'}>
                 <MiscHardwarePage active={tab === 'misc'} {...panel} jump={jump?.page === 'misc' ? jump : undefined} />
-              </div>
+              </PagePane>
             )}
             {opened.includes('profiles') && (
-              <div className="page" hidden={page !== 'profiles'}>
+              <PagePane shown={page === 'profiles'}>
                 <ProfilePanel active={tab === 'profiles'} {...panel} />
-              </div>
+              </PagePane>
             )}
             {opened.includes('gears') && (
-              <div className="page" hidden={page !== 'gears'}>
+              <PagePane shown={page === 'gears'}>
                 <GearPanel active={tab === 'gears'} connected={connected} busy={busy} setBusy={setBusy} />
-              </div>
+              </PagePane>
             )}
             {opened.includes('macros') && (
-              <div className="page" hidden={page !== 'macros'}>
+              <PagePane shown={page === 'macros'}>
                 <MacroPanel active={tab === 'macros'} statuses={backend.statuses} busy={busy} setBusy={setBusy} />
-              </div>
+              </PagePane>
             )}
             {opened.includes('bearings') && (
-              <div className="page" hidden={page !== 'bearings'}>
+              <PagePane shown={page === 'bearings'}>
                 <BearingsPage active={tab === 'bearings'} {...panel} />
-              </div>
+              </PagePane>
             )}
           </RibbonSlot>
           {dialog === 'folders' && <FoldersDialog key={pdmVersion} close={close} />}
@@ -210,6 +228,8 @@ export default function App() {
             <DiagnosticsDialog close={close} systems={systems} backend={backend} look={look} connected={connected} busy={busy} setBusy={setBusy} copy={copy} copied={copied} />
           )}
         </main>
+
+        <SaveTray busy={saving} />
 
         <footer className="status-bar">
           {/* Only what is wrong or awaited: that it is connected shows on the ribbon and the CAD menu */}
@@ -223,7 +243,7 @@ export default function App() {
             <button type="button" disabled={busy !== null} onClick={() => void connect()}>Connect {cad.name}</button>
           )}
           <span className="spacer" />
-          <span>{busy === 'build' ? 'Building…' : busy === 'scan' ? 'Scanning the assembly…' : busy === 'macro' ? 'Running a macro: answer it in the CAD system if it asks' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
+          <span>{busy === 'build' ? 'Building…' : busy === 'scan' ? 'Scanning the assembly…' : busy === 'macro' ? 'Running a macro: answer it in the CAD system if it asks' : busy === 'save' ? 'Saving…' : batch.starting ? 'Starting the batch…' : busy === 'batch' ? `Batch ${batch.progress?.done ?? 0} of ${batch.progress?.total ?? 0}` : 'Ready'}</span>
           <span>{look === 'solidworks' ? 'MMGS' : 'mm'}</span>
         </footer>
       </div>

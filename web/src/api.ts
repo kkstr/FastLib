@@ -92,7 +92,9 @@ export type DrawingSheet = {
 }
 
 export type SaveStatus = 'Saved' | 'Exists' | 'ReadOnly' | 'OpenInCad' | 'NotFound' | 'Failed'
-export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null; checkInFailed?: boolean }
+export type SaveResult = { status: SaveStatus; message: string; path: string | null; documentTitle: string | null; checkInFailed?: boolean
+  /** Set by the page: it was saved, but the test after it failed. */
+  problem?: boolean }
 export type UserSettings = { outputFolder: string | null; batchFolder: string | null; profileFolder: string | null; bearingFolder: string | null; look: string | null; pdm: PdmSettings | null; libraryInProgram: boolean; autoSave: boolean
   /** With PDMLite: each tab's folder in the vault, where its parts are saved. */
   tabFolders?: Record<LibraryPage, string> | null }
@@ -382,7 +384,7 @@ async function call<T>(path: string, init?: RequestInit, system = cad): Promise<
 
   const failed = await said(response)
   note(failed, false)
-  throw new ApiError(failed)
+  throw new ApiError(failed, response.status)
 }
 
 /** Like `call`, for an answer that is a file's text. */
@@ -563,14 +565,15 @@ export const api = {
   exportProfileCsv: () => callText('/api/profiles/csv/export', {}),
   checkProfile: (request: ProfileRequest) => call<Checked<ProfileEvaluation>>('/api/profiles/check', post(request)),
   buildProfile: (request: ProfileRequest) => call<ProfileBuildResult>('/api/profiles/build', post(request)),
-  saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean) =>
-    call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined })),
+  saveProfile: (documentTitle: string, folder: string, overwrite: boolean, test: boolean, system: string) =>
+    call<ProfileSaveResult>('/api/profiles/save', post({ documentTitle, folder, overwrite, test, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined }), system),
   profileBatchPlan: (batch: ProfileBatchRequest, folder: string) =>
     call<BatchPlan>('/api/profiles/batch/plan', post({ batch, folder })),
   profileBatchStart: (batch: ProfileBatchRequest, folder: string, replaceExisting: boolean) =>
     call<{ progress: BatchProgress | null }>('/api/profiles/batch/start', post({ batch, folder, replaceExisting })),
-  save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing = false) =>
-    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined })),
+  /** `system`: the CAD system the part was built in, which may not be the chosen one any more. */
+  save: (documentTitle: string, folder: string, fileName: string, overwrite: boolean, bearing: boolean, system: string) =>
+    call<SaveResult>('/api/cad/save', post({ documentTitle, folder, fileName, overwrite, bearing, checkIn: pdmState.get().enabled ? pdmState.get().checkIn : undefined }), system),
   /** The sheet as a DXF file's text. */
   exportDxf: (sheet: DrawingSheet) => callText('/api/drawing/dxf', post(sheet)),
   search: (q: string) => call<SearchResult[]>(`/api/search?q=${encodeURIComponent(q)}`),
