@@ -253,7 +253,8 @@ try {
     if ($settings.server -ne "http://127.0.0.1:$serverPort" -or $settings.folder -ne $work) { throw "Not the test's own vault: $($settings.server), $($settings.folder)" }
     Write-Host "Vault: $($settings.server), $($settings.folder)"
 
-    $app = (Start-Process $fastLib '--no-browser' -RedirectStandardOutput "$temp\fastlib.log" -PassThru).Id
+    # Hidden: with a console window of its own on this desktop, Windows sometimes closed it, and FastLib with it (0xC000013A)
+    $app = (Start-Process $fastLib '--no-browser' -RedirectStandardOutput "$temp\fastlib.log" -WindowStyle Hidden -PassThru).Id
     for ($i = 0; $i -lt 100 -and -not (Listening $port); $i++) { Start-Sleep -Milliseconds 200 }
     Api '/settings/pdm' @{ enabled = $true; system = 'pdmlite' } | Out-Null
     $status = Api '/pdm/test' @{}
