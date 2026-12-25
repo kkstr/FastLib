@@ -51,7 +51,7 @@ public static class BearingData
     private const string S63R = "0.6 1 1 1 1.1 1.1 1.1 1.5 1.5 1.5 2 2 2.1 2.1 2.1 2.1 2.1 3 3 3 3";
     private const string S511D = "24 26 28 30 35 42 47 52 60 65 70 78 85 90 95 100 105 110 120 - 135";
     private const string S511T = "9 9 9 9 10 11 11 12 13 14 14 16 17 18 18 19 19 19 22 - 25";
-    // 51104 and 51111 as in SKF's and NSK's catalogues, which agree. The macro had 0.6 and 1 (corrected 2026-12-25).
+    // 51104 and 51111 as in NSK's online catalogue (read 2026-12-25), which SKF's agrees with. The macro had 0.6 and 1 (corrected 2026-12-25).
     private const string S511R = "0.3 0.3 0.3 0.3 0.3 0.6 0.6 0.6 0.6 0.6 0.6 0.6 1 1 1 1 1 1 1 - 1";
     private const string S512D = "26 28 32 35 40 47 52 62 68 73 78 90 95 100 105 110 115 125 135 - 150";
     private const string S512T = "11 11 12 12 14 15 16 18 19 20 22 25 26 27 27 27 28 31 35 - 38";
