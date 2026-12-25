@@ -126,6 +126,7 @@ public class PdmLiteVaultTests
         Assert.Equal("Part number P-00012. The unit is grams.", said);
         var call = Assert.Single(_calls);
         Assert.Equal((PdmLiteVault.Menu, "Ø12 \"new\""), (call.Program, (string?)JsonNode.Parse(call.Input!)!["comment"]));
+        Assert.True((bool?)JsonNode.Parse(call.Input!)!["no_author"]); // nobody drew it
         Assert.Equal(["--quiet", "check-in", Root + @"\-dash.SLDPRT"], call.Arguments);
     }
 

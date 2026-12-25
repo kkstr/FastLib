@@ -102,10 +102,11 @@ public sealed class PdmLiteVault(PdmLiteRunner run) : IVaultAdapter
         GetLatest(FileName(path));
     }
 
-    /// <summary>The card is read from the part itself, so <paramref name="variables"/> aren't used.</summary>
+    /// <summary>The card is read from the part itself, so <paramref name="variables"/> aren't used. Nobody drew it, so PDMLite is
+    /// asked not to fill in Drawn By. An older PDMLite fills it in all the same.</summary>
     public string? CheckIn(string path, IReadOnlyDictionary<string, string> variables, string comment)
     {
-        var answer = Ask(Menu, ["--quiet", "check-in", path], new JsonObject { ["comment"] = comment }.ToJsonString());
+        var answer = Ask(Menu, ["--quiet", "check-in", path], new JsonObject { ["comment"] = comment, ["no_author"] = true }.ToJsonString());
         var number = Text(answer, "part_number");
         var notes = answer?["notes"] is JsonArray all ? all.Select(n => n?.ToString() ?? "").Where(n => n.Length > 0) : [];
         var said = string.Join(" ", (string[])[.. string.IsNullOrEmpty(number) ? [] : (string[])[$"Part number {number}."], .. notes]);

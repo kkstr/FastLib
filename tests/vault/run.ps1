@@ -212,6 +212,7 @@ function Sound($what, $folder, $name, $version = 1) {
         $variable = if ($field -eq 'PartName') { 'Part Name' } else { $field }
         Same "$what`: $field is on the card" $properties[$field] $status.card.fields.$variable
     }
+    Same "$what`: nobody drew it" '' "$($properties['DrawnBy'])$($status.card.fields.'Drawn By')"
     Check "$what`: the card has a weight" ([double]('0' + $status.card.fields.Weight) -gt 0) "'$($status.card.fields.Weight)'"
 }
 # Nothing in the vault folder that the vault doesn't have, and nothing else left behind
