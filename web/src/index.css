@@ -997,7 +997,7 @@ progress {
 /* beside the drawing in a narrow window: room for the longest figures, scrolling sideways */
 @media (max-width: 1250px) {
   .results .bearings {
-    min-width: 29rem;
+    min-width: 37rem;
   }
   .results .bearings th:nth-child(7) {
     width: 17%;
