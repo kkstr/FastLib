@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using FastenerStudio.Core.Recipes;
 
 namespace FastenerStudio.Core.Pdm;
@@ -15,7 +17,7 @@ public sealed record PdmConfig(string VaultName, string VaultRoot, string CheckI
 }
 
 /// <summary>What a batch would do in the vault. Counts are of valid parts only.</summary>
-/// <param name="Add">Not in the vault yet: saved and added.</param>
+/// <param name="Add">Not in the vault yet, and no file in the folder: saved and added.</param>
 /// <param name="CheckOut">In the vault: checked out, replaced and checked in again (when replacing).</param>
 /// <param name="LockedByOthers">Checked out by someone else (or on another computer): never touched.</param>
 /// <param name="Outside">Would be saved outside the vault's folder: refused.</param>
@@ -35,6 +37,9 @@ public sealed record PdmPlan(int Add, int CheckOut, int LockedByOthers, int Outs
     public int NotHere { get; init; }
 
     public int NotHereLeftAlone { get; init; }
+
+    /// <summary>A file in the folder that the vault doesn't have, such as one whose check-in failed. Added when replacing, and skipped otherwise.</summary>
+    public int NotInVault { get; init; }
 }
 
 /// <summary>
@@ -79,8 +84,60 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
         return UsedElsewhere(info) ? Known(info.Elsewhere!, Vault.Inspect(info.Elsewhere!)) : Known(path, info);
     }
 
-    private PdmFile Known(string path, VaultFileInfo info) => new(this, path, info,
-        info.LockedByOther ? $"Checked out by {info.CheckedOutBy}: left as it was." : info.Refusal);
+    private static PdmFile Known(PdmSession session, string path, VaultFileInfo info) => new(session, path, info, WhyNot(path, info));
+
+    private PdmFile Known(string path, VaultFileInfo info) => Known(this, path, info);
+
+    /// <summary>Why this file is left alone, or null. Somebody's own changes are never replaced, also not the owner's.</summary>
+    internal static string? WhyNot(string path, VaultFileInfo info)
+    {
+        if (info.LockedByOther)
+        {
+            return $"Checked out by {info.CheckedOutBy}: left as it was.";
+        }
+
+        if (info.Refusal is not null || !info.InVault || IsLeftHere(path))
+        {
+            return info.Refusal;
+        }
+
+        var name = Path.GetFileName(path);
+        return info switch
+        {
+            { CheckedOutHere: true, HasChanges: true } => $"{name} is checked out to you here, with changes that are not in the vault. Check it in or undo its check-out first.",
+            { CheckedOutHere: true, HasChanges: null } => $"{name} is checked out to you here, and may have changes that are not in the vault. Check it in or undo its check-out first.",
+            { HasChanges: true } => $"{name} has changes on this computer that are not in the vault. Move it somewhere else first.",
+            _ => null,
+        };
+    }
+
+    // What this program saved and could not check in, by the file's path: that may be replaced, as long as nobody has changed it
+    private static readonly ConcurrentDictionary<string, string> Left = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static void LeaveHere(string path)
+    {
+        if (Checksum(path) is { } sum)
+        {
+            Left[Path.GetFullPath(path)] = sum;
+        }
+    }
+
+    internal static void NotLeftHere(string path) => Left.TryRemove(Path.GetFullPath(path), out _);
+
+    internal static bool IsLeftHere(string path) => Left.TryGetValue(Path.GetFullPath(path), out var sum) && Checksum(path) == sum;
+
+    private static string? Checksum(string path)
+    {
+        try
+        {
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return Convert.ToHexString(SHA256.HashData(file));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>What a batch of these items would do, asking the vault about each (up to <see cref="MaxPlanned"/>).</summary>
     public PdmPlan Plan(IReadOnlyList<Batch.BatchItem> items, string folder)
@@ -108,7 +165,7 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
         }
 
         var elsewhere = new List<string>();
-        int notHere = 0, notHereLeftAlone = 0;
+        int notHere = 0, notHereLeftAlone = 0, notInVault = 0;
         void Refuse(Batch.BatchItem item, string why)
         {
             refused++;
@@ -157,6 +214,10 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
                     elsewhere.Add(file.Info.Folder ?? "");
                 }
             }
+            else if (File.Exists(paths[index]))
+            {
+                notInVault++;
+            }
             else
             {
                 add++;
@@ -169,6 +230,7 @@ public sealed class PdmSession(IVaultAdapter vault, PdmConfig config)
             ElsewhereFolders = [.. elsewhere.Distinct(StringComparer.OrdinalIgnoreCase).Take(3)],
             NotHere = notHere,
             NotHereLeftAlone = notHereLeftAlone,
+            NotInVault = notInVault,
         };
     }
 
@@ -199,6 +261,9 @@ public sealed class PdmFile
 {
     private readonly PdmSession _session;
     private bool _checkedOutByUs;
+    private bool _saving;
+    private bool _wasThere;
+    private bool _wasLeftHere;
 
     internal PdmFile(PdmSession session, string path, VaultFileInfo info, string? blocked)
     {
@@ -210,7 +275,7 @@ public sealed class PdmFile
 
     public string Path { get; }
 
-    public VaultFileInfo Info { get; }
+    public VaultFileInfo Info { get; private set; }
 
     /// <summary>Why this file must not be worked on, or null.</summary>
     public string? Blocked { get; }
@@ -224,11 +289,25 @@ public sealed class PdmFile
     /// <summary>Call once the new part is built and the file is about to be written.</summary>
     public void BeforeSave()
     {
+        if (Info.CheckedOutHere)
+        {
+            // Building takes a while, and the owner may have saved something of their own in it since
+            Info = _session.Vault.Inspect(Path);
+            if (PdmSession.WhyNot(Path, Info) is { } why)
+            {
+                throw new VaultException(why);
+            }
+        }
+
+        _wasThere = File.Exists(Path);
+        _wasLeftHere = PdmSession.IsLeftHere(Path);
         if (NeedsCheckOut)
         {
             _session.Vault.CheckOut(Path);
             _checkedOutByUs = true;
         }
+
+        _saving = true;
     }
 
     /// <summary>Call once the file is saved: sets the card variables and checks it in, or adds it to the vault.</summary>
@@ -237,28 +316,55 @@ public sealed class PdmFile
     {
         var variables = _session.Variables(recipe, System.IO.Path.GetFileNameWithoutExtension(Path));
         var comment = _session.Config.CheckInComment;
-        var said = Info.InVault
-            ? _session.Vault.CheckIn(Path, variables, comment)
-            : _session.Vault.AddFile(Path, variables, comment);
-        _checkedOutByUs = false;
-        return said;
+        _saving = false; // saved: from here the check-out is kept, whatever the check-in does
+        try
+        {
+            var said = Info.InVault
+                ? _session.Vault.CheckIn(Path, variables, comment)
+                : _session.Vault.AddFile(Path, variables, comment);
+            PdmSession.NotLeftHere(Path);
+            return said;
+        }
+        catch (VaultException)
+        {
+            PdmSession.LeaveHere(Path);
+            throw;
+        }
     }
 
-    /// <summary>The part wasn't saved: give up the check-out this made, so the vault holds what it did.</summary>
-    public void Rollback()
+    /// <summary>The part isn't to be kept: the vault and its folder become what they were before <see cref="BeforeSave"/>.
+    /// Does nothing before that, after <see cref="Commit"/>, or a second time.</summary>
+    /// <param name="written">False when it is certain that the save wrote nothing.</param>
+    /// <returns>What could not be undone, for the user, or null.</returns>
+    public string? Rollback(bool written = true)
     {
-        if (_checkedOutByUs)
+        if (!_saving)
         {
-            try
+            return null;
+        }
+
+        _saving = false;
+        try
+        {
+            if (_checkedOutByUs)
             {
                 _session.Vault.UndoCheckOut(Path);
             }
-            catch (VaultException)
+            else if (written && !Info.InVault && !_wasThere)
             {
-                // Nothing more can be done from here; the file stays checked out to the user, who can undo it in PDM.
+                File.Delete(Path);
+            }
+            else if (written && Info.CheckedOutHere && !_wasLeftHere && _session.Vault.Inspect(Path).HasChanges == true)
+            {
+                _session.Vault.PutBack(Path);
             }
 
-            _checkedOutByUs = false;
+            return null;
+        }
+        catch (Exception ex) when (ex is VaultException or IOException or UnauthorizedAccessException)
+        {
+            return $"{System.IO.Path.GetFileName(Path)} in the vault's folder may be damaged" +
+                $"{(Info.InVault ? " and still checked out: undo its check-out in PDMLite, and delete that copy" : ": delete it")} ({ex.Message.TrimEnd('.')}).";
         }
     }
 }

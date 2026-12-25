@@ -150,8 +150,14 @@ internal static class ProfileApi
             }
 
             var path = Path.Combine(folder, profile.FileName);
-            var result = await VaultSave.Run(cad, pdm, checkIn, request.DocumentTitle!, path, request.Overwrite, null);
             CheckResult? test = null;
+            async Task<string?> Problem(string saved)
+            {
+                test = await cad.Invoke(a => a.TestWeldmentProfile(saved).Check(profile.Sketch));
+                return test.Pass ? null : $"failed the structural member test (expected {test.Expected}, got {test.Actual})";
+            }
+
+            var result = await VaultSave.Run(cad, pdm, checkIn, request.DocumentTitle!, path, request.Overwrite, null, request.Test ? Problem : null);
             if (result.Status == CadSaveStatus.Saved)
             {
                 pdm.Remember(s => s with { ProfileFolder = root });
@@ -160,10 +166,9 @@ internal static class ProfileApi
                     Built[title] = profile;
                 }
 
-                if (request.Test)
+                if (request.Test && test is null) // for a vault it was done before the check-in
                 {
-                    var saved = result.Path ?? path; // the vault may have had it in another folder
-                    test = await cad.Invoke(a => a.TestWeldmentProfile(saved).Check(profile.Sketch));
+                    await Problem(result.Path ?? path);
                 }
 
                 if (profile.EarlierFileName != profile.FileName && File.Exists(Path.Combine(folder, profile.EarlierFileName)))

@@ -261,6 +261,8 @@ public sealed class BatchTests : IDisposable
 
         public int Builds { get; private set; }
 
+        public Action? Building { get; init; }
+
         public List<string> Open { get; } = [];
 
         public CadConnectionInfo GetStatus() => new(Connected, Name, null, "");
@@ -285,6 +287,7 @@ public sealed class BatchTests : IDisposable
         {
             var title = $"Part{++Builds}";
             Open.Add(title);
+            Building?.Invoke();
             if (Fail)
             {
                 throw new CadException("step", "broke") { DocumentTitle = title };

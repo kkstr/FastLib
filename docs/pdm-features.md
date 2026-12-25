@@ -22,13 +22,17 @@ this section is Claude's design.
 - **Saving:** a new part is saved and checked in while it is open, and the page says its part number. One of the same name is
   shown with its number, state and folder, wherever it is in the vault, with a button to open it instead.
 - **Left alone:** released and approved parts, parts that somebody else has, renamed or deleted ones, and names that are used
-  in a folder outside `Hardware`. The batch plan says how many and why before anything is built. The report counts them as left alone, and
+  in a folder outside `Hardware`. So are your own changes: a part that is checked out here is replaced only when its content is
+  still one of the vault's versions, and one that has changed without a check-out is never replaced. The batch plan says how many and why before anything is built. The report counts them as left alone, and
   they don't stop a batch.
 - **When the check-in fails**, for instance because the server has gone: a part from the Save box stays in the vault folder and
   the button becomes **Check in again**. A new part from a batch is removed again, so that the next run makes it instead of
-  skipping it as already there. One that was being replaced stays checked out.
+  skipping it as already there. One that was being replaced stays checked out, and saving it again checks it in, until somebody
+  changes it or FastLib is restarted. Then check it in, or undo its check-out, in PDMLite.
+- **When the save itself fails**, also halfway, the vault's version is put back in the folder and the check-out is given up.
 - **Weldment profiles** (`.SLDLFP`) are kept in the vault like any other file, without a part number or a filled data card,
-  because PDMLite only reads parts, assemblies and drawings.
+  because PDMLite only reads parts, assemblies and drawings. With the member test ticked, one that fails it doesn't go into the
+  vault and isn't kept in its folder.
 - **Profile names have the type and the standard** (owner, 2026-12-25), because a vault holds each name once and 221 were shared:
   `26.9x2.0_CHS_AS-NZS1163` and `26.9x2.0_CHS_EN10219`. The rule is in `docs/vba-porting-notes.md`, and is the same without a
   vault. Files from before keep their names, and the page says when there are any.

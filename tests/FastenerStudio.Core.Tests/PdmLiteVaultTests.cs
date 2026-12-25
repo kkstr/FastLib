@@ -80,6 +80,27 @@ public class PdmLiteVaultTests
         Assert.Null(Look(Row("""{"name":"N.SLDPRT","state_kind":"editable"}""")).Elsewhere);
     }
 
+    [Theory]
+    [InlineData("\"local_version\":null,", true)]
+    [InlineData("\"local_version\":2,", false)]
+    [InlineData("\"missing\":true,\"local_version\":null,", false)] // there is nothing to lose
+    [InlineData("", null)]
+    public void Whether_the_copy_here_has_changes_is_told(string more, bool? changes) =>
+        Assert.Equal(changes, Look(Row("""{"name":"N.SLDPRT","state_kind":"editable"}""", more)).HasChanges);
+
+    [Fact]
+    public void Half_a_save_makes_way_for_the_vaults_version_when_its_check_out_is_undone()
+    {
+        var path = Path.GetTempFileName();
+        Vault("""{"ok":{"has_changes":false}}""").UndoCheckOut(path);
+        Assert.True(File.Exists(path));
+        Assert.Single(_calls);
+
+        Vault("""{"ok":{"has_changes":true}}""", """{"ok":{"path":"x"}}""").UndoCheckOut(path);
+        Assert.False(File.Exists(path)); // or PDMLite would refuse to write over it
+        Assert.Equal(["open", "--", Path.GetFileName(path)], _calls[^1].Arguments);
+    }
+
     [Fact]
     public void Who_has_it_out_is_named()
     {

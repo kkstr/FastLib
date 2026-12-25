@@ -62,6 +62,11 @@ public static class BatchRunner
             new(item.Label, outcome, message, warnings);
 
         PdmFile? vaultFile = null;
+
+        // Whatever didn't get as far as the check-in leaves the vault and its folder as they were
+        BatchItemResult Undone(BatchItemResult result) =>
+            vaultFile?.Rollback() is { } left ? result with { Message = $"{result.Message} {left}".TrimStart() } : result;
+
         if (pdm is not null && item.FileName.Length > 0 && item.IsValid)
         {
             try
@@ -110,46 +115,46 @@ public static class BatchRunner
             }
 
             var recipe = item.CreateRecipe();
-            var result = BuildAndSave(cad, recipe, path, replaceExisting, exists, Result, vaultFile);
+            var testSketch = item.TestMember ? recipe.ExpectedSketch : null;
+            var result = Undone(BuildAndSave(cad, recipe, path, replaceExisting, exists, Result, vaultFile, testSketch));
 
-            // Only once the new file is saved and closed
-            if (item.TestMember && recipe.ExpectedSketch is { } sketch &&
-                result.Outcome is BatchOutcome.Created or BatchOutcome.Replaced)
-            {
-                var check = cad.TestWeldmentProfile(path).Check(sketch);
-                if (!check.Pass)
-                {
-                    return result with
-                    {
-                        Outcome = BatchOutcome.Failed,
-                        Message = $"Saved, but failed the structural member test (expected {check.Expected}, got {check.Actual}).",
-                    };
-                }
-            }
-
-            return result;
+            // Only once the new file is saved and closed. For a vault it was done before the check-in.
+            return vaultFile is null && testSketch is not null && result.Outcome is BatchOutcome.Created or BatchOutcome.Replaced
+                && MemberProblem(cad, path, testSketch) is { } wrong
+                ? result with { Outcome = BatchOutcome.Failed, Message = $"Saved, but {wrong}." }
+                : result;
         }
         catch (CadException ex)
         {
             var message = ex.Step.Length > 0 ? $"{ex.Step}: {ex.Message}" : ex.Message;
-            return Result(BatchOutcome.Failed, message) with { ConnectionLost = !cad.GetStatus().IsConnected };
+            return Undone(Result(BatchOutcome.Failed, message)) with { ConnectionLost = !cad.GetStatus().IsConnected };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Result(BatchOutcome.Failed, ex.Message);
+            return Undone(Result(BatchOutcome.Failed, ex.Message));
         }
         catch (VaultException ex)
         {
-            return Result(BatchOutcome.Failed, $"Vault: {ex.Message}");
+            return Undone(Result(BatchOutcome.Failed, $"Vault: {ex.Message}"));
         }
+        finally
+        {
+            vaultFile?.Rollback();
+        }
+    }
+
+    /// <summary>What the structural member test of a saved profile found wrong, or null.</summary>
+    private static string? MemberProblem(ICadAdapter cad, string path, ExpectedSketch sketch)
+    {
+        var check = cad.TestWeldmentProfile(path).Check(sketch);
+        return check.Pass ? null : $"failed the structural member test (expected {check.Expected}, got {check.Actual})";
     }
 
     /// <summary>Builds one document and closes it again, whatever happens.</summary>
     private static BatchItemResult BuildAndSave(ICadAdapter cad, PartRecipe recipe, string path, bool replaceExisting,
-        bool exists, Func<BatchOutcome, string, IReadOnlyList<string>?, BatchItemResult> result, PdmFile? vaultFile = null)
+        bool exists, Func<BatchOutcome, string, IReadOnlyList<string>?, BatchItemResult> result, PdmFile? vaultFile, ExpectedSketch? testSketch)
     {
         string? document = null;
-        var keepCheckOut = false;
         var vaultSaid = "";
         try
         {
@@ -168,10 +173,23 @@ public static class BatchRunner
             vaultFile?.BeforeSave();
             var saved = cad.Save(document, path, replaceExisting);
             document = saved.DocumentTitle ?? document;
-            if (saved.Status == CadSaveStatus.Saved && vaultFile is not null)
+            if (saved.Status is not (CadSaveStatus.Saved or CadSaveStatus.Failed))
             {
-                // Saved: from here the check-out is kept, whatever the check-in does
-                keepCheckOut = true;
+                vaultFile?.Rollback(written: false);
+            }
+            else if (saved.Status == CadSaveStatus.Saved && vaultFile is not null)
+            {
+                if (testSketch is not null)
+                {
+                    // Before the check-in, so that the vault never gets one that doesn't work
+                    TryClose(cad, document);
+                    document = null;
+                    if (MemberProblem(cad, path, testSketch) is { } wrong)
+                    {
+                        return result(BatchOutcome.Failed, $"Not kept, because it {wrong}.", built.Warnings);
+                    }
+                }
+
                 try
                 {
                     vaultSaid = vaultFile.Commit(recipe) ?? "";
@@ -187,8 +205,12 @@ public static class BatchRunner
                     var gone = false;
                     if (!exists && vaultFile.LeavesNothingWhenAddingFails)
                     {
-                        TryClose(cad, document);
-                        document = null;
+                        if (document is not null)
+                        {
+                            TryClose(cad, document);
+                            document = null;
+                        }
+
                         gone = TryDelete(path);
                     }
 
@@ -212,11 +234,6 @@ public static class BatchRunner
         }
         finally
         {
-            if (!keepCheckOut)
-            {
-                vaultFile?.Rollback();
-            }
-
             if (document is not null)
             {
                 TryClose(cad, document);

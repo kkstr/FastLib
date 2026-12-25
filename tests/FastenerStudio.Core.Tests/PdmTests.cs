@@ -51,6 +51,9 @@ public sealed class PdmTests : IDisposable
 
         public bool NamesAreUnique { get; init; }
 
+        /// <summary>What a vault says about a file that is checked out here (null = it can't tell).</summary>
+        public bool? HasChanges { get; set; }
+
         public VaultStatus Connect(string vaultName) => new(true, "ok", vaultName, "");
 
         public VaultFileInfo Inspect(string path)
@@ -65,7 +68,7 @@ public sealed class PdmTests : IDisposable
             }
 
             return LockedBy.TryGetValue(path, out var who)
-                ? new VaultFileInfo(true, who, who == "me")
+                ? new VaultFileInfo(true, who, who == "me") { HasChanges = HasChanges }
                 : new VaultFileInfo(true) { Refusal = Refusal };
         }
 
@@ -193,6 +196,71 @@ public sealed class PdmTests : IDisposable
         Assert.Equal(["inspect"], vault.Calls);
         Assert.Equal(0, cad.Builds);
         Assert.Equal("old", File.ReadAllText(PathOf(item)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)] // not known, so it may have
+    [InlineData(false)]
+    public void A_part_the_owner_has_out_is_replaced_only_without_changes(bool? changes)
+    {
+        var item = Washer();
+        var vault = VaultWith(item, lockedBy: "me");
+        vault.HasChanges = changes;
+        var cad = new BatchTests.FakeCad();
+        var plan = new PdmSession(vault, Config()).Plan([item], _root);
+        var result = Process(cad, vault, item, replace: true);
+
+        var free = changes == false;
+        Assert.Equal(free ? (1, 0) : (0, 1), (plan.CheckOut, plan.Refused));
+        Assert.Equal(free ? BatchOutcome.Replaced : BatchOutcome.ReadOnly, result.Outcome);
+        Assert.Equal(free ? "new" : "old", File.ReadAllText(PathOf(item)));
+        Assert.Equal(free ? 1 : 0, cad.Builds);
+        if (!free)
+        {
+            Assert.Contains("checked out to you here", result.Message, StringComparison.Ordinal);
+            Assert.Contains("me", vault.LockedBy.Values);
+        }
+    }
+
+    [Fact]
+    public void Changes_made_while_the_part_is_built_are_kept_too()
+    {
+        var item = Washer();
+        var vault = VaultWith(item, lockedBy: "me");
+        vault.HasChanges = false;
+        var cad = new BatchTests.FakeCad { Building = () => vault.HasChanges = true };
+
+        Assert.Equal(BatchOutcome.Failed, Process(cad, vault, item, replace: true).Outcome);
+        Assert.Equal("old", File.ReadAllText(PathOf(item)));
+        Assert.DoesNotContain("checkin", vault.Calls);
+    }
+
+    [Fact]
+    public void A_file_the_vault_does_not_have_is_not_planned_as_new()
+    {
+        var item = Washer();
+        File.WriteAllText(PathOf(item), "old");
+        var vault = new FakeVault();
+        var plan = new PdmSession(vault, Config()).Plan([item], _root);
+
+        Assert.Equal((0, 1), (plan.Add, plan.NotInVault));
+        Assert.Equal(BatchOutcome.SkippedExists, Process(new BatchTests.FakeCad(), vault, item, replace: false).Outcome);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_profile_is_tested_before_it_goes_into_the_vault(bool there)
+    {
+        var item = FastenerStudio.Core.Profiles.ProfileBatchPlanner.Plan(new("AU_SHS", TestMembers: true))[0];
+        var vault = there ? VaultWith(item) : new FakeVault();
+        var result = Process(new BatchTests.FakeCad { MemberVolumeFactor = 1.1 }, vault, item, replace: true);
+
+        Assert.Equal(BatchOutcome.Failed, result.Outcome);
+        Assert.Contains("Not kept, because it failed the structural member test", result.Message, StringComparison.Ordinal);
+        Assert.Equal(there ? ["inspect", "checkout", "undo"] : ["inspect"], vault.Calls);
+        Assert.Equal(there, File.Exists(PathOf(item)));
     }
 
     [Fact]

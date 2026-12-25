@@ -31,7 +31,11 @@ internal sealed class EpdmVault : IVaultAdapter, IDisposable
             }
         })
         { IsBackground = true, Name = "PDM" };
-        _thread.SetApartmentState(ApartmentState.STA);
+        if (OperatingSystem.IsWindows()) // elsewhere only in tests
+        {
+            _thread.SetApartmentState(ApartmentState.STA);
+        }
+
         _thread.Start();
     }
 
@@ -107,8 +111,10 @@ internal sealed class EpdmVault : IVaultAdapter, IDisposable
     public void Dispose()
     {
         _queue.CompleteAdding();
-        _thread.Join(TimeSpan.FromSeconds(3));
-        _queue.Dispose();
+        if (_thread.Join(TimeSpan.FromSeconds(3)))
+        {
+            _queue.Dispose();
+        }
     }
 
     private VaultStatus ConnectOnThread(string vaultName)

@@ -47,6 +47,9 @@ public sealed record VaultFileInfo(bool InVault, string? CheckedOutBy = null, bo
     public string? VaultName { get; init; }
 
     public string? PartNumber { get; init; }
+
+    /// <summary>This computer's copy holds something that the vault doesn't. Null = the vault can't say.</summary>
+    public bool? HasChanges { get; init; }
 }
 
 /// <param name="Connected">Logged in to the vault.</param>
@@ -84,8 +87,11 @@ public interface IVaultAdapter
     /// <summary>Checks the file out (and gets its latest version), so it can be written.</summary>
     void CheckOut(string path);
 
-    /// <summary>Gives up a check-out of this computer's, putting the vault's version back.</summary>
+    /// <summary>Gives up a check-out that was made for a save, putting the vault's version back.</summary>
     void UndoCheckOut(string path);
+
+    /// <summary>Replaces this computer's copy, which a save has spoiled, by the vault's version. A check-out stays.</summary>
+    void PutBack(string path) => throw new VaultException($"{Name} can't put it back from here.");
 
     /// <summary>Sets the card variables (when there are any) and checks the file, checked out here, in.</summary>
     /// <returns>Something the user should know, or null.</returns>
