@@ -30,7 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="11.0.1" />
     <!-- Reads the owner's catalogue PDF (Apache-2.0) -->
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
